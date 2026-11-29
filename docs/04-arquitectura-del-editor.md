@@ -1,0 +1,56 @@
+# Arquitectura de PES Editor 7.0.0 AIo
+
+Java 8, Swing, paquete único `editor` (`src/editor/`). La base es PES Editor 6.1.1 (Compulsion y colaboradores, GPL v3). Todo lo nuevo está en estas clases.
+
+## Clases nuevas
+| Clase | Qué hace |
+|---|---|
+| `PatchConfig` | Carpetas de cada parche por option file (`PES6_patches.properties`: claves `<ruta OF>|game|emblems|entry|gdb|text`); búsqueda automática (`attach`/`candidates`/`score`); `kitId(listIndex)`. |
+| `GdbAssets` | Lector del GDB del kitserver: `mapped/resolve/file`, caras/pelo/botines/skins, `decodeBin`, `companionPng`, `child`/`childFile` sin distinguir mayúsculas, `writeLike` (respeta codificación), `usage`, nombres de liga desde `uni\map.txt`. |
+| `GameEmblems` | Escudos del juego desde el AFS. |
+| `GameTexts` | Logos de ligas y botones del menú en `s_text/e_text.afs` (decodifica y vuelve a codificar texturas PS2 swizzleadas). |
+| `LeagueGroups`, `LeagueEditPanel` | Grupos del menú de selección (rangos leídos de PES6.exe) y edición de nombre y logos. |
+| `ExeLeagues`, `LeagueMove` | Tabla de cupos por liga de PES6.exe y pasar un club a otra liga (doc 07). |
+| `TeamNames` | Nombres reales de las selecciones "Classic". |
+| `TeamSwap` | Intercambiar el cupo de dos clubes (OF + `map.txt` por equipo). |
+| `TeamTransfer` | Exportar/importar equipos (`.pes6team`), `editMap` (comenta las líneas viejas e inserta las nuevas con respaldo). |
+| `TeamSquadDialog` | Ventana Plantilla y táctica con ficha del jugador. |
+| `HeadRender` | Rasterizador por software de la malla de cara/pelo (z-buffer, textura, iluminación) y vista que se gira con el mouse. |
+| `BootRender` | Vista lateral del botín a partir de la textura. |
+| `BootsChooser` | Selector de botines (miniaturas, marca, búsqueda, importar). |
+| `FaceImport` | Importar cara/pelo: BIN (obligatorio) / PNG / BIN+PNG. |
+| `PlayerTransfer` | Borrar, exportar e importar un jugador (`.pes6player`). |
+| `KitRender`, `KitsDialog` | Mini-kits como los del kitserver y ventana Kits. |
+
+Clases originales modificadas: `Editor` (multiventana, pestañas, menú Tools, versión), `TeamPanel` (pestaña Team), `SelectByTeam`, `GameEmblems`.
+
+## Formato `.pes6team` (zip)
+- `team.properties`:
+  - `format`, `kind` (club/national), `name`, `abv`, `group`, `squadSize`, `players`.
+  - `player.<k>.id|name|faces|hair|boots|skins|gloves`.
+  - `kit.folder`, `kit.files`.
+- `of/club.bin` (88 B), `of/kit.bin`, `of/formation.bin` (364 B), `of/slots.bin`, `of/numbers.bin`.
+- `players/<k>.bin` (124 B).
+- `emblem.png`.
+- `gdb/<categoría>/<ruta>` (con el `.png` de caras y pelo) y `gdb/uni/**`.
+
+## Formato `.pes6player` (zip)
+- `player.properties`: `name`, `shirt`, `id`, `number`, `team`, `nationality`, `faces|hair|boots|skins|gloves`.
+- `player.bin` y `gdb/<cat>/<ruta>`.
+- Al importar:
+  - Puede reemplazar a un jugador (mismo id, lugar y dorsal).
+  - O entrar como jugador nuevo: primer id libre desde `firstUnused`, en un lugar libre de la plantilla.
+
+## Reglas que sigue todo el código
+- Respaldo antes de escribir fuera del option file (`map.txt.bak-<fecha>`, `PES6.exe.bak-<fecha>`, `_off_<kit>`, `.bak-<fecha>` de los AFS).
+- Comentar en vez de borrar líneas de `map.txt`.
+- Rutas sin distinguir mayúsculas.
+- Los cambios en el OF se guardan con File > Save; los del GDB y PES6.exe se escriben al momento.
+
+## Cómo probar
+Se probó con copias de The Den Patch 2026-27 y PECH Patch 2026, usando arneses Swing bajo `xvfb-run`: abren el editor, simulan clics por reflexión y sacan capturas. Usa siempre copias del juego y del option file.
+
+## Ideas pendientes
+- Descargador de equipos desde internet (doc 05).
+- Probar en el juego ligas de otro tamaño en modo Liga y Liga Master.
+- Modelo 3D real del botín: extraerlo de `0_text.afs`.

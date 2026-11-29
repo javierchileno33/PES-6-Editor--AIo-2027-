@@ -1,0 +1,7 @@
+out/
+dist/
+*.class
+*.bak-*
+PES6_patches.properties
+PES6_teams.properties
+PES6_game_folder.properties

@@ -1,0 +1,1166 @@
+/*
+ * Copyright 2008-9 Compulsion
+ * <pes_compulsion@yahoo.co.uk>
+ * <http://www.purplehaze.eclipse.co.uk/>
+ * <http://uk.geocities.com/pes_compulsion/>
+ *
+ * This file is part of PES Editor.
+ *
+ * PES Editor is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * PES Editor is distributed in the hope that it will be useful, * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with PES Editor.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package editor;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JColorChooser;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
+
+public class TeamPanel extends JPanel implements ActionListener,
+		ListSelectionListener, MouseListener {
+	OptionFile of;
+
+	OptionFile of2;
+
+	JList list;
+
+	JTextField editor;
+
+	JTextField abvEditor;
+
+	TransferPanel tran;
+
+	/** Squad + tactics window opened with a right click on the list. */
+	TeamSquadDialog squadDia;
+
+	/** League / "combinado" of the selected team and the patch folder. */
+	private final JLabel groupLabel = new JLabel(" ");
+
+	private final JLabel patchLabel = new JLabel(" ");
+
+	String[] team = new String[Clubs.total];
+
+	String[] abv = new String[Clubs.total];
+
+	JButton badgeButton;
+
+	JButton backButton;
+
+	JComboBox stadiumBox;
+
+	JButton kitsBut;
+
+	JPanel panel3;
+
+	EmblemChooserDialog flagChooser;
+
+	LogoChooserDialog logoChooser;
+
+	LogoPanel imagePan;
+
+	EmblemPanel flagPan;
+
+	private boolean ok = false;
+
+	private GlobalPanel globalPanel;
+
+	private BackChooserDialog backChooser;
+
+	private JButton colour1But;
+
+	private JButton colour2But;
+
+	private KitImportDialog kitImpDia;
+
+	private DefaultIcon defaultIcon = new DefaultIcon();
+
+	public TeamPanel(OptionFile opf, TransferPanel tr, EmblemChooserDialog fc,
+			OptionFile opf2, LogoPanel ip, GlobalPanel gp, KitImportDialog kd,
+			LogoChooserDialog lc) {
+		super(new BorderLayout());
+		of = opf;
+		of2 = opf2;
+		tran = tr;
+		flagChooser = fc;
+		logoChooser = lc;
+		imagePan = ip;
+		kitImpDia = kd;
+		globalPanel = gp;
+		
+		backChooser = new BackChooserDialog(null);
+		
+		PESUtils.javaUI();
+		
+		backButton = new JButton(new ImageIcon(Emblems
+				.get16(of, -1, false, false)));
+		backButton.setBackground(new Color(204, 204, 204));
+		backButton.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int t = selectedTeam();
+				if (t != -1) {
+					byte f = backChooser.getBack(getEmblemImage(), Clubs.getRed(of, t), Clubs.getGreen(of, t),
+							Clubs.getBlue(of, t));
+					if (f != 99) {
+						Clubs.setBack(of, t, f);
+						backButton.setIcon(backChooser.flagButton[f].getIcon());
+					}
+				}
+			}
+		});
+
+		colour1But = new JButton();
+		colour1But.setPreferredSize(new Dimension(20, 20));
+		colour1But.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int t = selectedTeam();
+				if (t != -1) {
+					Color newColor = JColorChooser.showDialog(null,
+							"BG Colour 1", Clubs.getColor(of, t, false));
+					if (newColor != null) {
+						Clubs.setColor(of, t, false, newColor);
+						colour1But.setBackground(newColor);
+						updateBackBut();
+					}
+				}
+			}
+		});
+
+		colour2But = new JButton();
+		colour2But.setPreferredSize(new Dimension(20, 20));
+		colour2But.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int t = selectedTeam();
+				if (t != -1) {
+					Color newColor = JColorChooser.showDialog(null,
+							"BG Colour 2", Clubs.getColor(of, t, true));
+					if (newColor != null) {
+						Clubs.setColor(of, t, true, newColor);
+						colour2But.setBackground(newColor);
+						updateBackBut();
+					}
+				}
+			}
+		});
+		
+		badgeButton = new JButton(new ImageIcon(Emblems.get16(of, -1, false,
+				false)));
+		badgeButton.setBackground(new Color(204, 204, 204));
+		badgeButton.addMouseListener(this);
+		badgeButton
+				.setToolTipText("Left click to change, right click to default");
+		badgeButton.setAlignmentX(CENTER_ALIGNMENT);
+		
+		PESUtils.systemUI();
+
+		JButton copyBut = new JButton(new CopySwapIcon(false));
+		copyBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int t = selectedTeam();
+				if (t != -1) {
+					Clubs.setColor(of, t, true, Clubs.getColor(of, t, false));
+					colour2But.setBackground(colour1But.getBackground());
+					updateBackBut();
+				}
+			}
+		});
+		JButton swapBut = new JButton(new CopySwapIcon(true));
+		swapBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int t = selectedTeam();
+				if (t != -1) {
+					
+					Color col = Clubs.getColor(of, t, false);
+					Clubs.setColor(of, t, false, Clubs.getColor(of, t, true));
+					Clubs.setColor(of, t, true, col);
+					colour1But.setBackground(Clubs.getColor(of, t, false));
+					colour2But.setBackground(Clubs.getColor(of, t, true));
+
+					updateBackBut();
+				}
+			}
+		});
+
+		
+		stadiumBox = new JComboBox();
+		stadiumBox.setAlignmentX(CENTER_ALIGNMENT);
+		stadiumBox.setPreferredSize(new Dimension(375, 25));
+		stadiumBox.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int s = stadiumBox.getSelectedIndex();
+				int t = selectedTeam();
+				if (e.getActionCommand() == "y" && s != -1 && t != -1) {
+					Clubs.setStadium(of, t, s);
+				}
+			}
+		});
+		
+		list = new JList() {
+			public String getToolTipText(java.awt.event.MouseEvent e) {
+				int row = locationToIndex(e.getPoint());
+				java.awt.Rectangle r = row >= 0 ? getCellBounds(row, row) : null;
+				String base = super.getToolTipText(e);
+				int i = teamAt(row);
+				if (r != null && r.contains(e.getPoint()) && ok && groupAt(row) != null) {
+					return "Clic para editar el nombre y los logos de " + groupNames.get(groupAt(row));
+				}
+				if (r != null && r.contains(e.getPoint()) && ok && i >= 0) {
+					String g = PatchConfig.get(of).group(of, i);
+					String t = (g.length() > 0 ? g + " - " : "") + "arrastra a otro club para intercambiar cupo; clic derecho: más opciones";
+					return base == null ? t : t + " | " + base;
+				}
+				return base;
+			}
+		};
+		javax.swing.ToolTipManager.sharedInstance().registerComponent(list);
+		// drag a club onto another club (of another league) to exchange their slots
+		list.setDragEnabled(true);
+		list.setDropMode(javax.swing.DropMode.ON);
+		list.setTransferHandler(new javax.swing.TransferHandler() {
+			public int getSourceActions(javax.swing.JComponent c) {
+				return MOVE;
+			}
+
+			protected java.awt.datatransfer.Transferable createTransferable(javax.swing.JComponent c) {
+				int t = selectedTeam();
+				if (t < 0 || t >= Clubs.total) {
+					return null;
+				}
+				return new java.awt.datatransfer.StringSelection(dragTag() + t);
+			}
+
+			public boolean canImport(javax.swing.TransferHandler.TransferSupport sup) {
+				if (!sup.isDrop() || !sup.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.stringFlavor)) {
+					return false;
+				}
+				JList.DropLocation dl = (JList.DropLocation) sup.getDropLocation();
+				int t = teamAt(dl.getIndex());
+				LeagueGroups.Group g = groupAt(dl.getIndex());
+				return (t >= 0 && t < Clubs.total) || (g != null && !g.national);
+			}
+
+			public boolean importData(javax.swing.TransferHandler.TransferSupport sup) {
+				if (!canImport(sup)) {
+					return false;
+				}
+				try {
+					String v = (String) sup.getTransferable().getTransferData(
+							java.awt.datatransfer.DataFlavor.stringFlavor);
+					if (v == null || !v.startsWith(dragTag())) {
+						return false; // from another window / option file
+					}
+					final int a = Integer.parseInt(v.substring(dragTag().length()));
+					final int dropRow = ((JList.DropLocation) sup.getDropLocation()).getIndex();
+					final LeagueGroups.Group dropGroup = groupAt(dropRow);
+					if (dropGroup != null) {
+						javax.swing.SwingUtilities.invokeLater(new Runnable() {
+							public void run() {
+								askLeagueMove(a, dropGroup);
+							}
+						});
+						return true;
+					}
+					final int b = teamAt(dropRow);
+					if (a == b) {
+						return false;
+					}
+					javax.swing.SwingUtilities.invokeLater(new Runnable() {
+						public void run() {
+							askSwap(a, b);
+						}
+					});
+					return true;
+				} catch (Exception ex) {
+					return false;
+				}
+			}
+		});
+		list.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
+			public java.awt.Component getListCellRendererComponent(JList l, Object v, int idx, boolean sel,
+					boolean foc) {
+				if (v instanceof LeagueGroups.Group) {
+					String n = groupNames.get(v);
+					JLabel c = (JLabel) super.getListCellRendererComponent(l, " " + (n == null ? "" : n), idx, sel, foc);
+					c.setFont(c.getFont().deriveFont(java.awt.Font.BOLD));
+					if (!sel) {
+						c.setBackground(new Color(0x2E, 0x4A, 0x7A));
+						c.setForeground(Color.WHITE);
+					}
+					return c;
+				}
+				int t = v instanceof Integer ? ((Integer) v).intValue() : -1;
+				String txt = t >= 0 && t < listText.length && listText[t] != null ? listText[t] : String.valueOf(v);
+				return super.getListCellRendererComponent(l, "     " + txt, idx, sel, foc);
+			}
+		});
+		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		list.setLayoutOrientation(JList.VERTICAL);
+		list.setVisibleRowCount(11);
+		list.addListSelectionListener(this);
+		list.addMouseListener(this);
+		editor = new JTextField(14);
+		editor.setToolTipText("Enter new name and press return");
+		abvEditor = new JTextField(4);
+		abvEditor.setToolTipText("Enter new short name and press return");
+		editor.addActionListener(this);
+		abvEditor.addActionListener(this);
+		JPanel flagPanel = new JPanel();
+		JPanel stadiumPanel = new JPanel();
+		JPanel panel = new JPanel();
+		JPanel panel2 = new JPanel();
+		panel3 = new JPanel();
+		panel3.setLayout(new BoxLayout(panel3, BoxLayout.Y_AXIS));
+		stadiumPanel.add(stadiumBox);
+		panel.add(editor);
+		panel2.add(abvEditor);
+		panel3.add(panel);
+		panel3.add(panel2);
+		JLabel badgeLab = new JLabel("Emblem");
+		badgeLab.setAlignmentX(CENTER_ALIGNMENT);
+		panel3.add(badgeLab);
+		panel3.add(badgeButton);
+		JButton pngBut = new JButton("Cargar escudo (PNG)...");
+		pngBut.setAlignmentX(CENTER_ALIGNMENT);
+		pngBut.setToolTipText("Pone una imagen como escudo de este club (se guarda en el option file)");
+		pngBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				loadEmblemPng();
+			}
+		});
+		panel3.add(pngBut);
+		JLabel flagLab = new JLabel("Flag");
+		flagLab.setAlignmentX(CENTER_ALIGNMENT);
+
+		JPanel bgColPan = new JPanel(new BorderLayout());
+		JPanel colPan = new JPanel(new GridLayout(0, 1));
+		colPan.add(colour1But);
+		colPan.add(colour2But);
+		bgColPan.add(copyBut, BorderLayout.WEST);
+		bgColPan.add(colPan, BorderLayout.CENTER);
+		bgColPan.add(swapBut, BorderLayout.EAST);
+
+		JPanel backPanel = new JPanel(new BorderLayout());
+		backPanel.add(bgColPan, BorderLayout.NORTH);
+		backPanel.add(backButton, BorderLayout.SOUTH);
+		flagPanel.add(backPanel);
+
+		panel3.add(Box.createRigidArea(new Dimension(0, 10)));
+
+		panel3.add(flagLab);
+		panel3.add(flagPanel);
+		panel3.add(Box.createRigidArea(new Dimension(0, 30)));
+		JLabel stadLab = new JLabel("Stadium");
+		stadLab.setAlignmentX(CENTER_ALIGNMENT);
+		panel3.add(stadLab);
+		panel3.add(stadiumPanel);
+		kitsBut = new JButton("Kits...");
+		kitsBut.setAlignmentX(CENTER_ALIGNMENT);
+		kitsBut.setToolTipText("Kits del kitserver (GDB\\uni) de este equipo: vista previa como en el juego, "
+				+ "elegir otra carpeta e importar kits de otros parches");
+		kitsBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int t = selectedTeam();
+				if (t >= 0) {
+					KitsDialog.open(TeamPanel.this, of, t, teamTitle(t).trim());
+				}
+			}
+		});
+		JPanel kitsPanel = new JPanel();
+		kitsPanel.add(kitsBut);
+		panel3.add(kitsPanel);
+
+		JPanel bPanel = new JPanel();
+		panel3.add(bPanel);
+
+		JScrollPane scroll = new JScrollPane(
+				JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+				JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		scroll.setViewportView(list);
+		add(scroll, BorderLayout.WEST);
+		groupLabel.setFont(groupLabel.getFont().deriveFont(java.awt.Font.BOLD, 13f));
+		groupLabel.setHorizontalAlignment(JLabel.CENTER);
+		patchLabel.setFont(patchLabel.getFont().deriveFont(java.awt.Font.PLAIN, 10f));
+		patchLabel.setHorizontalAlignment(JLabel.CENTER);
+		JPanel info = new JPanel(new GridLayout(0, 1));
+		info.add(groupLabel);
+		info.add(patchLabel);
+		leaguePan = new LeagueEditPanel(of, this);
+		cards.add(panel3, "team");
+		cards.add(leaguePan, "league");
+		JPanel empty = new JPanel(new BorderLayout());
+		JLabel hint = new JLabel("<html><center>Elige un equipo, o el título de una liga para cambiar su nombre y sus logos."
+				+ "<br>Clic derecho sobre un equipo: plantilla y táctica, exportar e importar.</center></html>",
+				JLabel.CENTER);
+		empty.add(hint, BorderLayout.CENTER);
+		cards.add(empty, "empty");
+		JPanel centre = new JPanel(new BorderLayout());
+		centre.add(info, BorderLayout.NORTH);
+		centre.add(cards, BorderLayout.CENTER);
+		add(centre, BorderLayout.CENTER);
+	}
+
+	private final java.awt.CardLayout cardLayout = new java.awt.CardLayout();
+
+	private final JPanel cards = new JPanel(cardLayout);
+
+	private LeagueEditPanel leaguePan;
+
+	private void showCard(String name) {
+		cardLayout.show(cards, name);
+	}
+
+	/** Updates the league and patch labels for the selected team. */
+	void updateInfo() {
+		int i = selectedTeam();
+		PatchConfig pc = PatchConfig.get(of);
+		LeagueGroups.Group grp = groupAt(list.getSelectedIndex());
+		if (grp != null) {
+			groupLabel.setText(" ");
+		} else if (i >= 0) {
+			String g = pc.group(of, i);
+			groupLabel.setText(g.length() > 0 ? "Liga / combinado: " + g : " ");
+		} else {
+			groupLabel.setText(" ");
+		}
+		patchLabel.setText("Parche: " + pc.label());
+	}
+
+	public void refresh() {
+		stadiumBox.setActionCommand("n");
+		stadiumBox.removeAllItems();
+		for (int s = 0; s < Stadia.total; s++) {
+			stadiumBox.addItem(Stadia.get(of, s));
+		}
+
+		stadiumBox.setSelectedIndex(-1);
+		stadiumBox.setActionCommand("y");
+		backButton.setIcon(new ImageIcon(Emblems.get16(of, -1, false, false)));
+		badgeButton.setIcon(new ImageIcon(Emblems.get16(of, -1, false, false)));
+		team = Clubs.getNames(of);
+		for (int t = 0; t < Clubs.total; t++) {
+			listText[t] = Clubs.getAbv(of, t) + "     " + team[t];
+		}
+		globalPanel.updateTeamBox(team);
+		for (int n = 0; n < 64; n++) {
+			listText[n + Clubs.total] = TeamNames.national(of, n);
+		}
+		rows.clear();
+		groupNames.clear();
+		LeagueGroups.Group[] groups = LeagueGroups.all(of);
+		for (int g = 0; g < groups.length; g++) {
+			LeagueGroups.Group gr = groups[g];
+			rows.add(gr);
+			groupNames.put(gr, LeagueGroups.name(of, gr));
+			for (int t = gr.from; t <= gr.to; t++) {
+				rows.add(Integer.valueOf(t));
+			}
+		}
+		ok = false;
+		list.setListData(rows.toArray());
+		showCard("empty");
+		ok = true;
+		updateInfo();
+
+	}
+
+	public void actionPerformed(ActionEvent evt) {
+		if (evt.getSource() == editor) {
+			String text = editor.getText();
+			if (text.length() <= 48 && text.length() > 0) {
+				int t = selectedTeam();
+				Clubs.setName(of, t, text);
+				refresh();
+				tran.refresh();
+				int nt = nextTeam(t);
+				if (nt >= 0 && nt < Clubs.total) {
+					selectTeam(nt);
+					editor.requestFocusInWindow();
+					editor.selectAll();
+				}
+
+			}
+		} else {
+			String text = abvEditor.getText();
+			if (text.length() == 3) {
+				text = text.toUpperCase();
+				int t = selectedTeam();
+				Clubs.setAbv(of, t, text);
+				refresh();
+				tran.refresh();
+				int nt = nextTeam(t);
+				if (nt >= 0 && nt < Clubs.total) {
+					selectTeam(nt);
+					abvEditor.requestFocusInWindow();
+					abvEditor.selectAll();
+				}
+
+			}
+		}
+	}
+
+	public void valueChanged(ListSelectionEvent e) {
+		if (ok && e.getValueIsAdjusting() == false) {
+			int i = selectedTeam();
+			updateInfo();
+			LeagueGroups.Group grp = groupAt(list.getSelectedIndex());
+			if (grp != null && grp.hidden()) {
+				showCard("empty");
+				return;
+			}
+			if (grp != null) {
+				leaguePan.show(grp);
+				showCard("league");
+				return;
+			}
+			showCard(i >= 0 && i < Clubs.total ? "team" : "empty");
+			if (i >= 0 && i < Clubs.total) {
+
+				int f = Clubs.getEmblem(of, i);
+				if (f >= Clubs.firstFlag && f < Clubs.firstFlag + 150) {
+					f = f - Clubs.firstFlag;
+					badgeButton.setIcon(new ImageIcon(Emblems.getImage(of, f)));
+				} else {
+					java.awt.image.BufferedImage game = PatchConfig.get(of).emblem(f);
+					if (game != null) {
+						badgeButton.setIcon(new ImageIcon(game));
+					} else if (f == i + Clubs.firstDefEmblem) {
+						badgeButton.setIcon(defaultIcon);
+					} else {
+						badgeButton.setIcon(new ImageIcon(Emblems.get16(of, -1,
+								false, false)));
+					}
+				}
+
+				colour1But.setBackground(Clubs.getColor(of, i, false));
+				colour2But.setBackground(Clubs.getColor(of, i, true));
+
+				updateBackBut();
+
+				stadiumBox.setActionCommand("n");
+				stadiumBox.setSelectedIndex(Clubs.getStadium(of, i));
+				stadiumBox.setActionCommand("y");
+				editor.setText(team[i]);
+
+				abvEditor.setText(Clubs.getAbv(of, i));
+
+			} else {
+				editor.setText("");
+				abvEditor.setText("");
+				stadiumBox.setActionCommand("n");
+				stadiumBox.setSelectedIndex(-1);
+				stadiumBox.setActionCommand("y");
+				badgeButton.setIcon(new ImageIcon(Emblems.get16(of, -1, false,
+						false)));
+			}
+		}
+	}
+
+	public int getInt(byte[] b) {
+		int i = 0;
+		if (b.length == 2) {
+			i = (of.toInt(b[1]) << 8) | (of.toInt(b[0]) & 0xFF);
+		}
+		return i;
+	}
+
+	public void mousePressed(MouseEvent e) {}
+
+	public void mouseReleased(MouseEvent e) {
+		if (e.getSource() == list && (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3)) {
+			final int row = list.locationToIndex(e.getPoint());
+			java.awt.Rectangle r = (row >= 0) ? list.getCellBounds(row, row) : null;
+			if (r == null || !r.contains(e.getPoint())) {
+				return;
+			}
+			list.setSelectedIndex(row);
+			final int i = teamAt(row);
+			if (i < 0) {
+				return;
+			}
+			final String title = teamTitle(i);
+			javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+			javax.swing.JMenuItem squad = new javax.swing.JMenuItem("Plantilla y táctica...");
+			squad.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent a) {
+					openSquad(i);
+				}
+			});
+			javax.swing.JMenuItem exp = new javax.swing.JMenuItem("Exportar equipo...");
+			exp.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent a) {
+					TeamTransfer.exportTeam(TeamPanel.this, of, i);
+				}
+			});
+			javax.swing.JMenuItem imp = new javax.swing.JMenuItem("Importar equipo aquí (reemplaza a " + title + ")...");
+			imp.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent a) {
+					importTeam(i);
+				}
+			});
+			javax.swing.JMenuItem move = new javax.swing.JMenuItem("Mover a otra liga (intercambiar cupo con)...");
+			move.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent a) {
+					chooseSwap(i);
+				}
+			});
+			move.setEnabled(i < Clubs.total);
+			javax.swing.JMenuItem resize = new javax.swing.JMenuItem("Pasar a otra liga (cambiando los cupos de las ligas)...");
+			resize.setToolTipText("Agranda una liga y achica otra en PES6.exe (también puedes arrastrar el club "
+					+ "sobre el título de la liga)");
+			resize.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent a) {
+					chooseLeagueMove(i);
+				}
+			});
+			resize.setEnabled(i < Clubs.total);
+			squad.setEnabled(squadDia != null);
+			menu.add(squad);
+			menu.add(move);
+			menu.add(resize);
+			menu.addSeparator();
+			menu.add(exp);
+			menu.add(imp);
+			menu.show(list, e.getX(), e.getY());
+		}
+	}
+
+	private String dragTag() {
+		return "pes6team:" + System.identityHashCode(of) + ":";
+	}
+
+	private String groupName(int team) {
+		LeagueGroups.Group g = LeagueGroups.of(of, team);
+		String n = g == null ? null : groupNames.get(g);
+		return n == null ? "" : n;
+	}
+
+	/** Popup: pick the league the club goes to (its size grows by one). */
+	void chooseLeagueMove(int a) {
+		if (a < 0 || a >= Clubs.total) {
+			return;
+		}
+		java.util.List<LeagueGroups.Group> gs = LeagueMove.clubGroups(LeagueGroups.all(of));
+		java.util.List<String> labels = new java.util.ArrayList<String>();
+		final java.util.List<LeagueGroups.Group> opts = new java.util.ArrayList<LeagueGroups.Group>();
+		for (LeagueGroups.Group g : gs) {
+			if (!g.contains(a)) {
+				labels.add(groupNames.get(g) + "  (" + g.size() + " equipos)");
+				opts.add(g);
+			}
+		}
+		javax.swing.JComboBox box = new javax.swing.JComboBox(labels.toArray());
+		JPanel p = new JPanel(new GridLayout(0, 1));
+		p.add(new JLabel("¿A qué liga pasa " + team[a] + " (" + groupName(a) + ")?"));
+		p.add(new JLabel("Esa liga tendrá un equipo más y " + groupName(a) + " uno menos."));
+		p.add(box);
+		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Pasar a otra liga", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION && box.getSelectedIndex() >= 0) {
+			askLeagueMove(a, opts.get(box.getSelectedIndex()));
+		}
+	}
+
+	/** Confirms and moves club a into league g, changing the league sizes in PES6.exe. */
+	void askLeagueMove(int a, LeagueGroups.Group g) {
+		if (a < 0 || a >= Clubs.total || g == null) {
+			return;
+		}
+		LeagueMove.Plan plan = LeagueMove.plan(of, a, g);
+		if (plan.problem != null) {
+			javax.swing.JOptionPane.showMessageDialog(this, plan.problem, "Pasar a otra liga",
+					javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		StringBuilder q = new StringBuilder("<html><b>¿Pasar " + esc(team[a]) + " a " + esc(nameOfGroup(g.key)) + "?</b><br><br>");
+		q.append("Cupos por liga (se cambian en PES6.exe):<br><table cellpadding=1>");
+		for (int i = 0; i < plan.before.size(); i++) {
+			LeagueGroups.Group b = plan.before.get(i), n = plan.after.get(i);
+			boolean ch = b.size() != n.size();
+			q.append("<tr><td>").append(esc(nameOfGroup(b.key))).append("&nbsp;&nbsp;</td><td align=right>").append(b.size())
+					.append("</td><td>&rarr;</td><td align=right>").append(ch ? "<b>" + n.size() + "</b>" : "" + n.size())
+					.append("</td></tr>");
+		}
+		q.append("</table><br>");
+		if (plan.swaps.size() > 0) {
+			q.append("Para que cada liga conserve sus equipos se intercambian estos cupos:<br>");
+			for (int[] s : plan.swaps) {
+				q.append("&nbsp;&bull; ").append(esc(team[s[0]])).append(" &harr; ").append(esc(team[s[1]])).append("<br>");
+			}
+			q.append("<br>");
+		}
+		int need = LeagueMove.emblemsNeeded(of, plan);
+		int free = Emblems.getFree128(of);
+		if (need > free) {
+			javax.swing.JOptionPane.showMessageDialog(this, "Hacen falta " + need + " espacios para escudos en el option file "
+					+ "(los escudos del juego van ligados al cupo) y quedan " + free + ".\nBorra escudos que no uses y vuelve a intentar.",
+					"Pasar a otra liga", javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		java.util.List<String> bad = LeagueMove.unreadableEmblems(of, plan);
+		if (!bad.isEmpty()) {
+			q.append("<font color='#c00000'><b>Ojo:</b> no puedo leer el escudo del juego de ")
+					.append(esc(String.join(", ", bad))).append(".<br>Esos escudos van ligados al cupo, así que en el juego ")
+					.append("se verían cambiados.<br>Configura Tools &gt; Carpetas de este parche (escudos) antes, o acepta igual.</font><br><br>");
+		}
+		q.append("Se hace respaldo de PES6.exe y de los map.txt. <b>Cierra el juego</b> antes de aceptar.<br>")
+				.append("Después guarda el option file (File &gt; Save).<br><br>")
+				.append("<font color='#a05000'>Nota: el modo Liga / Liga Master de una liga con otra cantidad de equipos<br>")
+				.append("no está probado: pruébalo en el juego.</font></html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), "Pasar a otra liga",
+				javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String rep = LeagueMove.apply(of, plan);
+			refresh();
+			tran.refresh();
+			if (flagPan != null) {
+				flagPan.refresh();
+			}
+			selectTeam(plan.finalSlot);
+			javax.swing.JOptionPane.showMessageDialog(this, team[plan.finalSlot] + " ahora está en "
+					+ groupName(plan.finalSlot) + ".\n\n" + rep + "\nRecuerda guardar el option file (File > Save).",
+					"Pasar a otra liga", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			ex.printStackTrace();
+			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo:\n" + ex.getMessage()
+					+ "\n\n(¿Está el juego abierto? PES6.exe no se puede modificar mientras corre.)", "Pasar a otra liga",
+					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/** Name shown for a group key (groups are rebuilt from PES6.exe, so match by key). */
+	private String nameOfGroup(String key) {
+		for (java.util.Map.Entry<LeagueGroups.Group, String> e : groupNames.entrySet()) {
+			if (e.getKey().key.equals(key)) {
+				return e.getValue();
+			}
+		}
+		return key;
+	}
+
+	private static String esc(String t) {
+		return t == null ? "" : t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
+	/** Popup: pick the club whose slot this one takes. */
+	void chooseSwap(int a) {
+		if (a < 0 || a >= Clubs.total) {
+			return;
+		}
+		java.util.List<String> labels = new java.util.ArrayList<String>();
+		final java.util.List<Integer> ids = new java.util.ArrayList<Integer>();
+		LeagueGroups.Group[] groups = LeagueGroups.all(of);
+		for (int g = 0; g < groups.length; g++) {
+			LeagueGroups.Group gr = groups[g];
+			if (gr.national) {
+				continue;
+			}
+			for (int t = gr.from; t <= gr.to; t++) {
+				if (t != a) {
+					labels.add(groupNames.get(gr) + "  -  " + team[t]);
+					ids.add(t);
+				}
+			}
+		}
+		javax.swing.JComboBox box = new javax.swing.JComboBox(labels.toArray());
+		box.setMaximumRowCount(25);
+		JPanel p = new JPanel(new GridLayout(0, 1));
+		p.add(new JLabel("¿A qué cupo pasa " + team[a] + " (" + groupName(a) + ")?"));
+		p.add(new JLabel("El club que está en ese cupo pasa al lugar de " + team[a] + "."));
+		p.add(box);
+		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Mover club", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION && box.getSelectedIndex() >= 0) {
+			askSwap(a, ids.get(box.getSelectedIndex()).intValue());
+		}
+	}
+
+	/** Confirms and exchanges the slots of clubs a and b. */
+	void askSwap(int a, int b) {
+		String err = TeamSwap.check(a, b);
+		if (err != null) {
+			javax.swing.JOptionPane.showMessageDialog(this, err, "Mover club", javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		String q = "¿Mover " + team[a] + " (" + groupName(a) + ") al cupo de " + team[b] + " (" + groupName(b) + ")?\n\n"
+				+ "Los cupos de cada liga son fijos, así que los dos clubes intercambian lugares:\n"
+				+ team[b] + " pasa a " + groupName(a) + ".\n\n"
+				+ "Se mueven nombre, escudo, colores, estadio, uniformes, táctica, plantel y las camisetas del kitserver.";
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q, "Mover club", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String rep = TeamSwap.swap(of, a, b);
+			refresh();
+			tran.refresh();
+			if (flagPan != null) {
+				flagPan.refresh();
+			}
+			selectTeam(b);
+			javax.swing.JOptionPane.showMessageDialog(this, rep, "Club movido", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			ex.printStackTrace();
+			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo mover el club:\n" + ex.getMessage(), "Mover club",
+					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	String teamTitle(int i) {
+		return (i < Clubs.total && team != null) ? team[i]
+				: String.valueOf(listText[i]).trim();
+	}
+
+	void openSquad(int i) {
+		if (squadDia != null && i >= 0) {
+			selectTeam(i);
+			squadDia.show(i, teamTitle(i));
+			tran.refresh();
+			refreshBadge();
+		}
+	}
+
+	/** Imports a team package into list position i (then refreshes everything). */
+	void importTeam(int i) {
+		if (TeamTransfer.importTeam(this, of, i, flagChooser)) {
+			refresh();
+			tran.refresh();
+			if (flagPan != null) {
+				flagPan.refresh();
+			}
+			selectTeam(i);
+			refreshBadge();
+		}
+	}
+
+	public void mouseEntered(MouseEvent e) {}
+
+	public void mouseExited(MouseEvent e) {}
+
+	public void mouseClicked(MouseEvent e) {
+		int clicks = e.getClickCount();
+		int ti = selectedTeam();
+		if (e.getSource() == list && e.getButton() == MouseEvent.BUTTON1
+				&& clicks == 2) {
+			if (of2.fileName != null) {
+				if (ti != -1) {
+					int t2 = kitImpDia.show(ti);
+					if (t2 != -1) {
+						importKit(ti, t2);
+					}
+				}
+			}
+		}
+		
+		
+		
+		if (e.getSource() == badgeButton && clicks == 1) {
+			if ((e.getButton() == MouseEvent.BUTTON3 || (e.getButton() == MouseEvent.BUTTON1 && e
+					.isControlDown()))) {
+
+				if (ti != -1 && ti < Clubs.total) {
+					Clubs.setEmblem(of, ti, null);
+					java.awt.image.BufferedImage game = PatchConfig.get(of).emblem(ti + Clubs.firstDefEmblem);
+					badgeButton.setIcon(game != null ? new ImageIcon(game) : defaultIcon);
+					updateBackBut();
+				}
+
+			} else if (e.getButton() == MouseEvent.BUTTON1) {
+				int t = selectedTeam();
+				if (t != -1) {
+					int f = flagChooser.getFlag("Choose Emblem", 0);
+					if (f != -1) {
+						if (f < 50) {
+							badgeButton.setIcon(new ImageIcon(Emblems.get128(
+									of, f, false, false)));
+						} else {
+							badgeButton.setIcon(new ImageIcon(Emblems.get16(of,
+									f - 50, false, false)));
+						}
+						Clubs.setEmblem(of, t, Emblems.getIndex(of, f));
+						updateBackBut();
+					}
+				}
+			}
+		}
+	}
+
+	private static java.io.File lastPngDir;
+
+	/** Club emblem from a PNG/JPG file (converted to 64x64, 128 colours). */
+	void loadEmblemPng() {
+		int t = selectedTeam();
+		if (t < 0 || t >= Clubs.total) {
+			return;
+		}
+		javax.swing.JFileChooser ch = new javax.swing.JFileChooser(lastPngDir);
+		ch.setDialogTitle("Escudo para " + team[t]);
+		ch.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Imágenes (PNG, JPG, GIF, BMP)",
+				"png", "jpg", "jpeg", "gif", "bmp"));
+		if (ch.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		lastPngDir = ch.getSelectedFile().getParentFile();
+		try {
+			java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(ch.getSelectedFile());
+			if (img == null) {
+				throw new Exception("no es una imagen");
+			}
+			String r = TeamTransfer.importEmblem(of, t, img, flagChooser, Clubs.getEmblem(of, t));
+			refreshBadge();
+			if (flagPan != null) {
+				flagPan.refresh();
+			}
+			javax.swing.JOptionPane.showMessageDialog(this, r + "\nRecuerda guardar con File > Save.");
+		} catch (Exception ex) {
+			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo cargar el escudo:\n" + ex.getMessage());
+		}
+	}
+
+	/** Re-reads the badge of the selected team (after changing the game folder). */
+	public void refreshBadge() {
+		int r = list.getSelectedIndex();
+		if (r >= 0) {
+			list.clearSelection();
+			list.setSelectedIndex(r);
+		}
+	}
+
+	/** Rebuilds the list (names may have changed) keeping the selected row. */
+	void refreshKeepSelection() {
+		int r = list.getSelectedIndex();
+		refresh();
+		if (r >= 0 && r < rows.size()) {
+			list.setSelectedIndex(r);
+			list.ensureIndexIsVisible(r);
+		}
+	}
+
+	// ---- rows: league titles and teams, in the order of the game menu ----
+
+	private final java.util.List<Object> rows = new java.util.ArrayList<Object>();
+
+	private String[] listText = new String[64 + Clubs.total];
+
+	private final java.util.Map<LeagueGroups.Group, String> groupNames = new java.util.HashMap<LeagueGroups.Group, String>();
+
+	int teamAt(int row) {
+		if (row < 0 || row >= rows.size()) {
+			return -1;
+		}
+		Object o = rows.get(row);
+		return o instanceof Integer ? ((Integer) o).intValue() : -1;
+	}
+
+	LeagueGroups.Group groupAt(int row) {
+		if (row < 0 || row >= rows.size()) {
+			return null;
+		}
+		Object o = rows.get(row);
+		return o instanceof LeagueGroups.Group ? (LeagueGroups.Group) o : null;
+	}
+
+	/** Selected team (clubs 0..139, national teams 140..203) or -1. */
+	public int selectedTeam() {
+		return teamAt(list.getSelectedIndex());
+	}
+
+	int rowOf(int team) {
+		for (int r = 0; r < rows.size(); r++) {
+			if (teamAt(r) == team) {
+				return r;
+			}
+		}
+		return -1;
+	}
+
+	public void selectTeam(int team) {
+		int r = rowOf(team);
+		if (r >= 0) {
+			list.setSelectedIndex(r);
+			list.ensureIndexIsVisible(r);
+		}
+	}
+
+	/** Next team below this one in the list, or -1. */
+	int nextTeam(int team) {
+		for (int r = rowOf(team) + 1; r > 0 && r < rows.size(); r++) {
+			if (teamAt(r) >= 0) {
+				return teamAt(r);
+			}
+		}
+		return -1;
+	}
+
+	private void updateBackBut() {
+		int i = selectedTeam();
+		backButton.setIcon(backChooser.getFlagBG(getEmblemImage(), Clubs.getBack(of, i),
+				Clubs.getRed(of, i), Clubs.getGreen(of, i),
+				Clubs.getBlue(of, i)));
+	}
+
+	private Image getEmblemImage() {
+		Image image = null;
+		int id = selectedTeam();
+		int f = Clubs.getEmblem(of, id);
+		if (f >= Clubs.firstFlag && f < Clubs.firstFlag + 150) {
+			ImageIcon icon = (ImageIcon) badgeButton.getIcon();
+			image = icon.getImage();
+		} else {
+			image = PatchConfig.get(of).emblem(f);
+		}
+		return image;
+	}
+
+	private void importKit(int t1, int t2) {
+		int emblem1 = 0;
+		if (t1 < Clubs.total) {
+			emblem1 = Clubs.getEmblem(of, t1) - Clubs.firstFlag;
+			if (emblem1 >= 0 && emblem1 < 150) {
+				Emblems.deleteImage(of, emblem1);
+			}
+		}
+		byte[] logos = new byte[4];
+		boolean[] delete = new boolean[4];
+		for (int l = 0; l < 4; l++) {
+			delete[l] = true;
+			if (Kits.logoUsed(of, t1, l)) {
+				logos[l] = Kits.getLogo(of, t1, l);
+			} else {
+				logos[l] = 88;
+			}
+		}
+		for (int t = 0; t < 202; t++) {
+			for (int l = 0; t != t1 && l < 4; l++) {
+				if (logos[l] != 88) {
+					for (int k = 0; k < 4; k++) {
+						if (Kits.getLogo(of, t, k) == logos[l]) {
+							if (Kits.logoUsed(of, t, k)) {
+								delete[l] = false;
+							} else {
+								Kits.setLogoUnused(of, t, k);
+							}
+						}
+					}
+				}
+			}
+		}
+
+		for (int l = 0; l < 4; l++) {
+			if (delete[l] && logos[l] >= 0 && logos[l] < 80) {
+				Logos.delete(of, logos[l]);
+			}
+		}
+
+		if (t1 < Clubs.total) {
+			int emblem2 = Clubs.getEmblem(of2, t2) - Clubs.firstFlag;
+			byte[] embIndex = null;
+			if (emblem2 >= 0 && emblem2 < 150) {
+				embIndex = Emblems.getIndex(of2, emblem2);
+				if (emblem2 < 50) {
+					if (Emblems.getFree128(of) > 0) {
+						Emblems.import128(of, Emblems.count128(of), of2, Emblems
+								.getLoc(of2, emblem2));
+						embIndex = Emblems.getIndex(of, Emblems.count128(of) - 1);
+					} else {
+						int rep = flagChooser.getFlag("Replace Emblem", 2);
+						if (rep != -1) {
+							Emblems.import128(of, rep, of2, Emblems.getLoc(of2,
+									emblem2));
+							embIndex = Emblems.getIndex(of, rep);
+						} else {
+							embIndex = null;
+						}
+					}
+				} else {
+					if (Emblems.getFree16(of) > 0) {
+						Emblems.import16(of, Emblems.count16(of), of2, Emblems
+								.getLoc(of2, emblem2) - 50);
+						embIndex = Emblems.getIndex(of, Emblems.count16(of) + 49);
+					} else {
+						int rep = flagChooser.getFlag("Replace Emblem", 1);
+						if (rep != -1) {
+							Emblems.import16(of, rep - 50, of2, Emblems.getLoc(of2,
+									emblem2) - 50);
+							embIndex = Emblems.getIndex(of, rep);
+						} else {
+							embIndex = null;
+						}
+					}
+				}
+			}
+
+			Clubs.importClub(of, t1, of2, t2);
+			if (emblem2 >= 0 && emblem2 < 150) {
+				Clubs.setEmblem(of, t1, embIndex);
+			}
+		}
+
+		Kits.importKit(of, t1, of2, t2);
+
+		for (int l = 0; l < 4; l++) {
+			if (Kits.logoUsed(of2, t2, l)) {
+				boolean dupe = false;
+				for (int k = 0; !dupe && k < l; k++) {
+					if (Kits.getLogo(of2, t2, l) == Kits.getLogo(of2, t2, k)) {
+						dupe = true;
+					}
+				}
+				if (!dupe) {
+					byte targ = logoChooser.getFlag("Choose logo to replace",
+							Logos.get(of2, Kits.getLogo(of2, t2, l), false));
+					if (targ != 88) {
+						Logos.importLogo(of2, Kits.getLogo(of2, t2, l), of,
+								targ);
+						for (int k = l; k < 4; k++) {
+							if (Kits.getLogo(of2, t2, l) == Kits.getLogo(of2,
+									t2, k)) {
+								Kits.setLogo(of, t1, k, targ);
+							}
+						}
+					} else {
+						for (int k = l; k < 4; k++) {
+							if (Kits.getLogo(of2, t2, l) == Kits.getLogo(of2,
+									t2, k)) {
+								Kits.setLogoUnused(of, t1, k);
+							}
+						}
+					}
+				}
+			}
+		}
+
+		flagPan.refresh();
+		imagePan.refresh();
+		tran.refresh();
+		refresh();
+	}
+
+}

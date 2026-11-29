@@ -1,0 +1,1135 @@
+package editor;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.Normalizer;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JEditorPane;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTextField;
+import javax.swing.ListCellRenderer;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
+
+/**
+ * Team tab > "Kits...": the kitserver kits (GDB/uni) of one team with the
+ * in-game mini-kit preview; choose another kit folder of the patch, import
+ * kits (one kit folder or a whole team folder from another patch), replace,
+ * disable and enable kits.
+ */
+final class KitsDialog extends JDialog {
+
+	static final String OFF = "_off_";
+	private static final double THUMB = 0.5, BIG = 2.2;
+
+	private final OptionFile of;
+	private final GdbAssets gdb;
+	private final int kid;
+	private final String team;
+	private File teamDir;
+
+	private final DefaultListModel<Kit> model = new DefaultListModel<Kit>();
+	private final JList<Kit> list = new JList<Kit>(model);
+	private final JLabel folderLab = new JLabel(" ");
+	private final TeamSquadDialog.Picture mini = new TeamSquadDialog.Picture((int) (KitRender.W * BIG),
+			(int) (KitRender.H * BIG));
+	private final TeamSquadDialog.Picture full = new TeamSquadDialog.Picture(500, 500);
+	private final JEditorPane info = new JEditorPane();
+	private final JButton replaceBut = new JButton("Reemplazar este kit...");
+	private final JButton toggleBut = new JButton("Desactivar");
+	private boolean changed;
+
+	private static final ExecutorService POOL = Executors.newFixedThreadPool(2, new ThreadFactory() {
+		public Thread newThread(Runnable r) {
+			Thread t = new Thread(r, "kits-preview");
+			t.setDaemon(true);
+			return t;
+		}
+	});
+	private static final Map<String, ImageIcon> THUMBS = Collections.synchronizedMap(new HashMap<String, ImageIcon>());
+
+	static final class Kit {
+		final String name; // folder name
+		final File dir;
+		final boolean off;
+		final Map<String, String> cfg;
+		final boolean tex;
+
+		Kit(File d) {
+			dir = d;
+			name = d.getName();
+			off = name.toLowerCase().startsWith(OFF);
+			cfg = KitRender.config(d);
+			tex = KitRender.partFile(KitRender.partDir(d, cfg, "shirt"), "shirt") != null;
+		}
+
+		String key() {
+			return off ? name.substring(OFF.length()) : name;
+		}
+
+		public String toString() {
+			return key() + " (" + label(key()) + ")";
+		}
+	}
+
+	private KitsDialog(Window owner, OptionFile opf, int listIndex, String teamName) {
+		super(owner, "Kits - " + teamName, ModalityType.APPLICATION_MODAL);
+		of = opf;
+		gdb = PatchConfig.get(of).gdb();
+		kid = PatchConfig.kitId(listIndex);
+		team = teamName;
+
+		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		list.setCellRenderer(new Cell());
+		list.addListSelectionListener(new ListSelectionListener() {
+			public void valueChanged(ListSelectionEvent e) {
+				if (!e.getValueIsAdjusting()) {
+					showSelected();
+				}
+			}
+		});
+		JScrollPane ls = new JScrollPane(list);
+		ls.setPreferredSize(new Dimension(250, 560));
+		ls.getVerticalScrollBar().setUnitIncrement(30);
+
+		JButton change = new JButton("Usar otra carpeta de kits del parche...");
+		change.setToolTipText("Elige cualquier carpeta de equipo de GDB\\uni (con vista previa) para este equipo");
+		change.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				chooseFolder();
+			}
+		});
+		JPanel top = new JPanel(new BorderLayout(6, 0));
+		top.add(folderLab, BorderLayout.CENTER);
+		top.add(change, BorderLayout.EAST);
+
+		JTabbedPane tabs = new JTabbedPane();
+		JPanel miniPan = new JPanel(new BorderLayout());
+		miniPan.add(mini, BorderLayout.CENTER);
+		JLabel note = new JLabel("Así lo dibuja el kitserver en la pantalla de elección de uniformes", SwingConstants.CENTER);
+		note.setFont(note.getFont().deriveFont(Font.PLAIN, 10f));
+		miniPan.add(note, BorderLayout.SOUTH);
+		tabs.addTab("Vista en el juego", miniPan);
+		tabs.addTab("Textura completa", full);
+
+		info.setContentType("text/html");
+		info.setEditable(false);
+		JScrollPane is = new JScrollPane(info);
+		is.setPreferredSize(new Dimension(260, 400));
+
+		JPanel centre = new JPanel(new BorderLayout(6, 0));
+		centre.add(tabs, BorderLayout.CENTER);
+		centre.add(is, BorderLayout.EAST);
+
+		JButton imp = new JButton("Importar kit(s)...");
+		imp.setToolTipText("Trae un kit (carpeta pa, pb, ga...) o la carpeta entera de un equipo, de otro parche o descargada");
+		imp.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				doImport(null);
+			}
+		});
+		replaceBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				Kit k = list.getSelectedValue();
+				if (k != null) {
+					doImport(k);
+				}
+			}
+		});
+		toggleBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				toggle();
+			}
+		});
+		JButton open = new JButton("Abrir carpeta");
+		open.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				Kit k = list.getSelectedValue();
+				File d = k != null ? k.dir : teamDir;
+				if (d != null) {
+					try {
+						Desktop.getDesktop().open(d);
+					} catch (Exception ex) {
+						JOptionPane.showMessageDialog(KitsDialog.this, d.getPath());
+					}
+				}
+			}
+		});
+		JButton close = new JButton("Cerrar");
+		close.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				setVisible(false);
+			}
+		});
+		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+		buttons.add(imp);
+		buttons.add(replaceBut);
+		buttons.add(toggleBut);
+		buttons.add(open);
+		buttons.add(close);
+
+		JPanel main = new JPanel(new BorderLayout(6, 6));
+		main.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+		main.add(top, BorderLayout.NORTH);
+		main.add(ls, BorderLayout.WEST);
+		main.add(centre, BorderLayout.CENTER);
+		main.add(buttons, BorderLayout.SOUTH);
+		getContentPane().add(main);
+		setDefaultCloseOperation(HIDE_ON_CLOSE);
+		reload(null);
+		pack();
+		setLocationRelativeTo(owner);
+	}
+
+	/** Opens the kits window for a team of the Team tab. Returns true if something changed in the GDB. */
+	static boolean open(Component parent, OptionFile of, int listIndex, String teamName) {
+		if (!PatchConfig.get(of).gdb().ok()) {
+			JOptionPane.showMessageDialog(parent, "No encuentro la carpeta GDB de este parche.\n"
+					+ "Configúrala en Tools > Carpetas de este parche.", "Kits", JOptionPane.WARNING_MESSAGE);
+			return false;
+		}
+		Window w = parent instanceof Window ? (Window) parent : SwingUtilities.getWindowAncestor(parent);
+		KitsDialog d = new KitsDialog(w, of, listIndex, teamName);
+		d.setVisible(true);
+		d.dispose();
+		return d.changed;
+	}
+
+	// ------------------------------------------------------------ list
+
+	private void reload(String select) {
+		String rel = gdb.mapped("uni", kid);
+		teamDir = rel == null ? null : gdb.resolve("uni", rel);
+		if (teamDir != null && !teamDir.isDirectory()) {
+			folderLab.setText("<html>uni\\" + esc(rel) + " <font color='#c00000'>(la carpeta no existe)</font></html>");
+			teamDir = null;
+		} else if (teamDir == null) {
+			folderLab.setText("<html><font color='#c00000'>Este equipo no tiene kits en GDB\\uni (usa los del option file).</font>"
+					+ " Importa kits o elige una carpeta.</html>");
+		} else {
+			folderLab.setText("<html>Carpeta: <b>GDB\\uni\\" + esc(rel) + "</b> &nbsp; (id " + kid + ")</html>");
+		}
+		model.clear();
+		for (Kit k : kits(teamDir)) {
+			model.addElement(k);
+		}
+		int idx = 0;
+		for (int i = 0; select != null && i < model.size(); i++) {
+			if (model.get(i).name.equalsIgnoreCase(select)) {
+				idx = i;
+			}
+		}
+		if (model.size() > 0) {
+			list.setSelectedIndex(idx);
+			list.ensureIndexIsVisible(idx);
+		}
+		showSelected();
+	}
+
+	/** Kits of a team folder: players (p*), goalkeepers (g*), then disabled ones; kserv order. */
+	static List<Kit> kits(File dir) {
+		List<Kit> p = new ArrayList<Kit>(), g = new ArrayList<Kit>(), off = new ArrayList<Kit>();
+		File[] l = dir == null ? null : dir.listFiles();
+		if (l != null) {
+			Arrays.sort(l); // kserv keeps them in a std::map (byte order)
+			for (File f : l) {
+				if (!f.isDirectory()) {
+					continue;
+				}
+				String n = f.getName().toLowerCase();
+				if (n.startsWith(OFF)) {
+					off.add(new Kit(f));
+				} else if (n.startsWith("p")) {
+					p.add(new Kit(f));
+				} else if (n.startsWith("g")) {
+					g.add(new Kit(f));
+				}
+			}
+		}
+		p.addAll(g);
+		p.addAll(off);
+		return p;
+	}
+
+	static String label(String key) {
+		String k = key.toLowerCase();
+		String base = k, var = "";
+		int dash = k.indexOf('-');
+		if (dash > 0) {
+			base = k.substring(0, dash);
+			var = " (variante " + k.substring(dash + 1) + ")";
+		}
+		boolean gk = base.startsWith("g");
+		String what;
+		if (base.length() == 2) {
+			char c = base.charAt(1);
+			what = c == 'a' ? "Local" : c == 'b' ? "Visita" : (c - 'a' + 1) + "ª";
+		} else {
+			what = base;
+		}
+		return (gk ? "Arquero " + what.toLowerCase() : what) + var;
+	}
+
+	private void showSelected() {
+		final Kit k = list.getSelectedValue();
+		replaceBut.setEnabled(k != null);
+		toggleBut.setEnabled(k != null);
+		if (k == null) {
+			mini.set(null, null);
+			full.set(null, null);
+			info.setText("<html><body style='font-family:sans-serif;font-size:10px'>"
+					+ (teamDir == null ? "Sin carpeta de kits." : "Esta carpeta no tiene kits (pa, pb, ga...).")
+					+ "</body></html>");
+			return;
+		}
+		toggleBut.setText(k.off ? "Activar" : "Desactivar");
+		mini.set(null, null);
+		full.set(null, null);
+		POOL.submit(new Runnable() {
+			public void run() {
+				final BufferedImage m = KitRender.miniKit(gdb.dir(), k.dir, BIG);
+				final BufferedImage t = KitRender.fullTexture(k.dir);
+				SwingUtilities.invokeLater(new Runnable() {
+					public void run() {
+						if (list.getSelectedValue() == k) {
+							mini.set(m, null);
+							full.set(t, null);
+						}
+					}
+				});
+			}
+		});
+		info.setText(describe(k));
+		info.setCaretPosition(0);
+	}
+
+	private String describe(Kit k) {
+		Map<String, String> c = k.cfg;
+		StringBuilder s = new StringBuilder("<html><body style='font-family:sans-serif;font-size:9px'>");
+		s.append("<div style='font-size:12px'><b>").append(esc(k.key())).append("</b> · ").append(esc(label(k.key())))
+				.append("</div>");
+		if (k.off) {
+			s.append("<div><font color='#c00000'>Desactivado: el kitserver no lo usa</font></div>");
+		}
+		s.append("<table cellspacing=0 cellpadding=1>");
+		row(s, "Descripción", c.get("description"));
+		int m = KitRender.model(c);
+		if (m >= 0) {
+			String[] g = { "espalda ancha", "espalda angosta", "PES6 con logo", "PES6" };
+			row(s, "Modelo", m + "  (" + g[KitRender.templateType(gdb.dir(), m)] + ")");
+		}
+		row(s, "Cuello", c.get("collar"));
+		swatch(s, "Color radar", c.get("radar.color"));
+		swatch(s, "Color short", c.get("shorts.color"));
+		row(s, "Nombre", join(c.get("name.location"), c.get("name.shape")));
+		row(s, "Nº camiseta", c.get("shirt.number.location"));
+		row(s, "Nº short", c.get("shorts.number.location"));
+		row(s, "Logo", c.get("logo.location"));
+		row(s, "Camiseta de", c.get("shirt.folder"));
+		row(s, "Short de", c.get("shorts.folder"));
+		row(s, "Medias de", c.get("socks.folder"));
+		row(s, "Overlay", c.get("overlay"));
+		row(s, "Máscara", c.get("mask"));
+		File tex = KitRender.partFile(KitRender.partDir(k.dir, c, "shirt"), "shirt");
+		row(s, "Textura", tex == null ? "(no encontrada)" : tex.getParentFile().getName() + "\\" + tex.getName());
+		s.append("</table>");
+		s.append("<div style='margin-top:6px'><font color='#555555'>Carpeta: ").append(esc(k.dir.getPath()))
+				.append("</font></div></body></html>");
+		return s.toString();
+	}
+
+	private static String join(String a, String b) {
+		if (a == null) {
+			return b;
+		}
+		return b == null ? a : a + ", " + b;
+	}
+
+	private static void row(StringBuilder s, String k, String v) {
+		if (v == null || v.length() == 0) {
+			return;
+		}
+		s.append("<tr><td><font color='#555555'>").append(k).append("</font></td><td><b>").append(esc(v))
+				.append("</b></td></tr>");
+	}
+
+	private static void swatch(StringBuilder s, String k, String v) {
+		Color c = KitRender.color(v);
+		if (c == null) {
+			row(s, k, v);
+			return;
+		}
+		String hex = String.format("%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
+		s.append("<tr><td><font color='#555555'>").append(k).append("</font></td><td><b>").append(esc(v))
+				.append("</b> <font color='#").append(hex).append("'>&#9608;&#9608;</font></td></tr>");
+	}
+
+	static String esc(String t) {
+		return t == null ? "" : t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
+	private final class Cell extends JPanel implements ListCellRenderer<Kit> {
+		private final JLabel pic = new JLabel();
+		private final JLabel txt = new JLabel();
+
+		Cell() {
+			super(new BorderLayout(6, 0));
+			setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+			pic.setPreferredSize(new Dimension((int) (KitRender.W * THUMB), (int) (KitRender.H * THUMB)));
+			add(pic, BorderLayout.WEST);
+			add(txt, BorderLayout.CENTER);
+		}
+
+		public Component getListCellRendererComponent(JList<? extends Kit> l, Kit k, int index, boolean sel,
+				boolean focus) {
+			pic.setIcon(thumb(k.dir, gdb.dir(), l));
+			String d = k.cfg.get("description");
+			txt.setText("<html><b>" + esc(k.key()) + "</b><br>" + esc(label(k.key()))
+					+ (d != null && d.length() > 0 ? "<br><font color='#777777'>" + esc(d) + "</font>" : "")
+					+ (k.off ? "<br><font color='#c00000'>desactivado</font>" : "")
+					+ (!k.tex ? "<br><font color='#c00000'>sin textura (all.png)</font>" : "") + "</html>");
+			setBackground(sel ? l.getSelectionBackground() : l.getBackground());
+			txt.setForeground(sel ? l.getSelectionForeground() : l.getForeground());
+			setOpaque(true);
+			return this;
+		}
+	}
+
+	/** Mini-kit thumbnail, rendered in the background; repaints the component when ready. */
+	static ImageIcon thumb(final File kitDir, final File gdbDir, final Component repaint) {
+		final String key = kitDir.getAbsolutePath() + "|" + kitDir.lastModified();
+		ImageIcon ic = THUMBS.get(key);
+		if (ic != null) {
+			return ic.getIconWidth() > 1 ? ic : null;
+		}
+		THUMBS.put(key, new ImageIcon(new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)));
+		POOL.submit(new Runnable() {
+			public void run() {
+				BufferedImage b = KitRender.miniKit(gdbDir, kitDir, THUMB);
+				THUMBS.put(key, new ImageIcon(b));
+				SwingUtilities.invokeLater(new Runnable() {
+					public void run() {
+						repaint.repaint();
+					}
+				});
+			}
+		});
+		return null;
+	}
+
+	static void forget(File dir) {
+		synchronized (THUMBS) {
+			String p = dir.getAbsolutePath();
+			THUMBS.keySet().removeIf(k -> k.startsWith(p));
+		}
+	}
+
+	// ------------------------------------------------------------ change folder
+
+	private void chooseFolder() {
+		String rel = FolderPicker.pick(this, gdb, gdb.mapped("uni", kid), team);
+		if (rel == null) {
+			return;
+		}
+		try {
+			String stamp = stamp();
+			List<String> add = new ArrayList<String>();
+			add.add(kid + ",\"" + rel + "\"");
+			TeamTransfer.editMap(gdb, "uni", new HashSet<Integer>(Arrays.asList(kid)), kid, add, stamp);
+			gdb.invalidate();
+			changed = true;
+			reload(null);
+		} catch (IOException e) {
+			error(e);
+		}
+	}
+
+	// ------------------------------------------------------------ import
+
+	private void doImport(Kit target) {
+		JFileChooser fc = new JFileChooser(lastDir());
+		fc.setDialogTitle(target == null ? "Elige la carpeta de un kit (pa, pb, ga...) o la carpeta de un equipo"
+				: "Elige la carpeta del kit que reemplazará a " + target.key());
+		fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+		final JLabel pv = new JLabel("", SwingConstants.CENTER);
+		pv.setPreferredSize(new Dimension((int) (KitRender.W * 1.2) + 8, (int) (KitRender.H * 1.2) + 8));
+		fc.setAccessory(pv);
+		fc.addPropertyChangeListener(JFileChooser.SELECTED_FILE_CHANGED_PROPERTY, new PropertyChangeListener() {
+			public void propertyChange(PropertyChangeEvent e) {
+				File f = (File) e.getNewValue();
+				pv.setIcon(null);
+				if (f == null) {
+					return;
+				}
+				File k = KitRender.isKitDir(f) ? f : null;
+				if (k == null) {
+					List<Kit> ks = kits(f);
+					k = ks.isEmpty() ? null : ks.get(0).dir;
+				}
+				if (k != null) {
+					pv.setIcon(new ImageIcon(KitRender.miniKit(gdb.dir(), k, 1.2)));
+				}
+			}
+		});
+		if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION || fc.getSelectedFile() == null) {
+			return;
+		}
+		File src = fc.getSelectedFile();
+		saveDir(src.getParentFile());
+		try {
+			if (KitRender.isKitDir(src)) {
+				importOne(src, target);
+			} else {
+				List<Kit> ks = kits(src);
+				List<Kit> active = new ArrayList<Kit>();
+				for (Kit k : ks) {
+					if (!k.off && KitRender.isKitDir(k.dir)) {
+						active.add(k);
+					}
+				}
+				if (active.isEmpty()) {
+					JOptionPane.showMessageDialog(this, "En " + src.getName()
+							+ " no hay un kit (config.txt / all.png) ni carpetas pa, pb, ga...",
+							"Importar kits", JOptionPane.WARNING_MESSAGE);
+					return;
+				}
+				if (target != null) {
+					Kit pick = (Kit) JOptionPane.showInputDialog(this, "Esa carpeta tiene varios kits. ¿Cuál reemplaza a "
+							+ target.key() + "?", "Importar kit", JOptionPane.QUESTION_MESSAGE, null,
+							active.toArray(), active.get(0));
+					if (pick != null) {
+						importOne(pick.dir, target);
+					}
+					return;
+				}
+				importTeam(src, active);
+			}
+		} catch (IOException e) {
+			error(e);
+		}
+	}
+
+	/** One kit folder: replace a kit or add it as a new one. */
+	private void importOne(File src, Kit target) throws IOException {
+		String stamp = stamp();
+		boolean created = ensureTeamDir(stamp);
+		String name;
+		if (target != null) {
+			name = target.key();
+		} else {
+			List<String> opts = new ArrayList<String>();
+			String srcName = src.getName().toLowerCase();
+			boolean gk = srcName.startsWith("g") || isGk(src);
+			String np = nextFree('p'), ng = nextFree('g');
+			opts.add("Nuevo kit de jugador: " + np + " (" + label(np) + ")");
+			opts.add("Nuevo kit de arquero: " + ng + " (" + label(ng) + ")");
+			String def = gk ? opts.get(1) : opts.get(0);
+			for (int i = 0; i < model.size(); i++) {
+				Kit k = model.get(i);
+				if (!k.off) {
+					String o = "Reemplazar " + k.key() + " (" + label(k.key()) + ")";
+					opts.add(o);
+					if (!created && k.key().equalsIgnoreCase(srcName)) {
+						def = o;
+					}
+				}
+			}
+			JComboBox<String> box = new JComboBox<String>(opts.toArray(new String[0]));
+			box.setSelectedItem(def);
+			JPanel right = new JPanel(new BorderLayout(0, 6));
+			right.add(new JLabel("<html>Kit a importar:<br><b>" + esc(src.getPath()) + "</b><br><br>¿Dónde lo pongo?</html>"),
+					BorderLayout.NORTH);
+			JPanel bx = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+			bx.add(box);
+			right.add(bx, BorderLayout.CENTER);
+			JPanel p = new JPanel(new BorderLayout(10, 0));
+			p.add(new JLabel(new ImageIcon(KitRender.miniKit(gdb.dir(), src, 1.0))), BorderLayout.WEST);
+			p.add(right, BorderLayout.CENTER);
+			if (JOptionPane.showConfirmDialog(this, p, "Importar kit", JOptionPane.OK_CANCEL_OPTION,
+					JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
+				return;
+			}
+			int sel = box.getSelectedIndex();
+			name = sel == 0 ? np : sel == 1 ? ng : ((String) box.getSelectedItem()).split(" ")[1];
+		}
+		String backup = putKit(src, name, stamp, true);
+		changed = true;
+		reload(name);
+		JOptionPane.showMessageDialog(this, "Kit importado como " + name + " (" + label(name) + ")."
+				+ (backup != null ? "\nEl anterior quedó desactivado como " + backup + " (puedes activarlo de nuevo)." : "")
+				+ "\nNo hace falta guardar el option file.", "Importar kit", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	private static boolean isGk(File kitDir) {
+		String d = KitRender.config(kitDir).get("description");
+		return d != null && (d.toLowerCase().contains("gk") || d.toLowerCase().contains("keeper"));
+	}
+
+	/** A whole team folder: replace every kit or add them as extra kits. */
+	private void importTeam(File src, List<Kit> srcKits) throws IOException {
+		StringBuilder names = new StringBuilder();
+		for (Kit k : srcKits) {
+			names.append(names.length() > 0 ? ", " : "").append(k.key());
+		}
+		String[] opts = { "Reemplazar todos los kits", "Agregarlos como kits extra", "Cancelar" };
+		int r = JOptionPane.showOptionDialog(this, "<html>La carpeta <b>" + esc(src.getName()) + "</b> tiene "
+				+ srcKits.size() + " kits: " + esc(names.toString()) + "<br><br>"
+				+ "<b>Reemplazar todos</b>: los kits actuales de " + esc(team) + " quedan desactivados (respaldo) y se copian los nuevos.<br>"
+				+ "<b>Agregar como extra</b>: se suman como pc, pd... / gc, gd... sin tocar los actuales.</html>",
+				"Importar kits de un equipo", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts,
+				opts[0]);
+		if (r != 0 && r != 1) {
+			return;
+		}
+		String stamp = stamp();
+		ensureTeamDir(stamp);
+		int n = 0;
+		if (r == 0) {
+			for (Kit k : kits(teamDir)) {
+				if (!k.off) {
+					disable(k.dir, stamp);
+				}
+			}
+			for (Kit k : srcKits) {
+				putKit(k.dir, k.key(), stamp, false); // same names: cross references stay valid
+				n++;
+			}
+			// files at team level (e.g. masks used by the kits)
+			File[] l = src.listFiles();
+			for (int i = 0; l != null && i < l.length; i++) {
+				if (l[i].isFile() && !new File(teamDir, l[i].getName()).exists()) {
+					copy(l[i], new File(teamDir, l[i].getName()));
+				}
+			}
+		} else {
+			for (Kit k : srcKits) {
+				String name = nextFree(k.key().toLowerCase().startsWith("g") ? 'g' : 'p');
+				putKit(k.dir, name, stamp, true);
+				n++;
+			}
+		}
+		changed = true;
+		reload(null);
+		JOptionPane.showMessageDialog(this, n + " kits importados en GDB\\uni\\" + gdb.mapped("uni", kid)
+				+ (r == 0 ? "\nLos anteriores quedaron desactivados (" + OFF + "...)." : "")
+				+ "\nNo hace falta guardar el option file.", "Importar kits", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	/** Creates and maps a kit folder for a team without one. Returns true if created. */
+	private boolean ensureTeamDir(String stamp) throws IOException {
+		if (teamDir != null) {
+			return false;
+		}
+		String rel = "Importados\\" + kid + " " + TeamTransfer.ascii(team);
+		File d = gdb.resolve("uni", rel);
+		if (d == null) {
+			throw new IOException("no encuentro GDB\\uni");
+		}
+		d.mkdirs();
+		List<String> add = new ArrayList<String>();
+		add.add(kid + ",\"" + rel + "\"");
+		TeamTransfer.editMap(gdb, "uni", new HashSet<Integer>(Arrays.asList(kid)), kid, add, stamp);
+		gdb.invalidate();
+		teamDir = d;
+		changed = true;
+		return true;
+	}
+
+	/**
+	 * Copies a kit folder into the team as "name". An existing kit of that
+	 * name is disabled first (returned). With flatten, shirt/shorts/socks
+	 * taken from other folders of the source team are copied in as
+	 * shirt.png / shorts.png / socks.png so the kit works on its own.
+	 */
+	private String putKit(File src, String name, String stamp, boolean flatten) throws IOException {
+		String backup = null;
+		File dest = GdbAssets.child(teamDir, name);
+		if (dest != null) {
+			if (sameDir(dest, src)) {
+				return null;
+			}
+			backup = disable(dest, stamp);
+		}
+		dest = new File(teamDir, name);
+		copyTree(src, dest, 0);
+		Map<String, String> cfg = KitRender.config(src);
+		File cfgFile = GdbAssets.childFile(dest, "config.txt");
+		if (flatten && cfgFile != null) {
+			List<String> drop = new ArrayList<String>();
+			for (String part : new String[] { "shirt", "shorts", "socks" }) {
+				String other = cfg.get(part + ".folder");
+				if (other == null || other.trim().length() == 0) {
+					continue;
+				}
+				File pd = KitRender.partDir(src, cfg, part);
+				File tex = pd.equals(src) ? null : KitRender.partFile(pd, part);
+				if (tex != null) {
+					String ext = tex.getName().substring(tex.getName().lastIndexOf('.'));
+					copy(tex, new File(dest, part + ext.toLowerCase()));
+					drop.add(part + ".folder");
+				} else if (!pd.equals(src)) {
+					drop.add(part + ".folder");
+				}
+			}
+			if (!drop.isEmpty()) {
+				commentOut(cfgFile, drop);
+			}
+		}
+		String mask = cfg.get("mask");
+		if (mask != null && mask.length() > 0 && GdbAssets.childFile(dest, mask) == null) {
+			File masks = GdbAssets.child(gdb.categoryDir("uni"), "masks");
+			File have = masks == null ? null : GdbAssets.childFile(masks, mask);
+			if (have == null) {
+				File srcMask = GdbAssets.childFile(src.getParentFile(), mask);
+				if (srcMask == null && src.getParentFile() != null && src.getParentFile().getParentFile() != null) {
+					File sm = findMasks(src);
+					srcMask = sm == null ? null : GdbAssets.childFile(sm, mask);
+				}
+				if (srcMask != null) {
+					copy(srcMask, new File(dest, srcMask.getName()));
+				}
+			}
+		}
+		KitsDialog.forget(dest);
+		return backup;
+	}
+
+	private static File findMasks(File kitDir) {
+		for (File d = kitDir.getParentFile(); d != null; d = d.getParentFile()) {
+			File m = GdbAssets.child(d, "masks");
+			if (m != null) {
+				return m;
+			}
+			if (d.getName().equalsIgnoreCase("uni")) {
+				return null;
+			}
+		}
+		return null;
+	}
+
+	private static boolean sameDir(File a, File b) {
+		try {
+			return a.getCanonicalFile().equals(b.getCanonicalFile());
+		} catch (IOException e) {
+			return false;
+		}
+	}
+
+	private static void commentOut(File cfg, List<String> keys) throws IOException {
+		byte[] raw = GdbAssets.readAll(cfg);
+		String t = GdbAssets.decode(raw);
+		StringBuilder out = new StringBuilder();
+		for (String line : t.split("\r?\n", -1)) {
+			String k = line.contains("=") ? line.substring(0, line.indexOf('=')).trim().toLowerCase() : "";
+			if (keys.contains(k) && !line.trim().startsWith("#")) {
+				out.append("# ").append(line).append("   # importado: la textura ahora esta en esta carpeta\r\n");
+			} else {
+				out.append(line).append("\r\n");
+			}
+		}
+		String s = out.toString();
+		while (s.endsWith("\r\n\r\n")) {
+			s = s.substring(0, s.length() - 2);
+		}
+		GdbAssets.writeLike(cfg, s, raw);
+	}
+
+	/** First free kit name pX / gX (letters a..z) in the team folder. */
+	private String nextFree(char type) {
+		for (char c = 'a'; c <= 'z'; c++) {
+			String n = "" + type + c;
+			if (teamDir == null || (GdbAssets.child(teamDir, n) == null && GdbAssets.child(teamDir, OFF + n) == null)) {
+				return n;
+			}
+		}
+		return type + "z-" + System.currentTimeMillis() % 1000;
+	}
+
+	// ------------------------------------------------------------ enable / disable
+
+	private void toggle() {
+		Kit k = list.getSelectedValue();
+		if (k == null) {
+			return;
+		}
+		try {
+			if (k.off) {
+				String key = k.key();
+				int us = key.indexOf("_20");
+				if (us > 0) {
+					key = key.substring(0, us); // _off_pa_20261128-...
+				}
+				if (GdbAssets.child(teamDir, key) != null) {
+					JOptionPane.showMessageDialog(this, "Ya existe un kit " + key
+							+ ". Desactívalo primero o usa \"Reemplazar este kit\".", "Kits", JOptionPane.WARNING_MESSAGE);
+					return;
+				}
+				if (!k.dir.renameTo(new File(teamDir, key))) {
+					throw new IOException("no se pudo renombrar " + k.dir.getName());
+				}
+				changed = true;
+				reload(key);
+			} else {
+				if (k.key().equalsIgnoreCase("pa") || k.key().equalsIgnoreCase("pb") || k.key().equalsIgnoreCase("ga")
+						|| k.key().equalsIgnoreCase("gb")) {
+					int r = JOptionPane.showConfirmDialog(this, k.key() + " es un kit principal. Si lo desactivas, "
+							+ "el juego usará el del option file para ese uniforme.\n¿Desactivar igual?", "Kits",
+							JOptionPane.YES_NO_OPTION);
+					if (r != JOptionPane.YES_OPTION) {
+						return;
+					}
+				}
+				String n = disable(k.dir, stamp());
+				changed = true;
+				reload(n);
+			}
+		} catch (IOException e) {
+			error(e);
+		}
+	}
+
+	/** Renames a kit folder to _off_<name> (kserv only reads p* and g* folders). */
+	private String disable(File dir, String stamp) throws IOException {
+		String n = OFF + dir.getName();
+		if (new File(dir.getParentFile(), n).exists()) {
+			n = n + "_" + stamp;
+		}
+		if (!dir.renameTo(new File(dir.getParentFile(), n))) {
+			throw new IOException("no se pudo renombrar " + dir.getPath() + " (¿está abierto en otro programa?)");
+		}
+		KitsDialog.forget(dir);
+		return n;
+	}
+
+	// ------------------------------------------------------------ files
+
+	private static void copyTree(File src, File dest, int depth) throws IOException {
+		if (depth > 4) {
+			return;
+		}
+		dest.mkdirs();
+		File[] l = src.listFiles();
+		for (int i = 0; l != null && i < l.length; i++) {
+			File d = new File(dest, l[i].getName());
+			if (l[i].isDirectory()) {
+				copyTree(l[i], d, depth + 1);
+			} else {
+				copy(l[i], d);
+			}
+		}
+	}
+
+	static void copy(File src, File dest) throws IOException {
+		dest.getParentFile().mkdirs();
+		InputStream in = new FileInputStream(src);
+		try {
+			OutputStream o = new FileOutputStream(dest);
+			try {
+				byte[] b = new byte[65536];
+				int n;
+				while ((n = in.read(b)) > 0) {
+					o.write(b, 0, n);
+				}
+			} finally {
+				o.close();
+			}
+		} finally {
+			in.close();
+		}
+		dest.setLastModified(System.currentTimeMillis());
+	}
+
+	private static String stamp() {
+		return new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
+	}
+
+	private void error(Exception e) {
+		JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Kits", JOptionPane.ERROR_MESSAGE);
+	}
+
+	private static final String FILE = "PES6_teams.properties";
+
+	private static File lastDir() {
+		Properties p = load();
+		String d = p.getProperty("lastDir.uni");
+		return d == null ? null : new File(d);
+	}
+
+	private static void saveDir(File d) {
+		if (d == null) {
+			return;
+		}
+		Properties p = load();
+		p.setProperty("lastDir.uni", d.getAbsolutePath());
+		try {
+			FileOutputStream out = new FileOutputStream(FILE);
+			try {
+				p.store(out, null);
+			} finally {
+				out.close();
+			}
+		} catch (IOException e) {
+			// ignore
+		}
+	}
+
+	private static Properties load() {
+		Properties p = new Properties();
+		try {
+			FileInputStream in = new FileInputStream(FILE);
+			try {
+				p.load(in);
+			} finally {
+				in.close();
+			}
+		} catch (IOException e) {
+			// none
+		}
+		return p;
+	}
+
+	// ------------------------------------------------------------ folder picker
+
+	/** Every team folder of GDB/uni with its home mini-kit; returns the chosen map path or null. */
+	static final class FolderPicker extends JDialog {
+		private final GdbAssets gdb;
+		private final List<String[]> all = new ArrayList<String[]>(); // {rel, used-by}
+		private final DefaultListModel<String[]> model = new DefaultListModel<String[]>();
+		private final JList<String[]> list = new JList<String[]>(model);
+		private final JTextField search = new JTextField(18);
+		private String result;
+
+		private FolderPicker(Window owner, GdbAssets g, String current, String team) {
+			super(owner, "Carpeta de kits para " + team, ModalityType.APPLICATION_MODAL);
+			gdb = g;
+			Map<String, List<Integer>> used = new HashMap<String, List<Integer>>();
+			for (String line : g.lines("uni")) {
+				java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\s*(\\d+)\\s*,\\s*\"([^\"]*)\"")
+						.matcher(line);
+				if (m.find()) {
+					String k = GdbAssets.norm(m.group(2));
+					if (!used.containsKey(k)) {
+						used.put(k, new ArrayList<Integer>());
+					}
+					used.get(k).add(Integer.parseInt(m.group(1)));
+				}
+			}
+			File uni = g.categoryDir("uni");
+			walk(uni, "", 0, used);
+			list.setLayoutOrientation(JList.HORIZONTAL_WRAP);
+			list.setVisibleRowCount(-1);
+			list.setFixedCellWidth(150);
+			list.setFixedCellHeight((int) (KitRender.H * THUMB) + 44);
+			list.setCellRenderer(new ListCellRenderer<String[]>() {
+				private final JPanel p = new JPanel(new BorderLayout());
+				private final JLabel pic = new JLabel("", SwingConstants.CENTER);
+				private final JLabel txt = new JLabel("", SwingConstants.CENTER);
+				{
+					txt.setFont(txt.getFont().deriveFont(Font.PLAIN, 10f));
+					p.add(pic, BorderLayout.CENTER);
+					p.add(txt, BorderLayout.SOUTH);
+					p.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+				}
+
+				public Component getListCellRendererComponent(JList<? extends String[]> l, String[] v, int i,
+						boolean sel, boolean f) {
+					File d = gdb.resolve("uni", v[0]);
+					List<Kit> ks = kits(d);
+					pic.setIcon(ks.isEmpty() ? null : thumb(ks.get(0).dir, gdb.dir(), l));
+					String n = v[0].substring(v[0].lastIndexOf('\\') + 1);
+					txt.setText("<html><center>" + esc(n) + (v[1].length() > 0 ? "<br><font color='#777777'>id "
+							+ v[1] + "</font>" : "<br><font color='#2a8a2a'>libre</font>") + "</center></html>");
+					p.setToolTipText(v[0] + " · " + ks.size() + " kits");
+					p.setBackground(sel ? l.getSelectionBackground() : l.getBackground());
+					txt.setForeground(sel ? l.getSelectionForeground() : l.getForeground());
+					return p;
+				}
+			});
+			list.addMouseListener(new MouseAdapter() {
+				public void mouseClicked(MouseEvent e) {
+					if (e.getClickCount() == 2 && list.getSelectedValue() != null) {
+						result = list.getSelectedValue()[0];
+						setVisible(false);
+					}
+				}
+			});
+			search.getDocument().addDocumentListener(new DocumentListener() {
+				public void insertUpdate(DocumentEvent e) {
+					filter(null);
+				}
+
+				public void removeUpdate(DocumentEvent e) {
+					filter(null);
+				}
+
+				public void changedUpdate(DocumentEvent e) {
+					filter(null);
+				}
+			});
+			JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+			top.add(new JLabel("Buscar:"));
+			top.add(search);
+			top.add(new JLabel(all.size() + " carpetas de equipos en GDB\\uni"));
+			JScrollPane sc = new JScrollPane(list);
+			sc.setPreferredSize(new Dimension(780, 520));
+			sc.getVerticalScrollBar().setUnitIncrement(40);
+			JButton ok = new JButton("Usar esta carpeta");
+			ok.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					if (list.getSelectedValue() != null) {
+						result = list.getSelectedValue()[0];
+						setVisible(false);
+					}
+				}
+			});
+			JButton cancel = new JButton("Cancelar");
+			cancel.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					setVisible(false);
+				}
+			});
+			JPanel bottom = new JPanel(new GridLayout(1, 0, 6, 0));
+			JLabel hint = new JLabel("<html><font color='#555555'>Si eliges una carpeta que usa otro equipo, "
+					+ "los dos compartirán los mismos kits.</font></html>");
+			JPanel bp = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+			bp.add(ok);
+			bp.add(cancel);
+			bottom.add(hint);
+			bottom.add(bp);
+			JPanel main = new JPanel(new BorderLayout(4, 4));
+			main.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+			main.add(top, BorderLayout.NORTH);
+			main.add(sc, BorderLayout.CENTER);
+			main.add(bottom, BorderLayout.SOUTH);
+			getContentPane().add(main);
+			filter(current);
+			pack();
+			setLocationRelativeTo(owner);
+		}
+
+		private void walk(File dir, String rel, int depth, Map<String, List<Integer>> used) {
+			File[] l = dir == null ? null : dir.listFiles();
+			if (l == null || depth > 3) {
+				return;
+			}
+			Arrays.sort(l);
+			for (File f : l) {
+				if (!f.isDirectory() || f.getName().equalsIgnoreCase("masks")) {
+					continue;
+				}
+				String r = rel.length() == 0 ? f.getName() : rel + "\\" + f.getName();
+				boolean team = false;
+				for (Kit k : kits(f)) {
+					if (!k.off && KitRender.isKitDir(k.dir)) {
+						team = true;
+						break;
+					}
+				}
+				if (team) {
+					List<Integer> u = used.get(GdbAssets.norm(r));
+					StringBuilder s = new StringBuilder();
+					for (int i = 0; u != null && i < u.size(); i++) {
+						s.append(i > 0 ? ", " : "").append(u.get(i));
+					}
+					all.add(new String[] { r, s.toString() });
+				} else {
+					walk(f, r, depth + 1, used);
+				}
+			}
+		}
+
+		private void filter(String select) {
+			String q = plain(search.getText());
+			String keep = select != null ? select : (list.getSelectedValue() == null ? null : list.getSelectedValue()[0]);
+			model.clear();
+			int idx = -1;
+			for (String[] v : all) {
+				String p = plain(v[0] + " " + v[1]);
+				boolean ok = true;
+				for (String w : q.split("\\s+")) {
+					if (w.length() > 0 && !p.contains(w)) {
+						ok = false;
+					}
+				}
+				if (ok) {
+					if (keep != null && GdbAssets.norm(v[0]).equals(GdbAssets.norm(keep))) {
+						idx = model.size();
+					}
+					model.addElement(v);
+				}
+			}
+			if (idx >= 0) {
+				list.setSelectedIndex(idx);
+				final int fi = idx;
+				SwingUtilities.invokeLater(new Runnable() {
+					public void run() {
+						list.ensureIndexIsVisible(fi);
+					}
+				});
+			}
+		}
+
+		private static String plain(String s) {
+			return Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+					.toLowerCase().replace('\\', ' ');
+		}
+
+		static String pick(Component parent, GdbAssets g, String current, String team) {
+			Window w = parent instanceof Window ? (Window) parent : SwingUtilities.getWindowAncestor(parent);
+			FolderPicker d = new FolderPicker(w, g, current, team);
+			d.setVisible(true);
+			d.dispose();
+			return d.result;
+		}
+	}
+}

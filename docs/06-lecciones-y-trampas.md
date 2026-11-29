@@ -1,0 +1,22 @@
+# Lecciones y trampas
+
+- **Caras que se ven raras en el juego** tras importarlas: faltaba el `.png` HD que va al lado del `.bin` (fserv usa `<nombre>.png` junto al bin). Al principio se culpó, por error, a las versiones de fserv y a las UV. Hay que copiar siempre bin + png.
+- **`\u` en comentarios Java** (por ejemplo `GDB\uni`, `C:\Users`) rompe la compilación ("illegal unicode escape"): usar `/` en los comentarios. En strings, `\\`.
+- **Teams Logo** del PECH son fotos de equipo, no escudos.
+- Los nombres de carpetas cambian de mayúsculas entre parches (`Kitserver` vs `kitserver`): resolver rutas sin distinguir mayúsculas.
+- Al detectar automáticamente las carpetas del parche, comparar solo la parte de la ruta que está debajo de la carpeta común; si no, todo coincide por `C:\Users\...`.
+- No guardar en caché un `null` antes de intentar leer el AFS (pasó con los logos).
+- Al intercambiar o importar clubes, **conservar el byte 54** del registro del club (dato del cupo).
+- `map.txt`:
+  - Conservar la codificación y el BOM al reescribir.
+  - Comentar en vez de borrar, y dejar respaldo `map.txt.bak-<fecha>`.
+  - Insertar la línea nueva justo después de la comentada; así en uni se mantiene la sección de la liga.
+- Al guardar las preferencias de la app (`PES6_teams.properties`), leer antes el archivo para no pisar otras claves.
+- **Los cupos por liga NO son fijos**: están en una tabla de PES6.exe (doc 07). `leagues_size.dll` solo cambia el tamaño en modo Liga.
+- Las selecciones "Classic" de los parches suelen ser selecciones modernas: el nombre real está en la carpeta del kit (`uni\map.txt`).
+- kserv toma como kit cualquier carpeta que empiece con `p` o `g`: para desactivar un kit, renombrarlo a `_off_...`. La carpeta `masks` no es de un equipo.
+- Los kits que usan `shirt.folder`/`shorts.folder`/`socks.folder` dependen de otras carpetas del mismo equipo. Al llevarlos a otro equipo, copiar esas texturas dentro y comentar esas líneas.
+- El programa de Rechi (PES6 Team-Position Editor) escribe solo 2 de los 4 bytes de las instrucciones de la tabla de ligas, así que -1 (liga desactivada) queda mal. Hay que escribir el u32 completo.
+- Los escudos "por defecto" van ligados al cupo: antes de mover un club de cupo, hay que pasar su escudo al OF.
+- Algunos pelos traen vértices basura (|coordenada| > 120) y algunas caras traen el cuello en la malla: ignorarlos al encuadrar.
+- En scripts, nunca `rm -rf $VAR` sin `"${VAR:?}"`.
