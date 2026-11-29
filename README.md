@@ -1,88 +1,88 @@
 # PES Editor 7.0.0 AIo
 
-**AIo = All in One**, con la **AI** destacada: esta versión se hizo en conjunto con una IA (Claude, de Anthropic).
+**AIo = All in One**, with the **AI** highlighted: this version was built together with an AI (Claude, by Anthropic).
 
-Editor de option file para **Pro Evolution Soccer 6** (PC), basado en **PES Editor 6.1.1** (Compulsion y colaboradores, GPL v3). Esta versión agrega todo lo que hacía falta para trabajar con parches modernos del kitserver (The Den Patch, PECH Patch y otros) desde un solo programa.
+Option file editor for **Pro Evolution Soccer 6** (PC), based on **PES Editor 6.1.1** (Compulsion and contributors, GPL v3). This version adds everything that was missing to work with modern kitserver patches (The Den Patch, PECH Patch and others) from a single program.
 
-> *English summary:* PES 6 option-file editor based on PES Editor 6.1.1 (GPL v3). Adds in-game emblems, per-patch folders, a squad window with 3D face/hair preview, boots and kits pickers with in-game previews, face/boots/kit import between patches, team and player export/import, and changing how many teams each league has (PES6.exe Team-Position table). Built with the help of an AI (Claude by Anthropic). UI and docs are in Spanish.
+> *Resumen en español:* editor del option file de PES 6 basado en PES Editor 6.1.1. Agrega escudos in-game, carpetas por parche, ventana de plantilla con cara/pelo en 3D, selectores de botines y kits con vista previa como en el juego, importación de caras/botines/kits entre parches, exportar/importar equipos y jugadores, y cambiar cuántos equipos tiene cada liga (tabla Team-Position de PES6.exe). La documentación técnica en `docs/` está en español.
 
-## Descargar y usar
-1. Necesitas **Java 8 o superior** (JRE).
-2. Descarga `PES.Editor.7.0.0.AIo.jar` desde **Releases**.
-3. Doble clic en el jar (o `java -jar PES.Editor.7.0.0.AIo.jar`) y abre tu `KONAMI-WIN32PES6OPT`.
-4. La primera vez, **Tools > Carpetas de este parche** > **Búsqueda automática**, para que encuentre la carpeta del juego, el GDB del kitserver y los AFS.
+## Download and use
+1. You need **Java 8 or newer** (JRE).
+2. Download `PES.Editor.7.0.0.AIo.jar` from **Releases**.
+3. Double-click the jar (or run `java -jar PES.Editor.7.0.0.AIo.jar`) and open your `KONAMI-WIN32PES6OPT`.
+4. The first time, use **Tools > Folders of this patch** > **Auto search** so the editor finds the game folder, the kitserver GDB and the AFS files.
 
-Haz respaldo de tu option file y de tu carpeta del juego antes de experimentar. El editor hace respaldos (`.bak-<fecha>`) de todo lo que toca fuera del option file, pero un respaldo propio nunca sobra.
+Back up your option file and your game folder before experimenting. The editor makes timestamped backups (`.bak-<date>`) of everything it touches outside the option file, but an extra backup of your own never hurts.
 
-## Qué trae (además de todo lo de PES Editor 6.1.1)
+## What it adds (on top of everything in PES Editor 6.1.1)
 
-### Pestaña Team
-- Es la primera pestaña, ordenada como el menú de selección de equipos del juego: selecciones por región y luego ligas de clubes, con títulos por liga.
-- **Escudos reales del juego** (se leen del AFS), no el "default".
-- **Nombre y logos de cada liga editables**: logo de la competición y botones del menú, que se escriben en `s_text.afs` / `e_text.afs`.
-- Los "Classic" muestran el nombre real de la selección que usa el parche.
-- **Clic derecho en un equipo**:
-  - Plantilla y táctica.
-  - Mover a otra liga (intercambiar cupo).
-  - **Pasar a otra liga cambiando los cupos de las ligas**.
-  - Exportar equipo / Importar equipo aquí.
-- **Arrastrar un club sobre otro** intercambia sus cupos. **Arrastrar un club sobre el título de una liga** lo pasa a esa liga: esa liga queda con un equipo más y la de origen con uno menos (se modifica la tabla de PES6.exe, con respaldo).
-- **Botón Kits...** (debajo del estadio):
-  - Lista de todos los kits del kitserver del equipo (`pa`, `pb`, extras, variantes, arqueros), con el **mini-kit dibujado igual que en la pantalla de elección de uniformes**.
-  - Elegir otra carpeta de kits del parche.
-  - Importar kits sueltos o un equipo entero desde otro parche, reemplazar, desactivar o activar.
+### Team tab
+- It is the first tab, ordered like the game's team selection menu: national teams by region, then club leagues, with a title row per league.
+- **Real in-game emblems** (read from the game's AFS), not the default ones.
+- **Editable league names and logos**: competition logo and menu buttons, written to `s_text.afs` / `e_text.afs`.
+- "Classic" teams show the real name of the national team the patch uses.
+- **Right click on a team**:
+  - Squad and tactics.
+  - Swap slot with another club.
+  - **Move to another league (changing league sizes)**.
+  - Export team / Import team here.
+- **Drag a club onto another club** to swap their slots. **Drag a club onto a league title** to move it into that league: that league gets one more team and the old one gets one less (the PES6.exe table is changed, with a backup).
+- **Kits... button** (below the stadium):
+  - Lists every kitserver kit of the team (`pa`, `pb`, extra kits, variants, goalkeepers), with the **mini-kit drawn the same way as on the game's strip selection screen**.
+  - Choose another kit folder of the patch.
+  - Import single kits or a whole team from another patch; replace, disable or enable kits.
 
-### Ventana Plantilla y táctica
-- Formación y estrategia (el editor original) más una **ficha del jugador**.
-- **Cara y pelo en 3D**: se dibuja el modelo del `.bin` con su textura HD; arrastra con el mouse para girar.
-- **Doble clic en la cara o el pelo** abre tres opciones:
-  - **Importar BIN (obligatorio)**: es el modelo 3D más la textura base.
-  - **Importar PNG** (opcional, HD).
-  - **Importar BIN + PNG**.
-  También se puede soltar el archivo encima. Se copian a `GDB\faces|hair\Importados\<Equipo>\` y se asignan en `map.txt`.
-- **Botines**:
-  - Vista lateral del botín con su suela (no la textura plana).
-  - Doble clic: selector con miniaturas de **todos** los botines del parche, filtro por marca y búsqueda.
-  - Importar botines de otro parche, archivos sueltos o carpetas enteras.
-- Botones:
-  - **Editar jugador**.
-  - **Borrar jugador**: con confirmación. Lo saca de todos sus equipos; si era titular entra el mejor suplente.
-  - **Exportar jugador** e **Importar jugador** (`.pes6player`, con cara, pelo, botines y skin).
+### Squad and tactics window
+- Formation and strategy (from the original editor) plus a **player card**.
+- **3D face and hair**: the `.bin` model is drawn with its HD texture; drag with the mouse to rotate.
+- **Double-click the face or the hair** for three options:
+  - **Import BIN (required)**: the 3D model plus its base texture.
+  - **Import PNG** (optional, HD).
+  - **Import BIN + PNG**.
+  You can also drop the file on it. Files are copied to `GDB\faces|hair\Imported\<Team>\` and assigned in `map.txt`.
+- **Boots**:
+  - Side view of the boot with its sole (not the flat texture).
+  - Double-click: chooser with thumbnails of **all** the boots in the patch, brand filter and search.
+  - Import boots from another patch, as single files or whole folders.
+- Buttons:
+  - **Edit player**.
+  - **Delete player** (asks for confirmation). Removes the player from all his teams; if he was a starter, the best substitute takes his place.
+  - **Export player** and **Import player** (`.pes6player`, with face, hair, boots and skin).
 
-### Varios parches a la vez
-- Cada option file recuerda sus carpetas (juego, escudos, GDB, textos) en `PES6_patches.properties`.
-- Se pueden abrir dos ventanas (File > Nueva ventana).
-- Equipos exportados (`.pes6team`) se importan en otro parche con plantel, táctica, escudo, uniformes, caras y botines.
+### Several patches at once
+- Each option file remembers its folders (game, emblems, GDB, texts) in `PES6_patches.properties`.
+- Two windows can be open at the same time (File > New window).
+- Exported teams (`.pes6team`) can be imported into another patch with squad, tactics, emblem, kits, faces and boots.
 
-## Compilar desde el código
-Necesitas un **JDK 8+**.
+## Building from source
+You need a **JDK 8+**.
 ```
 ./build.sh        (Linux / macOS)
 build.bat         (Windows)
 ```
-Sale `dist/PES.Editor.7.0.0.AIo.jar`. El código está en `src/editor/` (paquete `editor`, Java 8, Swing); imágenes y ayuda en `resources/`.
+The result is `dist/PES.Editor.7.0.0.AIo.jar`. The code is in `src/editor/` (package `editor`, Java 8, Swing); images and help are in `resources/`.
 
-## Documentación técnica (para tomar la posta)
-En `docs/` está todo lo aprendido mientras se hizo:
+## Technical documentation (for whoever picks this up)
+`docs/` holds everything learned while building it (written in Spanish):
 
-| Documento | Contenido |
+| Document | Contents |
 |---|---|
-| `docs/01-option-file-pes6.md` | Formato del option file: jugadores (todas las stats con offset, shift y máscara), plantillas, dorsales, clubes, kits, formaciones, escudos. |
-| `docs/02-kitserver-gdb.md` | Kitserver 6 y GDB: `map.txt`, caras y pelo (formato de malla del `.bin`), botines (layout de la textura), kits (`config.txt`, máscaras, mini-kits). |
-| `docs/03-afs-texturas-juego.md` | Texturas dentro de los AFS: escudos, logos de ligas, botones del menú (swizzle PS2). |
-| `docs/04-arquitectura-del-editor.md` | Clases nuevas, formatos `.pes6team` y `.pes6player`, cómo probar. |
-| `docs/05-descargador-plantillas-plan.md` | Plan para un "descargador de equipos" desde internet (FotMob): endpoints, campos y cómo mapearlos a PES 6. **Pendiente**, buena próxima tarea. |
-| `docs/06-lecciones-y-trampas.md` | Errores cometidos y trampas a evitar. |
-| `docs/07-cupos-por-liga-pes6exe.md` | La tabla de equipos por liga dentro de PES6.exe (offsets, validación, cómo se mueve un club de liga). |
+| `docs/01-option-file-pes6.md` | Option file format: players (every stat with offset, shift and mask), squads, shirt numbers, clubs, kits, formations, emblems. |
+| `docs/02-kitserver-gdb.md` | Kitserver 6 and the GDB: `map.txt`, faces and hair (`.bin` mesh format), boots (texture layout), kits (`config.txt`, masks, mini-kits). |
+| `docs/03-afs-texturas-juego.md` | Textures inside the AFS files: emblems, league logos, menu buttons (PS2 swizzle). |
+| `docs/04-arquitectura-del-editor.md` | New classes, the `.pes6team` and `.pes6player` formats, how to test. |
+| `docs/05-descargador-plantillas-plan.md` | Plan for a "squad downloader" from the internet (FotMob): endpoints, fields and how to map them to PES 6. **Not done yet**, a good next task. |
+| `docs/06-lecciones-y-trampas.md` | Mistakes made and pitfalls to avoid. |
+| `docs/07-cupos-por-liga-pes6exe.md` | The teams-per-league table inside PES6.exe (offsets, validation, how a club is moved to another league). |
 
-## Créditos
-- **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). Licencia GPL v3.
-- **7.0.0 AIo** (2026): javierchileno33 con **Claude** (Anthropic), que escribió el código nuevo y la documentación.
-- Coordenadas de los mini-kits tomadas del código de **Kitserver 6** (Juce, Robbie): https://github.com/kitserver/kitserver6
-- La idea de la tabla de cupos por liga en PES6.exe viene del **PES6 Team-Position Editor** de Rechi (2019).
-- Gracias a las comunidades de PES 6 y a los creadores de The Den Patch y PECH Patch.
+## Credits
+- **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). GPL v3 license.
+- **7.0.0 AIo** (2026): javierchileno33 with **Claude** (Anthropic), who wrote the new code and the documentation.
+- Mini-kit coordinates taken from the **Kitserver 6** source code (Juce, Robbie): https://github.com/kitserver/kitserver6
+- The idea of the teams-per-league table in PES6.exe comes from Rechi's **PES6 Team-Position Editor** (2019).
+- Thanks to the PES 6 communities and to the makers of The Den Patch and PECH Patch.
 
-Este proyecto no incluye archivos del juego ni de los parches. PES / Pro Evolution Soccer es marca de Konami; este es un proyecto de fans sin relación con Konami.
+This project includes no game or patch files. PES / Pro Evolution Soccer is a trademark of Konami; this is a fan project with no relation to Konami.
 
-## Licencia
-GPL v3 (ver `LICENSE`), igual que PES Editor 6.
+## License
+GPL v3 (see `LICENSE`), same as PES Editor 6.

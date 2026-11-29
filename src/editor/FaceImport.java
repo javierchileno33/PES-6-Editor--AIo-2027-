@@ -40,39 +40,39 @@ final class FaceImport {
 	}
 
 	static String label(String cat) {
-		return "faces".equals(cat) ? "cara" : "pelo";
+		return "faces".equals(cat) ? "face" : "hair";
 	}
 
 	private static String The(String cat) {
-		return "faces".equals(cat) ? "La cara" : "El pelo";
+		return "faces".equals(cat) ? "The face" : "The hair";
 	}
 
 	/** Double click on the face / hair box: Importar BIN (obligatorio) / PNG / BIN + PNG. */
 	static boolean menu(Component parent, OptionFile of, int id, String player, String team, String cat) {
 		String w = label(cat);
-		String[] opts = { "Importar BIN (obligatorio)", "Importar PNG (opcional, HD)", "Importar BIN + PNG",
-				"Cancelar" };
+		String[] opts = { "Import BIN (required)", "Import PNG (optional, HD)", "Import BIN + PNG",
+				"Cancel" };
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		String cur = gdb.ok() ? gdb.mapped(cat, id) : null;
-		String msg = "<html><b>" + esc(The(cat)) + " de " + esc(player) + "</b><br><br>"
-				+ "&bull; <b>BIN</b> = modelo 3D + textura base. <font color='#c00000'><b>Obligatorio</b></font>: "
-				+ "sin el .bin el kitserver no carga la " + w + ".<br>"
-				+ "&bull; <b>PNG</b> = textura HD que va al lado del .bin (mismo nombre). Opcional, pero si el .bin<br>"
-				+ "&nbsp;&nbsp;&nbsp;trae una textura genérica, sin su PNG se ve rara en el juego.<br><br>"
-				+ (cur != null ? "Actual: GDB\\" + cat + "\\" + esc(cur) : "Ahora usa la " + w + " del juego (sin GDB).")
+		String msg = "<html><b>" + esc(The(cat)) + " of " + esc(player) + "</b><br><br>"
+				+ "&bull; <b>BIN</b> = 3D model + base texture. <font color='#c00000'><b>Required</b></font>: "
+				+ "without the .bin the kitserver does not load the " + w + ".<br>"
+				+ "&bull; <b>PNG</b> = HD texture that goes next to the .bin (same name). Optional, but if the .bin<br>"
+				+ "&nbsp;&nbsp;&nbsp;has a generic texture, it looks wrong in the game without its PNG.<br><br>"
+				+ (cur != null ? "Current: GDB\\" + cat + "\\" + esc(cur) : "Now uses the " + w + " of the game (no GDB).")
 				+ "</html>";
-		int r = JOptionPane.showOptionDialog(parent, msg, "Importar " + w, JOptionPane.DEFAULT_OPTION,
+		int r = JOptionPane.showOptionDialog(parent, msg, "Import " + w, JOptionPane.DEFAULT_OPTION,
 				JOptionPane.QUESTION_MESSAGE, null, opts, opts[2]);
 		if (r == 0) {
-			File bin = pick(parent, cat, "Elige el .bin de la " + w + " (obligatorio)", true);
+			File bin = pick(parent, cat, "Choose the .bin of the " + w + " (required)", true);
 			if (bin == null) {
 				return false;
 			}
 			File png = GdbAssets.companionPng(bin);
 			if (png != null) {
-				int k = JOptionPane.showConfirmDialog(parent, "Junto a " + bin.getName() + " está su PNG HD ("
-						+ png.getName() + ").\n¿Lo traigo también? (recomendado: sin él puede verse raro)",
-						"Importar " + w, JOptionPane.YES_NO_OPTION);
+				int k = JOptionPane.showConfirmDialog(parent, "Next to " + bin.getName() + " there is its HD PNG ("
+						+ png.getName() + ").\nBring it too? (recommended: without it the face may look wrong)",
+						"Import " + w, JOptionPane.YES_NO_OPTION);
 				if (k != JOptionPane.YES_OPTION) {
 					png = null;
 				}
@@ -82,31 +82,31 @@ final class FaceImport {
 		if (r == 1) {
 			File bin = gdb.ok() ? gdb.file(cat, id) : null;
 			if (bin == null || !bin.isFile()) {
-				int k = JOptionPane.showConfirmDialog(parent, player + " no tiene un .bin de " + w
-						+ " en el GDB, y el BIN es obligatorio (el PNG solo va encima).\n¿Eliges ahora el .bin?",
-						"Importar PNG", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+				int k = JOptionPane.showConfirmDialog(parent, player + " has no .bin of " + w
+						+ " in the GDB, and the BIN is required (the PNG only goes on top).\nChoose the .bin now?",
+						"Import PNG", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 				if (k != JOptionPane.YES_OPTION) {
 					return false;
 				}
-				bin = pick(parent, cat, "Elige el .bin de la " + w + " (obligatorio)", true);
+				bin = pick(parent, cat, "Choose the .bin of the " + w + " (required)", true);
 				if (bin == null) {
 					return false;
 				}
 			}
-			File png = pick(parent, cat, "Elige el PNG HD de la " + w, false);
+			File png = pick(parent, cat, "Choose the HD PNG of the " + w, false);
 			if (png == null) {
 				return false;
 			}
 			return importPair(parent, of, id, player, team, cat, bin, png, false);
 		}
 		if (r == 2) {
-			File bin = pick(parent, cat, "Paso 1 de 2: elige el .bin de la " + w + " (obligatorio)", true);
+			File bin = pick(parent, cat, "Step 1 of 2: choose the .bin of the " + w + " (required)", true);
 			if (bin == null) {
 				return false;
 			}
 			File png = GdbAssets.companionPng(bin);
 			if (png == null) {
-				png = pick(parent, cat, "Paso 2 de 2: elige el PNG HD de la " + w, false);
+				png = pick(parent, cat, "Step 2 of 2: choose the HD PNG of the " + w, false);
 				if (png == null) {
 					return false;
 				}
@@ -127,7 +127,7 @@ final class FaceImport {
 			}
 
 			public String getDescription() {
-				return bin ? "Modelo de cara / pelo PES 6 (*.bin)" : "Textura HD (*.png)";
+				return bin ? "PES 6 face / hair model (*.bin)" : "HD texture (*.png)";
 			}
 		});
 		final Preview pv = new Preview(cat);
@@ -150,11 +150,11 @@ final class FaceImport {
 			File picked) {
 		File bin = binFor(picked);
 		if (bin == null) {
-			JOptionPane.showMessageDialog(parent, "Soltaste " + picked.getName()
-					+ ", pero no hay un .bin con el mismo nombre al lado.\n\n"
-					+ "El .bin es obligatorio (modelo + textura); el .png es solo la textura HD.\n"
-					+ "Para poner un PNG sobre el .bin actual usa doble clic > Importar PNG.",
-					"Importar " + label(cat), JOptionPane.WARNING_MESSAGE);
+			JOptionPane.showMessageDialog(parent, "You dropped " + picked.getName()
+					+ ", but there is no .bin with the same name next to it.\n\n"
+					+ "The .bin is required (model + texture); the .png is only the HD texture.\n"
+					+ "To put a PNG over the current .bin use double click > Import PNG.",
+					"Import " + label(cat), JOptionPane.WARNING_MESSAGE);
 			return false;
 		}
 		return importPair(parent, of, id, player, team, cat, bin, GdbAssets.companionPng(bin), true);
@@ -165,8 +165,8 @@ final class FaceImport {
 			File bin, File png, boolean askPartner) {
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		if (!gdb.ok()) {
-			JOptionPane.showMessageDialog(parent, "No encuentro la carpeta GDB de este parche.\n"
-					+ "Configúrala en Tools > Carpetas de este parche.", "Importar " + label(cat),
+			JOptionPane.showMessageDialog(parent, "The GDB folder of this patch was not found.\n"
+					+ "Set it up in Tools > Folders of this patch.", "Import " + label(cat),
 					JOptionPane.WARNING_MESSAGE);
 			return false;
 		}
@@ -178,8 +178,8 @@ final class FaceImport {
 		}
 		if (test == null) {
 			int r = JOptionPane.showConfirmDialog(parent, bin.getName()
-					+ " no parece un modelo de PES 6 (no pude leer su malla).\n¿Importarlo igual?",
-					"Importar " + label(cat), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+					+ " does not look like a PES 6 model (its mesh could not be read).\nImport it anyway?",
+					"Import " + label(cat), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 			if (r != JOptionPane.YES_OPTION) {
 				return false;
 			}
@@ -188,9 +188,9 @@ final class FaceImport {
 		boolean both = false;
 		if (partner != null) {
 			String other = "faces".equals(cat) ? "hair" : "faces";
-			int r = JOptionPane.showConfirmDialog(parent, "Junto a esta " + label(cat) + " está también el "
-					+ label(other) + ":\n" + partner.getPath() + "\n\n¿Importarlo también para " + player + "?",
-					"Importar " + label(cat), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+			int r = JOptionPane.showConfirmDialog(parent, "Next to this " + label(cat) + " there is also the "
+					+ label(other) + ":\n" + partner.getPath() + "\n\nImport it too for " + player + "?",
+					"Import " + label(cat), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 			both = r == JOptionPane.YES_OPTION;
 		}
 		try {
@@ -203,13 +203,13 @@ final class FaceImport {
 						GdbAssets.companionPng(partner), stamp));
 			}
 			gdb.invalidate();
-			rep.append("\n\nmap.txt anterior respaldado como map.txt.bak-").append(stamp)
-					.append("\nNo hace falta guardar el option file: el cambio queda en el GDB.");
-			JOptionPane.showMessageDialog(parent, rep.toString(), "Importar " + label(cat),
+			rep.append("\n\nPrevious map.txt backed up as map.txt.bak-").append(stamp)
+					.append("\nNo need to save the option file: the change is in the GDB.");
+			JOptionPane.showMessageDialog(parent, rep.toString(), "Import " + label(cat),
 					JOptionPane.INFORMATION_MESSAGE);
 			return true;
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(parent, "No se pudo importar: " + e.getMessage(), "Importar "
+			JOptionPane.showMessageDialog(parent, "Could not import: " + e.getMessage(), "Import "
 					+ label(cat), JOptionPane.ERROR_MESSAGE);
 			return false;
 		}
@@ -221,9 +221,9 @@ final class FaceImport {
 		if (!gdb.ok() || gdb.mapped(cat, id) == null) {
 			return false;
 		}
-		int r = JOptionPane.showConfirmDialog(parent, "¿Quitar la " + label(cat) + " del GDB a " + player
-				+ "?\nVolverá a usar la del juego. El archivo no se borra y map.txt queda respaldado.",
-				"Quitar " + label(cat), JOptionPane.YES_NO_OPTION);
+		int r = JOptionPane.showConfirmDialog(parent, "Remove the " + label(cat) + " from the GDB for " + player
+				+ "?\nThe game one will be used again. The file is not deleted and map.txt is backed up.",
+				"Remove " + label(cat), JOptionPane.YES_NO_OPTION);
 		if (r != JOptionPane.YES_OPTION) {
 			return false;
 		}
@@ -233,7 +233,7 @@ final class FaceImport {
 			gdb.invalidate();
 			return true;
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(parent, "No se pudo cambiar map.txt: " + e.getMessage());
+			JOptionPane.showMessageDialog(parent, "Could not change map.txt: " + e.getMessage());
 			return false;
 		}
 	}
@@ -257,9 +257,9 @@ final class FaceImport {
 		String rel = inside(catDir, bin);
 		String what;
 		if (rel != null && (png == null ? comp == null : pngIsComp)) {
-			what = "ya estaba en el GDB de este parche, solo se asignó";
+			what = "already in the GDB of this patch, only assigned";
 		} else {
-			String base = "Importados\\" + TeamTransfer.ascii(team) + "\\" + TeamTransfer.ascii(player);
+			String base = "Imported\\" + TeamTransfer.ascii(team) + "\\" + TeamTransfer.ascii(player);
 			byte[] b = GdbAssets.readAll(bin);
 			byte[] p = png == null ? null : GdbAssets.readAll(png);
 			rel = null;
@@ -279,14 +279,14 @@ final class FaceImport {
 				}
 			}
 			if (rel == null) {
-				throw new IOException("demasiadas copias con el mismo nombre en " + base);
+				throw new IOException("too many copies with the same name in " + base);
 			}
-			what = p != null ? "BIN + PNG copiados" : "solo BIN copiado";
+			what = p != null ? "BIN + PNG copied" : "only BIN copied";
 		}
 		List<String> add = new ArrayList<String>();
 		add.add(id + ",\"" + rel + "\"\t\t\t# " + TeamTransfer.ascii(player));
 		TeamTransfer.editMap(gdb, cat, new HashSet<Integer>(Arrays.asList(id)), id, add, stamp);
-		String C = "faces".equals(cat) ? "Cara" : "Pelo";
+		String C = "faces".equals(cat) ? "Face" : "Hair";
 		return C + ": GDB\\" + catDir.getName() + "\\" + rel + "  (" + what + ")";
 	}
 
@@ -443,12 +443,12 @@ final class FaceImport {
 					if (m != null) {
 						boolean hair = looksLikeHair(bin);
 						i = HeadRender.render(hair ? null : m, hair ? m : null, -20, 150, 170, null);
-						c = "modelo 3D" + (GdbAssets.companionPng(bin) != null ? " + PNG HD" : " (sin PNG)");
+						c = "3D model" + (GdbAssets.companionPng(bin) != null ? " + PNG HD" : " (no PNG)");
 					}
 				}
 				if (i == null) {
 					i = texture(f);
-					c = i == null ? "sin vista previa" : "textura " + i.getWidth() + "x" + i.getHeight();
+					c = i == null ? "no preview" : "texture " + i.getWidth() + "x" + i.getHeight();
 				}
 			}
 			pic.set(i, null);

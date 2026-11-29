@@ -27,7 +27,7 @@ final class ExeLeagues {
 
 	static final int TABLE_A = 0x95BEF0, TABLE_B = 0x7EE5B0, CODE_NAT = 0x70A1A6, CODE_CLUB = 0x70A233;
 	static final int FIRST_CLUB_VALUE = 16, CLUB_VALUES = 16; // values 16..31
-	static final String[] EXE_NAMES = { "Premier League", "Ligue 1", "Serie A", "Eredivisie", "Primera División",
+	static final String[] EXE_NAMES = { "Premier League", "Ligue 1", "Serie A", "Eredivisie", "Primera Division",
 			"League A", "League B", "League C" };
 
 	final File exe;
@@ -52,14 +52,14 @@ final class ExeLeagues {
 	static ExeLeagues read(File f) {
 		ExeLeagues e = new ExeLeagues(f);
 		if (f == null || !f.isFile()) {
-			e.problem = "No encontré PES6.exe en la carpeta del juego (Tools > Carpetas de este parche).";
+			e.problem = "PES6.exe not found in the game folder (Tools > Folders of this patch).";
 			return e;
 		}
 		try {
 			RandomAccessFile r = new RandomAccessFile(f, "r");
 			try {
 				if (r.length() < TABLE_A + 4 * 57) {
-					e.problem = "Este PES6.exe es más chico de lo esperado (otra versión del juego).";
+					e.problem = "This PES6.exe is smaller than expected (another game version).";
 					return e;
 				}
 				for (int i = 0; i < CLUB_VALUES; i++) {
@@ -73,13 +73,13 @@ final class ExeLeagues {
 					int c = (ins[7] & 0xFF) | ((ins[8] & 0xFF) << 8) | ((ins[9] & 0xFF) << 16) | ((ins[10] & 0xFF) << 24);
 					if ((ins[0] & 0xFF) != 0xC7 || (ins[1] & 0xFF) != 0x84 || (ins[2] & 0xFF) != 0x24
 							|| disp != 0x118 + 4 * idx) {
-						e.problem = "Este PES6.exe no tiene el código de la tabla de ligas donde lo espero "
-								+ "(otra versión o exe modificado). No lo toco.";
+						e.problem = "This PES6.exe does not have the league table code where expected "
+								+ "(another version or a modified exe). Left untouched.";
 						return e;
 					}
 					if (a != b || a != c) {
-						e.problem = "Las tres copias de la tabla de ligas de este PES6.exe no coinciden "
-								+ "(valor " + idx + ": " + a + " / " + b + " / " + c + "). No lo toco.";
+						e.problem = "The three copies of the league table in this PES6.exe do not match "
+								+ "(value " + idx + ": " + a + " / " + b + " / " + c + "). Left untouched.";
 						return e;
 					}
 					e.club[i] = a;
@@ -88,7 +88,7 @@ final class ExeLeagues {
 				r.close();
 			}
 		} catch (IOException ex) {
-			e.problem = "No pude leer PES6.exe: " + ex.getMessage();
+			e.problem = "Could not read PES6.exe: " + ex.getMessage();
 		}
 		return e;
 	}
@@ -112,7 +112,7 @@ final class ExeLeagues {
 	 */
 	void write(int[] values, String stamp) throws IOException {
 		if (values.length != CLUB_VALUES) {
-			throw new IOException("datos inválidos");
+			throw new IOException("invalid data");
 		}
 		File bak = new File(exe.getParentFile(), exe.getName() + ".bak-" + stamp);
 		if (!bak.exists()) {

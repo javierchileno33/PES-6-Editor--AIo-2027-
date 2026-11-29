@@ -96,30 +96,30 @@ public final class LeagueGroups {
 
 	static final Group[] ALL = {
 			new Group("eur", N + 0, N + 31, true, -1, null, new String[] { "mn_ts_w_euro", "mn_ts_e_euro" },
-					new String[] { "Botón Europa (1)", "Botón Europa (2)" }, "Europa"),
+					new String[] { "Europe button (1)", "Europe button (2)" }, "Europe"),
 			new Group("afr", N + 32, N + 39, true, -1, null, new String[] { "mn_ts_africa" },
-					new String[] { "Botón África" }, "África"),
+					new String[] { "Africa button" }, "Africa"),
 			new Group("ame", N + 40, N + 51, true, -1, null, new String[] { "mn_ts_america" },
-					new String[] { "Botón América" }, "América"),
+					new String[] { "America button" }, "America"),
 			new Group("asi", N + 52, N + 56, true, -1, null, new String[] { "mn_ts_asia" },
-					new String[] { "Botón Asia y Oceanía" }, "Asia y Oceanía"),
+					new String[] { "Asia & Oceania button" }, "Asia & Oceania"),
 			new Group("oth", N + 57, N + 63, true, -1, null, new String[0], new String[0],
-					"Otras selecciones / clásicos"),
+					"Other national teams / classics"),
 			new Group("eng", 0, 19, false, 1, "eng", new String[] { "mn_ts_eng_l" },
-					new String[] { "Botón menú de equipos" }, "Liga inglesa"),
+					new String[] { "Team menu button" }, "English league"),
 			new Group("fra", 20, 39, false, 2, "fra", new String[] { "mn_ts_fra_l" },
-					new String[] { "Botón menú de equipos" }, "Liga francesa"),
+					new String[] { "Team menu button" }, "French league"),
 			new Group("ita", 40, 59, false, 4, "ita", new String[] { "mn_ts_ita_l" },
-					new String[] { "Botón menú de equipos" }, "Liga italiana"),
+					new String[] { "Team menu button" }, "Italian league"),
 			new Group("net", 60, 77, false, 5, "net", new String[] { "mn_ts_net_l" },
-					new String[] { "Botón menú de equipos" }, "Liga holandesa"),
+					new String[] { "Team menu button" }, "Dutch league"),
 			new Group("spa", 78, 97, false, 6, "spa", new String[] { "mn_ts_spa_l" },
-					new String[] { "Botón menú de equipos" }, "Liga española"),
+					new String[] { "Team menu button" }, "Spanish league"),
 			new Group("int", 98, 127, false, 0, "int", new String[] { "mn_ts_etc01_l", "mn_ts_etc02_l" },
-					new String[] { "Botón menú (pág. 1)", "Botón menú (pág. 2)" },
-					"Otros equipos de Europa"),
+					new String[] { "Menu button (page 1)", "Menu button (page 2)" },
+					"Other European teams"),
 			new Group("lat", 128, 139, false, -1, null, new String[] { "mn_ts_etc03_l" },
-					new String[] { "Botón menú de equipos" }, "Otros equipos de Latinoamérica") };
+					new String[] { "Team menu button" }, "Other Latin American teams") };
 
 	private LeagueGroups() {
 	}
@@ -193,7 +193,7 @@ public final class LeagueGroups {
 					e2++;
 				}
 				out.add(new Group("hid" + (n++), k, e2, false, -1, null, new String[0], new String[0],
-						"Cupos sin liga (no salen en el menú del juego)"));
+						"Slots in no league (not shown in the game menu)"));
 				k = e2;
 			}
 		}
@@ -263,10 +263,10 @@ public final class LeagueGroups {
 		StringBuilder rep = new StringBuilder();
 		if (g.leagueSlot >= 0) {
 			if (name.getBytes("UTF-8").length > Leagues.maxLen) {
-				throw new IOException("el nombre es muy largo (máximo " + Leagues.maxLen + " letras)");
+				throw new IOException("the name is too long (max " + Leagues.maxLen + " letters)");
 			}
 			Leagues.set(of, g.leagueSlot, name);
-			rep.append("Nombre de la liga guardado en el option file (se aplica al guardar con File > Save).\n");
+			rep.append("League name stored in the option file (applied when you save with File > Save).\n");
 		}
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		File mf = gdb.mapFile("uni");
@@ -320,7 +320,7 @@ public final class LeagueGroups {
 				}
 				GdbAssets.writeLike(mf, sb.toString(), raw);
 				gdb.invalidate();
-				rep.append("Título de la sección actualizado en GDB\\uni\\map.txt (respaldo: map.txt.bak-")
+				rep.append("Section title updated in GDB\\uni\\map.txt (backup: map.txt.bak-")
 						.append(stamp).append(").\n");
 			}
 		}

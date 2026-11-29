@@ -50,7 +50,7 @@ public final class TeamNames {
 		String p = path.replace('/', '\\');
 		int k = p.lastIndexOf('\\');
 		String n = k >= 0 ? p.substring(k + 1) : p;
-		n = n.replaceFirst("(?i)\\s*\\(importado\\)\\s*$", "");
+		n = n.replaceFirst("(?i)\\s*\\((importado|imported)\\)\\s*$", "");
 		n = n.replaceFirst("^[0-9]+[\\s._-]*", "");
 		n = n.replaceFirst("\\s+[0-9]{2,4}([-/][0-9]{2,4})?\\s*$", "");
 		n = n.trim();

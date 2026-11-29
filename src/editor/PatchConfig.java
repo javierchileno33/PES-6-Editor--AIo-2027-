@@ -102,12 +102,12 @@ public final class PatchConfig {
 	String emblemStatus() {
 		GameEmblems e = emblems();
 		if (e != null) {
-			return e.total() + " escudos desde " + e.source();
+			return e.total() + " emblems from " + e.source();
 		}
 		if (emblems != null) {
-			return "Escudos: " + emblems.error();
+			return "Emblems: " + emblems.error();
 		}
-		return "Escudos: sin archivo (elige la carpeta del juego o el archivo)";
+		return "Emblems: no file (choose the game folder or the file)";
 	}
 
 	synchronized GdbAssets gdb() {
@@ -139,7 +139,7 @@ public final class PatchConfig {
 		if (gdbOverride != null) {
 			return "GDB: " + gdbOverride.getAbsolutePath();
 		}
-		return "sin configurar (Tools > Carpetas de este parche)";
+		return "not set up (Tools > Folders of this patch)";
 	}
 
 	private void resetCaches() {
@@ -150,9 +150,9 @@ public final class PatchConfig {
 
 	// ------------------------------------------------------------ leagues
 
-	private static final String[] DEFAULT_GROUP = { "Liga inglesa", "Liga francesa",
-			"Liga italiana", "Liga holandesa", "Liga española",
-			"Otros equipos de Europa", "Otros equipos de Latinoamérica" };
+	private static final String[] DEFAULT_GROUP = { "English league", "French league",
+			"Italian league", "Dutch league", "Spanish league",
+			"Other European teams", "Other Latin American teams" };
 	private static final int[] GROUP_START = { 0, 20, 40, 60, 78, 98, 128, 140 };
 	private static final int[] GROUP_LEAGUE = { 1, 2, 4, 5, 6, -1, -1 };
 
@@ -172,7 +172,7 @@ public final class PatchConfig {
 		}
 		if (listIndex >= Clubs.total) {
 			int n = listIndex - Clubs.total;
-			return n < 57 ? "Selecciones" : "Equipos especiales";
+			return n < 57 ? "National teams" : "Special teams";
 		}
 		for (int k = 0; k < DEFAULT_GROUP.length; k++) {
 			if (listIndex >= GROUP_START[k] && listIndex < GROUP_START[k + 1]) {
@@ -217,9 +217,9 @@ public final class PatchConfig {
 			save();
 			return;
 		}
-		showDialog(parent, "Es la primera vez que abres este option file.\n"
-				+ "Indica la carpeta del juego de este parche para ver escudos, caras, pelo, botines y ligas.\n"
-				+ "Si tu parche guarda los archivos en otro lado, puedes elegir cada archivo a mano.");
+		showDialog(parent, "This is the first time you open this option file.\n"
+				+ "Choose the game folder of this patch to see emblems, faces, hair, boots and leagues.\n"
+				+ "If your patch keeps its files somewhere else, you can choose each file by hand.");
 	}
 
 	/** After "Save As": the new path keeps the same folders. */
@@ -287,7 +287,7 @@ public final class PatchConfig {
 		p.setProperty(k + "|gdb", gdbOverride == null ? "" : gdbOverride.getAbsolutePath());
 		p.setProperty(k + "|text", textOverride == null ? "" : textOverride.getAbsolutePath());
 		try (FileOutputStream out = new FileOutputStream(FILE)) {
-			p.store(out, "PES Editor AIo: carpetas del parche de cada option file");
+			p.store(out, "PES Editor AIo: patch folders of each option file");
 		} catch (IOException e) {
 			// not fatal
 		}
@@ -541,7 +541,7 @@ public final class PatchConfig {
 		if (parent instanceof Window) {
 			owner = (Window) parent;
 		}
-		final JDialog d = new JDialog(owner, "Carpetas del parche", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+		final JDialog d = new JDialog(owner, "Patch folders", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
 		final JTextField game = new JTextField(gameDir == null ? "" : gameDir.getAbsolutePath(), 38);
 		final JTextField emb = new JTextField(emblemFile == null ? "" : emblemFile.getAbsolutePath(), 38);
 		final JTextField entry = new JTextField(emblemEntry < 0 ? "" : String.valueOf(emblemEntry), 6);
@@ -575,20 +575,20 @@ public final class PatchConfig {
 				t.read(game, emb, entry, gdbF, txt);
 				StringBuilder s = new StringBuilder();
 				if (t.gameDir != null && !isGameDir(t.gameDir)) {
-					s.append("Aviso: no encontré PES6.exe en la carpeta del juego.\n");
+					s.append("Warning: PES6.exe not found in the game folder.\n");
 				}
 				s.append(t.emblemStatus()).append('\n');
 				GdbAssets g = t.gdb();
 				if (g.ok()) {
 					s.append("GDB: ").append(g.dir().getAbsolutePath()).append('\n');
-					s.append("  caras: ").append(count(g, "faces")).append(", pelo: ")
-							.append(count(g, "hair")).append(", botines: ").append(count(g, "boots"))
-							.append(", skins: ").append(count(g, "skins")).append(", camisetas: ")
+					s.append("  faces: ").append(count(g, "faces")).append(", hair: ")
+							.append(count(g, "hair")).append(", boots: ").append(count(g, "boots"))
+							.append(", skins: ").append(count(g, "skins")).append(", kits: ")
 							.append(count(g, "uni")).append('\n');
-					s.append(g.group(64) != null ? "  Ligas/combinados: se leen de uni\\map.txt\n"
-							: "  Ligas/combinados: uni\\map.txt no tiene títulos de sección; se usan los grupos por defecto\n");
+					s.append(g.group(64) != null ? "  Leagues: read from uni\\map.txt\n"
+							: "  Leagues: uni\\map.txt has no section titles; default groups are used\n");
 				} else {
-					s.append("GDB: no encontrado (caras, pelo, botines y ligas del kitserver no se mostrarán)\n");
+					s.append("GDB: not found (kitserver faces, hair, boots and leagues will not be shown)\n");
 				}
 				if (g.ok()) {
 					StringBuilder sub = new StringBuilder();
@@ -599,57 +599,57 @@ public final class PatchConfig {
 							sub.append(sub.length() > 0 ? ", " : "").append(l[i]);
 						}
 					}
-					s.append("  Subcarpetas del GDB: ").append(sub).append('\n');
+					s.append("  GDB subfolders: ").append(sub).append('\n');
 				}
 				GameTexts tx = t.texts();
 				if (tx.ok()) {
-					s.append("Logos de ligas y menú de equipos: ").append(tx.file().getAbsolutePath())
-							.append(" (logo liga inglesa en ").append(tx.where("emb_eng_leag_4040")).append(")\n");
+					s.append("League logos and team menu: ").append(tx.file().getAbsolutePath())
+							.append(" (English league logo in ").append(tx.where("emb_eng_leag_4040")).append(")\n");
 				} else {
-					s.append("Logos de ligas: ").append(tx.error()).append('\n');
+					s.append("League logos: ").append(tx.error()).append('\n');
 				}
 				List<File> roots = afs2fsRoots(t.gameDir);
 				if (!roots.isEmpty()) {
-					s.append("Archivos sueltos de afs2fs: ").append(roots.get(0).getAbsolutePath()).append('\n');
+					s.append("afs2fs loose files: ").append(roots.get(0).getAbsolutePath()).append('\n');
 				}
 				status.setText(s.toString());
 				status.setCaretPosition(0);
 			}
 		};
 
-		JButton gameBut = new JButton("Elegir...");
+		JButton gameBut = new JButton("Choose...");
 		gameBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				File f = choose(d, game.getText(), true, "Carpeta del juego (donde está PES6.exe)");
+				File f = choose(d, game.getText(), true, "Game folder (where PES6.exe is)");
 				if (f != null) {
 					game.setText(f.getAbsolutePath());
 					test.run();
 				}
 			}
 		});
-		JButton embBut = new JButton("Elegir...");
+		JButton embBut = new JButton("Choose...");
 		embBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				File f = choose(d, emb.getText().length() > 0 ? emb.getText() : game.getText(), false,
-						"Archivo de escudos: 0_text.afs o unnamed_536.bin");
+						"Emblem file: 0_text.afs or unnamed_536.bin");
 				if (f != null) {
 					emb.setText(f.getAbsolutePath());
 					test.run();
 				}
 			}
 		});
-		JButton gdbBut = new JButton("Elegir...");
+		JButton gdbBut = new JButton("Choose...");
 		gdbBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				File f = choose(d, gdbF.getText().length() > 0 ? gdbF.getText() : game.getText(), true,
-						"Carpeta GDB del kitserver (la que tiene faces, hair, boots, uni)");
+						"Kitserver GDB folder (the one with faces, hair, boots, uni)");
 				if (f != null) {
 					gdbF.setText(f.getAbsolutePath());
 					test.run();
 				}
 			}
 		});
-		JButton useDet = new JButton("Usar");
+		JButton useDet = new JButton("Use");
 		useDet.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				Object o = detected.getSelectedItem();
@@ -663,11 +663,11 @@ public final class PatchConfig {
 			}
 		});
 		useDet.setEnabled(!found.isEmpty());
-		JButton txtBut = new JButton("Elegir...");
+		JButton txtBut = new JButton("Choose...");
 		txtBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				File f = choose(d, txt.getText().length() > 0 ? txt.getText() : game.getText(), false,
-						"Archivo de textos del juego: s_text.afs, e_text.afs ...");
+						"Game text file: s_text.afs, e_text.afs ...");
 				if (f != null) {
 					txt.setText(f.getAbsolutePath());
 					test.run();
@@ -692,7 +692,7 @@ public final class PatchConfig {
 					}
 				}
 				if (g == null) {
-					status.setText("Elige primero la carpeta del juego (donde está PES6.exe) y vuelve a pulsar Búsqueda automática.");
+					status.setText("First choose the game folder (where PES6.exe is) and press Auto search again.");
 					return;
 				}
 				game.setText(g.getAbsolutePath());
@@ -706,20 +706,20 @@ public final class PatchConfig {
 				test.run();
 			}
 		};
-		JButton autoBut = new JButton("Búsqueda automática");
-		autoBut.setToolTipText("Busca dentro de la carpeta del juego: escudos, kitserver\\GDB (caras, pelo, botines, camisetas) y los logos de ligas");
+		JButton autoBut = new JButton("Auto search");
+		autoBut.setToolTipText("Searches inside the game folder: emblems, kitserver\\GDB (faces, hair, boots, kits) and league logos");
 		autoBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				autoSearch.run();
 			}
 		});
-		JButton testBut = new JButton("Probar");
+		JButton testBut = new JButton("Test");
 		testBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				test.run();
 			}
 		});
-		JButton ok = new JButton("Guardar");
+		JButton ok = new JButton("Save");
 		ok.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				read(game, emb, entry, gdbF, txt);
@@ -729,7 +729,7 @@ public final class PatchConfig {
 				d.setVisible(false);
 			}
 		});
-		JButton cancel = new JButton("Cancelar");
+		JButton cancel = new JButton("Cancel");
 		cancel.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				d.setVisible(false);
@@ -751,12 +751,12 @@ public final class PatchConfig {
 		c.gridy = y++;
 		form.add(new JLabel("Option file: " + (ofFile == null ? "-" : ofFile.getAbsolutePath())), c);
 		c.gridwidth = 1;
-		y = row(form, c, y, "Instalaciones detectadas:", detected, useDet);
-		y = row(form, c, y, "Carpeta del juego (PES6.exe):", game, gameBut);
-		y = row(form, c, y, "Escudos (vacío = automático):", emb, embBut);
-		y = row(form, c, y, "Entrada AFS de escudos (vacío = auto):", entry, null);
-		y = row(form, c, y, "Carpeta GDB (vacío = automático):", gdbF, gdbBut);
-		y = row(form, c, y, "Textos del juego (vacío = automático):", txt, txtBut);
+		y = row(form, c, y, "Installations found:", detected, useDet);
+		y = row(form, c, y, "Game folder (PES6.exe):", game, gameBut);
+		y = row(form, c, y, "Emblems (empty = auto):", emb, embBut);
+		y = row(form, c, y, "Emblem AFS entry (empty = auto):", entry, null);
+		y = row(form, c, y, "GDB folder (empty = auto):", gdbF, gdbBut);
+		y = row(form, c, y, "Game texts (empty = auto):", txt, txtBut);
 
 		JPanel buttons = new JPanel();
 		buttons.add(autoBut);

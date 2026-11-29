@@ -31,14 +31,14 @@ public final class TeamSwap {
 	/** Problem that prevents the swap, or null. */
 	static String check(int a, int b) {
 		if (a == b) {
-			return "Es el mismo equipo.";
+			return "It is the same team.";
 		}
 		if (a < 0 || b < 0) {
-			return "Elige dos equipos.";
+			return "Choose two teams.";
 		}
 		if (a >= Clubs.total || b >= Clubs.total) {
-			return "Solo se pueden mover clubes. Las selecciones no: su nombre lo pone el juego según el cupo, "
-					+ "así que en el juego aparecerían con el nombre equivocado.";
+			return "Only clubs can be moved. National teams cannot: the game names them by their slot, "
+					+ "so they would show the wrong name in the game.";
 		}
 		return null;
 	}
@@ -67,8 +67,8 @@ public final class TeamSwap {
 		swapBytes(of, TeamTransfer.numAdr(sa), TeamTransfer.numAdr(sb), 32);
 		Squads.fixForm(of, sa, true);
 		Squads.fixForm(of, sb, true);
-		rep.append(na).append(" y ").append(nb)
-				.append(" intercambiaron cupo (nombre, escudo, colores, estadio, uniformes, táctica y plantel).\n");
+		rep.append(na).append(" and ").append(nb)
+				.append(" swapped slots (name, emblem, colours, stadium, kits, tactics and squad).\n");
 
 		// 3. kitserver
 		GdbAssets gdb = PatchConfig.get(of).gdb();
@@ -79,19 +79,19 @@ public final class TeamSwap {
 			for (int i = 0; i < TEAM_MAPS.length; i++) {
 				if (swapMap(gdb, TEAM_MAPS[i], ka, kb, stamp)) {
 					String c = TEAM_MAPS[i];
-					done.add("uni".equals(c) ? "camisetas" : c.startsWith("anthems") ? "himnos"
-							: c.startsWith("Teams") ? "logos de equipo" : "estadios");
+					done.add("uni".equals(c) ? "kits" : c.startsWith("anthems") ? "anthems"
+							: c.startsWith("Teams") ? "team logos" : "stadiums");
 				}
 			}
 			gdb.invalidate();
 			if (!done.isEmpty()) {
-				rep.append("Kitserver: también se intercambiaron ").append(String.join(", ", done))
-						.append(" (respaldo map.txt.bak-").append(stamp).append(").\n");
+				rep.append("Kitserver: also swapped ").append(String.join(", ", done))
+						.append(" (backup map.txt.bak-").append(stamp).append(").\n");
 			}
 		} else {
-			rep.append("Sin GDB configurado: las camisetas del kitserver no se movieron.\n");
+			rep.append("No GDB configured: the kitserver kits were not moved.\n");
 		}
-		rep.append("Recuerda guardar el option file (File > Save).");
+		rep.append("Remember to save the option file (File > Save).");
 		return rep.toString();
 	}
 
@@ -102,15 +102,15 @@ public final class TeamSwap {
 		}
 		BufferedImage img = PatchConfig.get(of).emblem(f);
 		if (img == null) {
-			return "Aviso: no pude leer el escudo del juego de " + Clubs.getName(of, club)
-					+ " (configura Tools > Carpetas de este parche); conserva su número de escudo.\n";
+			return "Warning: could not read the game emblem of " + Clubs.getName(of, club)
+					+ " (set up Tools > Folders of this patch); it keeps its emblem number.\n";
 		}
 		if (Emblems.getFree128(of) <= 0) {
-			return "Aviso: no hay espacio para escudos en el option file; " + Clubs.getName(of, club)
-					+ " conserva su número de escudo.\n";
+			return "Warning: no free emblem space in the option file; " + Clubs.getName(of, club)
+					+ " keeps its emblem number.\n";
 		}
 		String r = TeamTransfer.importEmblem(of, club, img, null, f);
-		return r.startsWith("Escudo importado") ? "" : "Aviso (" + Clubs.getName(of, club) + "): " + r + "\n";
+		return r.startsWith("Emblem imported") ? "" : "Warning (" + Clubs.getName(of, club) + "): " + r + "\n";
 	}
 
 	private static void swapClub(OptionFile of, int a, int b) {

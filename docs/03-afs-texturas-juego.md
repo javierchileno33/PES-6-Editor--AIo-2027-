@@ -6,7 +6,7 @@
 - Si hay **afs2fs** (ver doc 02), escribir el archivo suelto en la carpeta de afs2fs en vez del AFS.
 
 ## Escudos in-game (emblemas de equipos)
-- Están en un AFS de imágenes del juego (en The Den, alrededor de la entrada 536 de un AFS en `dat`; varía según el parche). `GameEmblems(File afs, int entry)` busca cerca de la entrada 536 y, si no, recorre todo el AFS. Se configuran por parche en Tools > Carpetas de este parche.
+- Están en un AFS de imágenes del juego (en The Den, alrededor de la entrada 536 de un AFS en `dat`; varía según el parche). `GameEmblems(File afs, int entry)` busca cerca de la entrada 536 y, si no, recorre todo el AFS. Se configuran por parche en Tools > Folders of this patch.
 - El editor los usa para mostrar el escudo real que ve el juego, en vez del "default" del OF.
 
 ## Logos de ligas y botones del menú de equipos — `dat\s_text.afs` (o `e_text.afs` según idioma)

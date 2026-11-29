@@ -230,11 +230,11 @@ public class TeamPanel extends JPanel implements ActionListener,
 				String base = super.getToolTipText(e);
 				int i = teamAt(row);
 				if (r != null && r.contains(e.getPoint()) && ok && groupAt(row) != null) {
-					return "Clic para editar el nombre y los logos de " + groupNames.get(groupAt(row));
+					return "Click to edit the name and logos of " + groupNames.get(groupAt(row));
 				}
 				if (r != null && r.contains(e.getPoint()) && ok && i >= 0) {
 					String g = PatchConfig.get(of).group(of, i);
-					String t = (g.length() > 0 ? g + " - " : "") + "arrastra a otro club para intercambiar cupo; clic derecho: más opciones";
+					String t = (g.length() > 0 ? g + " - " : "") + "drag onto another club to swap slots, or onto a league title to move it; right click: more options";
 					return base == null ? t : t + " | " + base;
 				}
 				return base;
@@ -347,9 +347,9 @@ public class TeamPanel extends JPanel implements ActionListener,
 		badgeLab.setAlignmentX(CENTER_ALIGNMENT);
 		panel3.add(badgeLab);
 		panel3.add(badgeButton);
-		JButton pngBut = new JButton("Cargar escudo (PNG)...");
+		JButton pngBut = new JButton("Load emblem (PNG)...");
 		pngBut.setAlignmentX(CENTER_ALIGNMENT);
-		pngBut.setToolTipText("Pone una imagen como escudo de este club (se guarda en el option file)");
+		pngBut.setToolTipText("Sets an image as the emblem of this club (stored in the option file)");
 		pngBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				loadEmblemPng();
@@ -383,8 +383,8 @@ public class TeamPanel extends JPanel implements ActionListener,
 		panel3.add(stadiumPanel);
 		kitsBut = new JButton("Kits...");
 		kitsBut.setAlignmentX(CENTER_ALIGNMENT);
-		kitsBut.setToolTipText("Kits del kitserver (GDB\\uni) de este equipo: vista previa como en el juego, "
-				+ "elegir otra carpeta e importar kits de otros parches");
+		kitsBut.setToolTipText("Kitserver kits (GDB\\uni) of this team: in-game preview, "
+				+ "choose another folder and import kits from other patches");
 		kitsBut.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				int t = selectedTeam();
@@ -416,8 +416,8 @@ public class TeamPanel extends JPanel implements ActionListener,
 		cards.add(panel3, "team");
 		cards.add(leaguePan, "league");
 		JPanel empty = new JPanel(new BorderLayout());
-		JLabel hint = new JLabel("<html><center>Elige un equipo, o el título de una liga para cambiar su nombre y sus logos."
-				+ "<br>Clic derecho sobre un equipo: plantilla y táctica, exportar e importar.</center></html>",
+		JLabel hint = new JLabel("<html><center>Choose a team, or a league title to change its name and logos."
+				+ "<br>Right click on a team: squad and tactics, export and import.</center></html>",
 				JLabel.CENTER);
 		empty.add(hint, BorderLayout.CENTER);
 		cards.add(empty, "empty");
@@ -446,11 +446,11 @@ public class TeamPanel extends JPanel implements ActionListener,
 			groupLabel.setText(" ");
 		} else if (i >= 0) {
 			String g = pc.group(of, i);
-			groupLabel.setText(g.length() > 0 ? "Liga / combinado: " + g : " ");
+			groupLabel.setText(g.length() > 0 ? "League / group: " + g : " ");
 		} else {
 			groupLabel.setText(" ");
 		}
-		patchLabel.setText("Parche: " + pc.label());
+		patchLabel.setText("Patch: " + pc.label());
 	}
 
 	public void refresh() {
@@ -607,34 +607,34 @@ public class TeamPanel extends JPanel implements ActionListener,
 			}
 			final String title = teamTitle(i);
 			javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-			javax.swing.JMenuItem squad = new javax.swing.JMenuItem("Plantilla y táctica...");
+			javax.swing.JMenuItem squad = new javax.swing.JMenuItem("Squad and tactics...");
 			squad.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent a) {
 					openSquad(i);
 				}
 			});
-			javax.swing.JMenuItem exp = new javax.swing.JMenuItem("Exportar equipo...");
+			javax.swing.JMenuItem exp = new javax.swing.JMenuItem("Export team...");
 			exp.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent a) {
 					TeamTransfer.exportTeam(TeamPanel.this, of, i);
 				}
 			});
-			javax.swing.JMenuItem imp = new javax.swing.JMenuItem("Importar equipo aquí (reemplaza a " + title + ")...");
+			javax.swing.JMenuItem imp = new javax.swing.JMenuItem("Import team here (replaces " + title + ")...");
 			imp.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent a) {
 					importTeam(i);
 				}
 			});
-			javax.swing.JMenuItem move = new javax.swing.JMenuItem("Mover a otra liga (intercambiar cupo con)...");
+			javax.swing.JMenuItem move = new javax.swing.JMenuItem("Swap slot with another club...");
 			move.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent a) {
 					chooseSwap(i);
 				}
 			});
 			move.setEnabled(i < Clubs.total);
-			javax.swing.JMenuItem resize = new javax.swing.JMenuItem("Pasar a otra liga (cambiando los cupos de las ligas)...");
-			resize.setToolTipText("Agranda una liga y achica otra en PES6.exe (también puedes arrastrar el club "
-					+ "sobre el título de la liga)");
+			javax.swing.JMenuItem resize = new javax.swing.JMenuItem("Move to another league (changing league sizes)...");
+			resize.setToolTipText("Makes one league bigger and another smaller in PES6.exe (you can also drag the club "
+					+ "onto the league title)");
 			resize.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent a) {
 					chooseLeagueMove(i);
@@ -672,16 +672,16 @@ public class TeamPanel extends JPanel implements ActionListener,
 		final java.util.List<LeagueGroups.Group> opts = new java.util.ArrayList<LeagueGroups.Group>();
 		for (LeagueGroups.Group g : gs) {
 			if (!g.contains(a)) {
-				labels.add(groupNames.get(g) + "  (" + g.size() + " equipos)");
+				labels.add(groupNames.get(g) + "  (" + g.size() + " teams)");
 				opts.add(g);
 			}
 		}
 		javax.swing.JComboBox box = new javax.swing.JComboBox(labels.toArray());
 		JPanel p = new JPanel(new GridLayout(0, 1));
-		p.add(new JLabel("¿A qué liga pasa " + team[a] + " (" + groupName(a) + ")?"));
-		p.add(new JLabel("Esa liga tendrá un equipo más y " + groupName(a) + " uno menos."));
+		p.add(new JLabel("Which league does " + team[a] + " (" + groupName(a) + ")?"));
+		p.add(new JLabel("That league will have one team more and " + groupName(a) + " one less."));
 		p.add(box);
-		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Pasar a otra liga", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Move to another league", javax.swing.JOptionPane.OK_CANCEL_OPTION,
 				javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION && box.getSelectedIndex() >= 0) {
 			askLeagueMove(a, opts.get(box.getSelectedIndex()));
 		}
@@ -694,12 +694,12 @@ public class TeamPanel extends JPanel implements ActionListener,
 		}
 		LeagueMove.Plan plan = LeagueMove.plan(of, a, g);
 		if (plan.problem != null) {
-			javax.swing.JOptionPane.showMessageDialog(this, plan.problem, "Pasar a otra liga",
+			javax.swing.JOptionPane.showMessageDialog(this, plan.problem, "Move to another league",
 					javax.swing.JOptionPane.WARNING_MESSAGE);
 			return;
 		}
-		StringBuilder q = new StringBuilder("<html><b>¿Pasar " + esc(team[a]) + " a " + esc(nameOfGroup(g.key)) + "?</b><br><br>");
-		q.append("Cupos por liga (se cambian en PES6.exe):<br><table cellpadding=1>");
+		StringBuilder q = new StringBuilder("<html><b>Move " + esc(team[a]) + " to " + esc(nameOfGroup(g.key)) + "?</b><br><br>");
+		q.append("Teams per league (changed in PES6.exe):<br><table cellpadding=1>");
 		for (int i = 0; i < plan.before.size(); i++) {
 			LeagueGroups.Group b = plan.before.get(i), n = plan.after.get(i);
 			boolean ch = b.size() != n.size();
@@ -709,7 +709,7 @@ public class TeamPanel extends JPanel implements ActionListener,
 		}
 		q.append("</table><br>");
 		if (plan.swaps.size() > 0) {
-			q.append("Para que cada liga conserve sus equipos se intercambian estos cupos:<br>");
+			q.append("So that every league keeps its teams, these slots are swapped:<br>");
 			for (int[] s : plan.swaps) {
 				q.append("&nbsp;&bull; ").append(esc(team[s[0]])).append(" &harr; ").append(esc(team[s[1]])).append("<br>");
 			}
@@ -718,22 +718,22 @@ public class TeamPanel extends JPanel implements ActionListener,
 		int need = LeagueMove.emblemsNeeded(of, plan);
 		int free = Emblems.getFree128(of);
 		if (need > free) {
-			javax.swing.JOptionPane.showMessageDialog(this, "Hacen falta " + need + " espacios para escudos en el option file "
-					+ "(los escudos del juego van ligados al cupo) y quedan " + free + ".\nBorra escudos que no uses y vuelve a intentar.",
-					"Pasar a otra liga", javax.swing.JOptionPane.WARNING_MESSAGE);
+			javax.swing.JOptionPane.showMessageDialog(this, "This needs " + need + " emblem places in the option file "
+					+ "(game emblems belong to the slot) and there are " + free + " left.\nDelete emblems you do not use and try again.",
+					"Move to another league", javax.swing.JOptionPane.WARNING_MESSAGE);
 			return;
 		}
 		java.util.List<String> bad = LeagueMove.unreadableEmblems(of, plan);
 		if (!bad.isEmpty()) {
-			q.append("<font color='#c00000'><b>Ojo:</b> no puedo leer el escudo del juego de ")
-					.append(esc(String.join(", ", bad))).append(".<br>Esos escudos van ligados al cupo, así que en el juego ")
-					.append("se verían cambiados.<br>Configura Tools &gt; Carpetas de este parche (escudos) antes, o acepta igual.</font><br><br>");
+			q.append("<font color='#c00000'><b>Careful:</b> cannot read the game emblem of ")
+					.append(esc(String.join(", ", bad))).append(".<br>Those emblems belong to the slot, so in the game ")
+					.append("they would look swapped.<br>Set up Tools &gt; Folders of this patch (emblems) first, or accept anyway.</font><br><br>");
 		}
-		q.append("Se hace respaldo de PES6.exe y de los map.txt. <b>Cierra el juego</b> antes de aceptar.<br>")
-				.append("Después guarda el option file (File &gt; Save).<br><br>")
-				.append("<font color='#a05000'>Nota: el modo Liga / Liga Master de una liga con otra cantidad de equipos<br>")
-				.append("no está probado: pruébalo en el juego.</font></html>");
-		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), "Pasar a otra liga",
+		q.append("PES6.exe and the map.txt files are backed up. <b>Close the game</b> before accepting.<br>")
+				.append("Then save the option file (File &gt; Save).<br><br>")
+				.append("<font color='#a05000'>Note: League / Master League mode with a league of a different size<br>")
+				.append("is not tested: try it in the game.</font></html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), "Move to another league",
 				javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
 			return;
 		}
@@ -745,13 +745,13 @@ public class TeamPanel extends JPanel implements ActionListener,
 				flagPan.refresh();
 			}
 			selectTeam(plan.finalSlot);
-			javax.swing.JOptionPane.showMessageDialog(this, team[plan.finalSlot] + " ahora está en "
-					+ groupName(plan.finalSlot) + ".\n\n" + rep + "\nRecuerda guardar el option file (File > Save).",
-					"Pasar a otra liga", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+			javax.swing.JOptionPane.showMessageDialog(this, team[plan.finalSlot] + " is now in "
+					+ groupName(plan.finalSlot) + ".\n\n" + rep + "\nRemember to save the option file (File > Save).",
+					"Move to another league", javax.swing.JOptionPane.INFORMATION_MESSAGE);
 		} catch (Exception ex) {
 			ex.printStackTrace();
-			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo:\n" + ex.getMessage()
-					+ "\n\n(¿Está el juego abierto? PES6.exe no se puede modificar mientras corre.)", "Pasar a otra liga",
+			javax.swing.JOptionPane.showMessageDialog(this, "Failed:\n" + ex.getMessage()
+					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", "Move to another league",
 					javax.swing.JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -793,10 +793,10 @@ public class TeamPanel extends JPanel implements ActionListener,
 		javax.swing.JComboBox box = new javax.swing.JComboBox(labels.toArray());
 		box.setMaximumRowCount(25);
 		JPanel p = new JPanel(new GridLayout(0, 1));
-		p.add(new JLabel("¿A qué cupo pasa " + team[a] + " (" + groupName(a) + ")?"));
-		p.add(new JLabel("El club que está en ese cupo pasa al lugar de " + team[a] + "."));
+		p.add(new JLabel("Which slot does " + team[a] + " (" + groupName(a) + ")?"));
+		p.add(new JLabel("The club in that slot takes the place of " + team[a] + "."));
 		p.add(box);
-		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Mover club", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Swap clubs", javax.swing.JOptionPane.OK_CANCEL_OPTION,
 				javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION && box.getSelectedIndex() >= 0) {
 			askSwap(a, ids.get(box.getSelectedIndex()).intValue());
 		}
@@ -806,14 +806,14 @@ public class TeamPanel extends JPanel implements ActionListener,
 	void askSwap(int a, int b) {
 		String err = TeamSwap.check(a, b);
 		if (err != null) {
-			javax.swing.JOptionPane.showMessageDialog(this, err, "Mover club", javax.swing.JOptionPane.WARNING_MESSAGE);
+			javax.swing.JOptionPane.showMessageDialog(this, err, "Swap clubs", javax.swing.JOptionPane.WARNING_MESSAGE);
 			return;
 		}
-		String q = "¿Mover " + team[a] + " (" + groupName(a) + ") al cupo de " + team[b] + " (" + groupName(b) + ")?\n\n"
-				+ "Los cupos de cada liga son fijos, así que los dos clubes intercambian lugares:\n"
-				+ team[b] + " pasa a " + groupName(a) + ".\n\n"
-				+ "Se mueven nombre, escudo, colores, estadio, uniformes, táctica, plantel y las camisetas del kitserver.";
-		if (javax.swing.JOptionPane.showConfirmDialog(this, q, "Mover club", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+		String q = "Move " + team[a] + " (" + groupName(a) + ") to the slot of " + team[b] + " (" + groupName(b) + ")?\n\n"
+				+ "The two clubs swap places:\n"
+				+ team[b] + " goes to " + groupName(a) + ".\n\n"
+				+ "Name, emblem, colours, stadium, kits, tactics, squad and kitserver kits are moved.";
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q, "Swap clubs", javax.swing.JOptionPane.OK_CANCEL_OPTION,
 				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
 			return;
 		}
@@ -825,10 +825,10 @@ public class TeamPanel extends JPanel implements ActionListener,
 				flagPan.refresh();
 			}
 			selectTeam(b);
-			javax.swing.JOptionPane.showMessageDialog(this, rep, "Club movido", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+			javax.swing.JOptionPane.showMessageDialog(this, rep, "Club moved", javax.swing.JOptionPane.INFORMATION_MESSAGE);
 		} catch (Exception ex) {
 			ex.printStackTrace();
-			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo mover el club:\n" + ex.getMessage(), "Mover club",
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not move the club:\n" + ex.getMessage(), "Swap clubs",
 					javax.swing.JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -921,8 +921,8 @@ public class TeamPanel extends JPanel implements ActionListener,
 			return;
 		}
 		javax.swing.JFileChooser ch = new javax.swing.JFileChooser(lastPngDir);
-		ch.setDialogTitle("Escudo para " + team[t]);
-		ch.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Imágenes (PNG, JPG, GIF, BMP)",
+		ch.setDialogTitle("Emblem for " + team[t]);
+		ch.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)",
 				"png", "jpg", "jpeg", "gif", "bmp"));
 		if (ch.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
 			return;
@@ -931,16 +931,16 @@ public class TeamPanel extends JPanel implements ActionListener,
 		try {
 			java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(ch.getSelectedFile());
 			if (img == null) {
-				throw new Exception("no es una imagen");
+				throw new Exception("is not an image");
 			}
 			String r = TeamTransfer.importEmblem(of, t, img, flagChooser, Clubs.getEmblem(of, t));
 			refreshBadge();
 			if (flagPan != null) {
 				flagPan.refresh();
 			}
-			javax.swing.JOptionPane.showMessageDialog(this, r + "\nRecuerda guardar con File > Save.");
+			javax.swing.JOptionPane.showMessageDialog(this, r + "\nRemember to save with File > Save.");
 		} catch (Exception ex) {
-			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo cargar el escudo:\n" + ex.getMessage());
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not load the emblem:\n" + ex.getMessage());
 		}
 	}
 

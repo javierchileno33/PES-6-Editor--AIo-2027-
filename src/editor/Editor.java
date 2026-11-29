@@ -233,7 +233,7 @@ public class Editor extends JFrame {
 		saveItem = new JMenuItem("Save");
 		saveAsItem = new JMenuItem("Save As...");
 		JMenuItem exitItem = new JMenuItem("Exit");
-		JMenuItem newWinItem = new JMenuItem("Nueva ventana (abrir otro option file / parche)...");
+		JMenuItem newWinItem = new JMenuItem("New window (open another option file / patch)...");
 		newWinItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				Point p = getLocation();
@@ -590,38 +590,38 @@ public class Editor extends JFrame {
 		tool.add(csvLoadItem);
 		tool.add(psdItem);
 		tool.add(convertItem);
-		JMenuItem gameDirItem = new JMenuItem("Carpetas de este parche (escudos, caras, ligas)...");
+		JMenuItem gameDirItem = new JMenuItem("Folders of this patch (emblems, faces, leagues)...");
 		gameDirItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (currentFile == null) {
 					return;
 				}
 				if (PatchConfig.get(of).showDialog(Editor.this,
-						"Carpeta del juego y archivos del parche de este option file.\n"
-								+ "Deja un campo vacío para que se busque automáticamente dentro de la carpeta del juego.")) {
+						"Game folder and patch files of this option file.\n"
+								+ "Leave a field empty to search for it automatically inside the game folder.")) {
 					teamPan.refreshBadge();
 					teamPan.updateInfo();
 					setTitle(windowTitle());
 				}
 			}
 		});
-		JMenuItem expItem = new JMenuItem("Exportar equipo seleccionado (pestaña Team)...");
+		JMenuItem expItem = new JMenuItem("Export selected team (Team tab)...");
 		expItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				int i = teamPan.selectedTeam();
 				if (i < 0) {
-					JOptionPane.showMessageDialog(Editor.this, "Selecciona un equipo en la pestaña Team.");
+					JOptionPane.showMessageDialog(Editor.this, "Select a team in the Team tab.");
 					return;
 				}
 				TeamTransfer.exportTeam(Editor.this, of, i);
 			}
 		});
-		JMenuItem impItem = new JMenuItem("Importar equipo sobre el seleccionado (pestaña Team)...");
+		JMenuItem impItem = new JMenuItem("Import team over the selected one (Team tab)...");
 		impItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				int i = teamPan.selectedTeam();
 				if (i < 0) {
-					JOptionPane.showMessageDialog(Editor.this, "Selecciona en la pestaña Team el equipo que quieres reemplazar.");
+					JOptionPane.showMessageDialog(Editor.this, "In the Team tab, select the team you want to replace.");
 					return;
 				}
 				teamPan.importTeam(i);
@@ -757,7 +757,7 @@ public class Editor extends JFrame {
 		t += "  [" + where + "]";
 		File g = PatchConfig.get(of).gameDir();
 		if (g != null) {
-			t += "  -  juego: " + g.getName();
+			t += "  -  game: " + g.getName();
 		}
 		return t;
 	}

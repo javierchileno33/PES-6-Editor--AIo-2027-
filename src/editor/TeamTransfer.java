@@ -109,8 +109,8 @@ public final class TeamTransfer {
 	static void exportTeam(Component parent, OptionFile of, int listIndex) {
 		String name = teamName(of, listIndex);
 		JFileChooser ch = new JFileChooser(lastDir());
-		ch.setDialogTitle("Exportar " + name);
-		ch.setFileFilter(new FileNameExtensionFilter("Equipo PES 6 (*." + EXT + ")", EXT));
+		ch.setDialogTitle("Export " + name);
+		ch.setFileFilter(new FileNameExtensionFilter("PES 6 team (*." + EXT + ")", EXT));
 		ch.setSelectedFile(new File(ch.getCurrentDirectory(), ascii(name) + "." + EXT));
 		if (ch.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
 			return;
@@ -120,18 +120,18 @@ public final class TeamTransfer {
 			f = new File(f.getParentFile(), f.getName() + "." + EXT);
 		}
 		if (f.exists()
-				&& JOptionPane.showConfirmDialog(parent, f.getName() + " ya existe. ¿Reemplazarlo?",
-						"Exportar equipo", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+				&& JOptionPane.showConfirmDialog(parent, f.getName() + " already exists. Replace it?",
+						"Export team", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
 			return;
 		}
 		saveDir(f.getParentFile());
 		try {
 			String report = export(of, listIndex, f);
-			JOptionPane.showMessageDialog(parent, report, "Equipo exportado",
+			JOptionPane.showMessageDialog(parent, report, "Team exported",
 					JOptionPane.INFORMATION_MESSAGE);
 		} catch (Exception e) {
 			e.printStackTrace();
-			JOptionPane.showMessageDialog(parent, "No se pudo exportar:\n" + e, "Exportar equipo",
+			JOptionPane.showMessageDialog(parent, "Could not export:\n" + e, "Export team",
 					JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -235,10 +235,10 @@ public final class TeamTransfer {
 		} finally {
 			z.close();
 		}
-		return teamName(of, li) + " exportado a:\n" + out.getAbsolutePath() + "\n\n" + players
-				+ " jugadores, " + assets + " archivos de cara/pelo/botines/skins, " + kitFiles
-				+ " archivos de camisetas" + (files.containsKey("emblem.png") ? ", escudo" : "")
-				+ (gdb.ok() ? "" : "\n\n(Sin GDB configurado: solo se exportaron los datos del option file.)");
+		return teamName(of, li) + " exported to:\n" + out.getAbsolutePath() + "\n\n" + players
+				+ " players, " + assets + " face/hair/boots/skin files, " + kitFiles
+				+ " kit files" + (files.containsKey("emblem.png") ? ", emblem" : "")
+				+ (gdb.ok() ? "" : "\n\n(No GDB set up: only the option file data was exported.)");
 	}
 
 	static boolean storeFile(Map<String, byte[]> files, Set<String> stored, GdbAssets gdb,
@@ -336,8 +336,8 @@ public final class TeamTransfer {
 	/** Asks for a package and imports it into list position li. */
 	static boolean importTeam(Component parent, OptionFile of, int li, EmblemChooserDialog chooser) {
 		JFileChooser ch = new JFileChooser(lastDir());
-		ch.setDialogTitle("Importar equipo en el cupo de " + teamName(of, li));
-		ch.setFileFilter(new FileNameExtensionFilter("Equipo PES 6 (*." + EXT + ")", EXT));
+		ch.setDialogTitle("Import team into the slot of " + teamName(of, li));
+		ch.setFileFilter(new FileNameExtensionFilter("PES 6 team (*." + EXT + ")", EXT));
 		if (ch.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) {
 			return false;
 		}
@@ -346,13 +346,13 @@ public final class TeamTransfer {
 		try {
 			pk = Package.read(ch.getSelectedFile());
 		} catch (Exception e) {
-			JOptionPane.showMessageDialog(parent, "No es un paquete de equipo válido:\n" + e,
-					"Importar equipo", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(parent, "Not a valid team package:\n" + e,
+					"Import team", JOptionPane.ERROR_MESSAGE);
 			return false;
 		}
 		if (pk.club != isClub(li)) {
-			JOptionPane.showMessageDialog(parent, pk.club ? "El paquete es de un club: impórtalo sobre un club."
-					: "El paquete es de una selección: impórtalo sobre una selección.", "Importar equipo",
+			JOptionPane.showMessageDialog(parent, pk.club ? "The package is a club: import it over a club."
+					: "The package is a national team: import it over a national team.", "Import team",
 					JOptionPane.WARNING_MESSAGE);
 			return false;
 		}
@@ -360,50 +360,50 @@ public final class TeamTransfer {
 		GdbAssets gdb = pc.gdb();
 		int s = squadIndex(li);
 		Alloc alloc = allocate(of, s, squadSize(li), pk.playerSlots().size());
-		JCheckBox cbGdb = new JCheckBox("Copiar caras, pelo, botines y skins al GDB de este parche", gdb.ok());
-		JCheckBox cbKit = new JCheckBox("Copiar la carpeta de camisetas (kitserver)", gdb.ok() && pk.kitFiles > 0);
-		JCheckBox cbEmb = new JCheckBox("Importar el escudo", pk.club && pk.emblem != null);
-		JCheckBox cbStad = new JCheckBox("Mantener el estadio actual del cupo", true);
+		JCheckBox cbGdb = new JCheckBox("Copy faces, hair, boots and skins to the GDB of this patch", gdb.ok());
+		JCheckBox cbKit = new JCheckBox("Copy the kit folder (kitserver)", gdb.ok() && pk.kitFiles > 0);
+		JCheckBox cbEmb = new JCheckBox("Import the emblem", pk.club && pk.emblem != null);
+		JCheckBox cbStad = new JCheckBox("Keep the current stadium of the slot", true);
 		cbGdb.setEnabled(gdb.ok());
 		cbKit.setEnabled(gdb.ok() && pk.kitFiles > 0);
 		cbEmb.setEnabled(pk.club && pk.emblem != null);
 		cbStad.setEnabled(pk.club);
 		JPanel panel = new JPanel(new GridLayout(0, 1));
-		panel.add(new JLabel("Importar " + pk.name + (pk.group.length() > 0 ? " (" + pk.group + ")" : "")
-				+ " en el cupo de " + teamName(of, li) + "."));
-		panel.add(new JLabel(pk.playerSlots().size() + " jugadores. Se reemplazan nombre, abreviatura, colores,"
-				+ " uniformes, táctica y plantel."));
-		panel.add(new JLabel("Jugadores: " + alloc.describe()));
+		panel.add(new JLabel("Import " + pk.name + (pk.group.length() > 0 ? " (" + pk.group + ")" : "")
+				+ " into the slot of " + teamName(of, li) + "."));
+		panel.add(new JLabel(pk.playerSlots().size() + " players. Name, abbreviation, colours,"
+				+ " kits, tactics and squad are replaced."));
+		panel.add(new JLabel("Players: " + alloc.describe()));
 		if (!gdb.ok()) {
-			panel.add(new JLabel("Este parche no tiene GDB configurado: solo se importan los datos del option file."));
+			panel.add(new JLabel("This patch has no GDB set up: only the option file data is imported."));
 		}
 		panel.add(cbGdb);
 		panel.add(cbKit);
 		panel.add(cbEmb);
 		panel.add(cbStad);
-		panel.add(new JLabel("Los cambios quedan en el option file al guardar (File > Save). "
-				+ "Los map.txt modificados se respaldan."));
+		panel.add(new JLabel("Changes go into the option file when you save (File > Save). "
+				+ "Modified map.txt files are backed up."));
 		if (alloc.missing > 0) {
-			JOptionPane.showMessageDialog(parent, "No hay suficientes IDs de jugador libres: faltan "
-					+ alloc.missing + ".", "Importar equipo", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(parent, "Not enough free player IDs: missing "
+					+ alloc.missing + ".", "Import team", JOptionPane.ERROR_MESSAGE);
 			return false;
 		}
 		if (alloc.freeAgents > 0) {
-			panel.add(new JLabel("Atención: se usarán " + alloc.freeAgents
-					+ " jugadores libres (sin equipo) del parche para hacer espacio."));
+			panel.add(new JLabel("Note: " + alloc.freeAgents
+					+ " free agents (players without a team) of the patch will be used to make room."));
 		}
-		if (JOptionPane.showConfirmDialog(parent, panel, "Importar equipo", JOptionPane.OK_CANCEL_OPTION,
+		if (JOptionPane.showConfirmDialog(parent, panel, "Import team", JOptionPane.OK_CANCEL_OPTION,
 				JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
 			return false;
 		}
 		try {
 			String report = apply(of, li, pk, alloc, cbGdb.isSelected(), cbKit.isSelected(),
 					cbEmb.isSelected(), cbStad.isSelected(), chooser);
-			JOptionPane.showMessageDialog(parent, report, "Equipo importado", JOptionPane.INFORMATION_MESSAGE);
+			JOptionPane.showMessageDialog(parent, report, "Team imported", JOptionPane.INFORMATION_MESSAGE);
 			return true;
 		} catch (Exception e) {
 			e.printStackTrace();
-			JOptionPane.showMessageDialog(parent, "Error al importar:\n" + e, "Importar equipo",
+			JOptionPane.showMessageDialog(parent, "Import error:\n" + e, "Import team",
 					JOptionPane.ERROR_MESSAGE);
 			return true;
 		}
@@ -416,12 +416,12 @@ public final class TeamTransfer {
 
 		String describe() {
 			StringBuilder b = new StringBuilder();
-			b.append(reused).append(" reemplazan a jugadores actuales del cupo");
+			b.append(reused).append(" replace current players of the slot");
 			if (unused > 0) {
-				b.append(", ").append(unused).append(" usan IDs libres");
+				b.append(", ").append(unused).append(" use free IDs");
 			}
 			if (freeAgents > 0) {
-				b.append(", ").append(freeAgents).append(" reemplazan jugadores sin equipo");
+				b.append(", ").append(freeAgents).append(" replace players without a team");
 			}
 			return b.toString();
 		}
@@ -542,7 +542,7 @@ public final class TeamTransfer {
 			newIdBySlot.put(k, id);
 		}
 		Squads.fixForm(of, s, true);
-		rep.append(teamName(of, li)).append(": ").append(slots.size()).append(" jugadores importados (")
+		rep.append(teamName(of, li)).append(": ").append(slots.size()).append(" players imported (")
 				.append(alloc.describe()).append(").\n");
 
 		// --- emblem
@@ -553,14 +553,14 @@ public final class TeamTransfer {
 		// --- GDB
 		if (gdb.ok() && (doGdb || doKit)) {
 			String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
-			String folder = "Importados\\" + ascii(pk.name);
+			String folder = "Imported\\" + ascii(pk.name);
 			Set<Integer> ids = new HashSet<Integer>(newIdBySlot.values());
 			if (doGdb) {
 				int copied = 0;
 				for (int c = 0; c < CATS.length; c++) {
 					String cat = CATS[c];
 					List<String> add = new ArrayList<String>();
-					add.add("# ==== Importado: " + ascii(pk.name) + " (" + stamp + ") ====");
+					add.add("# ==== Imported: " + ascii(pk.name) + " (" + stamp + ") ====");
 					for (Map.Entry<Integer, Integer> e : newIdBySlot.entrySet()) {
 						String rel = pk.props.getProperty("player." + e.getKey() + "." + cat);
 						if (rel == null) {
@@ -585,7 +585,7 @@ public final class TeamTransfer {
 					}
 					editMap(gdb, cat, ids, -1, add.size() > 1 ? add : null, stamp);
 				}
-				rep.append(copied).append(" archivos de cara/pelo/botines/skins copiados a GDB\\...\\")
+				rep.append(copied).append(" face/hair/boots/skin files copied to GDB\\...\\")
 						.append(folder).append('\n');
 			}
 			if (doKit && pk.kitFiles > 0) {
@@ -599,7 +599,7 @@ public final class TeamTransfer {
 						parent = o.substring(0, k) + "\\";
 					}
 				}
-				String dest = parent + kid + " " + ascii(pk.name) + " (importado)";
+				String dest = parent + kid + " " + ascii(pk.name) + " (imported)";
 				File dir = gdb.resolve("uni", dest);
 				int n = 0;
 				for (String e : pk.entries) {
@@ -613,12 +613,12 @@ public final class TeamTransfer {
 				List<String> add = new ArrayList<String>();
 				add.add(kid + ",\"" + dest + "\"");
 				editMap(gdb, "uni", new HashSet<Integer>(Arrays.asList(kid)), kid, add, stamp);
-				rep.append(n).append(" archivos de camisetas copiados a GDB\\uni\\").append(dest).append('\n');
+				rep.append(n).append(" kit files copied to GDB\\uni\\").append(dest).append('\n');
 			}
 			gdb.invalidate();
-			rep.append("Los map.txt cambiados tienen respaldo: map.txt.bak-").append(stamp).append('\n');
+			rep.append("Changed map.txt files have a backup: map.txt.bak-").append(stamp).append('\n');
 		}
-		rep.append("\nRecuerda guardar el option file (File > Save).");
+		rep.append("\nRemember to save the option file (File > Save).");
 		return rep.toString();
 	}
 
@@ -643,16 +643,16 @@ public final class TeamTransfer {
 			slot = Emblems.count128(of);
 		}
 		if (slot < 0 && chooser != null) {
-			slot = chooser.getFlag("Sin espacio: elige un escudo para reemplazar", 2);
+			slot = chooser.getFlag("No space: choose an emblem to replace", 2);
 		}
 		if (slot < 0 || slot >= 50) {
-			return "Escudo: no se importó (no hay espacio para escudos en este option file).";
+			return "Emblem: not imported (no free emblem space in this option file).";
 		}
 		if (!Emblems.set128(of, slot, idx)) {
-			return "Escudo: no se pudo convertir la imagen.";
+			return "Emblem: the image could not be converted.";
 		}
 		Clubs.setEmblem(of, club, Emblems.getIndex(of, slot));
-		return "Escudo importado.";
+		return "Emblem imported.";
 	}
 
 	/** 64x64, max 127 colours + transparent, as the option file needs. */
@@ -814,7 +814,7 @@ public final class TeamTransfer {
 					continue;
 				}
 				if (ids.contains(id)) {
-					lines.set(i, "#" + lines.get(i) + "   # reemplazado al importar " + stamp);
+					lines.set(i, "#" + lines.get(i) + "   # replaced on import " + stamp);
 					changed = true;
 					if (id == inPlaceId && insertAt < 0) {
 						insertAt = i + 1;
@@ -917,7 +917,7 @@ public final class TeamTransfer {
 			}
 			byte[] pr = p.data.get("team.properties");
 			if (pr == null) {
-				throw new IOException("falta team.properties");
+				throw new IOException("team.properties missing");
 			}
 			p.props.load(new ByteArrayInputStream(pr));
 			p.club = "club".equals(p.props.getProperty("kind"));
@@ -945,7 +945,7 @@ public final class TeamTransfer {
 				p.emblem = ImageIO.read(new ByteArrayInputStream(em));
 			}
 			if (p.players.isEmpty()) {
-				throw new IOException("el paquete no tiene jugadores");
+				throw new IOException("the package has no players");
 			}
 			return p;
 		}
@@ -977,7 +977,7 @@ public final class TeamTransfer {
 		}
 		String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
 		n = n.replaceAll("[^A-Za-z0-9 ._()'&-]", "").trim();
-		return n.length() == 0 ? "equipo" : n;
+		return n.length() == 0 ? "team" : n;
 	}
 
 	static String asciiPath(String rel) {

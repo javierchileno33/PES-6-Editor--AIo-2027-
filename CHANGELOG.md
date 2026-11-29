@@ -1,19 +1,19 @@
-# Cambios
+# Changelog
 
-## 7.0.0 AIo (29-nov-2026)
-Primera versión publicada. Base: PES Editor 6.1.1.
+## 7.0.0 AIo (2026-11-29)
+First published version. Based on PES Editor 6.1.1. The whole user interface is in English.
 
-- Escudos in-game en la pestaña Team (desde el AFS del juego).
-- Carpetas por parche (juego, escudos, GDB, AFS de textos) con búsqueda automática; dos ventanas a la vez.
-- Pestaña Team primero y ordenada como el menú del juego, con títulos de liga; se quitan las pestañas Emblem, Logo y Stadium.
-- Nombre y logos de ligas editables (OF, `uni\map.txt`, `s_text.afs`/`e_text.afs`).
-- Nombres reales de las selecciones "Classic".
-- Intercambiar el cupo de dos clubes (arrastrar uno sobre otro): registro, kits, táctica, plantel, escudo y los `map.txt` del kitserver.
-- Exportar/importar equipos entre parches (`.pes6team`), con caras/pelo (más su PNG HD), botines, skins y kits.
-- Ventana Plantilla y táctica con ficha de jugador:
-  - Cara y pelo en 3D (malla del `.bin`), que se pueden girar.
-  - Importar cara/pelo: BIN (obligatorio) / PNG HD / BIN + PNG.
-  - Botines con vista de botín y selector con todos los del parche, más importación desde otro parche.
-  - Borrar, exportar e importar jugador (`.pes6player`).
-- Botón Kits: mini-kits como los del kitserver, elegir carpeta, importar/reemplazar/desactivar kits.
-- Cambiar la cantidad de equipos por liga: tabla Team-Position de PES6.exe (tres copias validadas, respaldo automático); arrastrar un club sobre el título de una liga.
+- In-game emblems in the Team tab (read from the game's AFS).
+- Per-patch folders (game, emblems, GDB, text AFS) with auto search; two windows at once.
+- Team tab first and ordered like the game menu, with league titles; the Emblem, Logo and Stadium tabs were removed.
+- Editable league names and logos (option file, `uni\map.txt`, `s_text.afs`/`e_text.afs`).
+- Real names of the "Classic" national teams.
+- Swap the slots of two clubs (drag one onto the other): registration, kits, tactics, squad, emblem and the kitserver `map.txt` files.
+- Export/import teams between patches (`.pes6team`), with faces/hair (plus their HD PNG), boots, skins and kits.
+- Squad and tactics window with a player card:
+  - 3D face and hair (the `.bin` mesh) that you can rotate.
+  - Face/hair import: BIN (required) / HD PNG / BIN + PNG.
+  - Boots shown as a boot, a chooser with every boot in the patch, and import from another patch.
+  - Delete, export and import a player (`.pes6player`).
+- Kits button: mini-kits drawn like the kitserver does, choose a folder, import/replace/disable kits.
+- Change how many teams each league has: Team-Position table in PES6.exe (three copies validated, automatic backup); drag a club onto a league title.

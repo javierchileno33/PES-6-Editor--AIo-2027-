@@ -1,6 +1,6 @@
 # Descargador de equipos (BETA) — plan y datos técnicos (PENDIENTE)
 
-Idea: una herramienta que baje las plantillas reales desde internet y genere paquetes `.pes6team`, para importarlos con clic derecho > "Importar equipo aquí...". Es la misma idea que el "FL World Updater" para PES 2021, un fork en Rust (`javierchileno33/fldailyedit-modular`, crate `fl-sources`). Es una buena próxima tarea para quien tome la posta.
+Idea: una herramienta que baje las plantillas reales desde internet y genere paquetes `.pes6team`, para importarlos con clic derecho > "Import team here...". Es la misma idea que el "FL World Updater" para PES 2021, un fork en Rust (`javierchileno33/fldailyedit-modular`, crate `fl-sources`). Es una buena próxima tarea para quien tome la posta.
 
 ## Fuente: FotMob
 - Equipo: `GET https://www.fotmob.com/api/data/teams?id={teamId}`

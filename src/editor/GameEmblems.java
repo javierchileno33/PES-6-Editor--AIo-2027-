@@ -15,7 +15,7 @@ import java.util.zip.Inflater;
  *   - a loose afs2fs file  <game>/kitserver/dat/0_text.afs/unnamed_536.bin
  *   - the game AFS          <game>/dat/0_text.afs  (entry 536, or a nearby one
  *                            if the patch moved it, or the entry set by hand)
- *   - any .bin/.afs file chosen by hand in "Carpetas del parche".
+ *   - any .bin/.afs file chosen by hand in "Folders of this patch".
  * Emblem image N is the image for emblem id N (115+club = club default emblem).
  */
 public final class GameEmblems {
@@ -45,7 +45,7 @@ public final class GameEmblems {
 		if (pixels == null) {
 			source = "";
 			if (error.length() == 0) {
-				error = "no se encontraron escudos en " + (file == null ? "(sin archivo)" : file.getPath());
+				error = "no emblems found in " + (file == null ? "(no file)" : file.getPath());
 			}
 		}
 	}
@@ -79,7 +79,7 @@ public final class GameEmblems {
 
 	private void load(File f, int entry) throws IOException {
 		if (f == null || !f.isFile()) {
-			error = "archivo no encontrado: " + (f == null ? "-" : f.getPath());
+			error = "file not found: " + (f == null ? "-" : f.getPath());
 			return;
 		}
 		if (isAfs(f)) {
@@ -91,7 +91,7 @@ public final class GameEmblems {
 				if (pixels != null) {
 					source = f.getAbsolutePath() + " #" + entry;
 				} else {
-					error = "la entrada " + entry + " de " + f.getName() + " no es la textura de escudos";
+					error = "entry " + entry + " of " + f.getName() + " is not the emblem texture";
 				}
 				return;
 			}

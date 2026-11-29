@@ -58,8 +58,8 @@ final class LeagueMove {
 		}
 		LeagueGroups.Group[] all = LeagueGroups.fromExe(ex);
 		if (all == LeagueGroups.ALL && !sameAsDefaults(ex)) {
-			p.problem = "La tabla de ligas de este PES6.exe tiene una forma que no reconozco "
-					+ "(ligas que se saltan cupos o se pisan). No la toco.";
+			p.problem = "The league table of this PES6.exe has a layout I do not recognise "
+					+ "(leagues that skip or overlap slots). Left untouched.";
 			return p;
 		}
 		List<LeagueGroups.Group> gs = clubGroups(all);
@@ -73,31 +73,31 @@ final class LeagueMove {
 			}
 		}
 		if (club < 0 || club >= Clubs.total || si < 0) {
-			p.problem = "Solo se pueden mover clubes.";
+			p.problem = "Only clubs can be moved.";
 			return p;
 		}
 		if (ti < 0 || target.national) {
-			p.problem = "Las selecciones no se pueden agrandar ni achicar: su nombre lo pone el juego según el cupo.";
+			p.problem = "National team groups cannot grow or shrink: the game names national teams by their slot.";
 			return p;
 		}
 		p.source = gs.get(si);
 		p.target = gs.get(ti);
 		if (si == ti) {
-			p.problem = "El club ya está en esa liga.";
+			p.problem = "The club is already in that league.";
 			return p;
 		}
 		if (p.source.size() <= 1 && !p.source.hidden()) {
-			p.problem = "No puedo dejar una liga sin equipos.";
+			p.problem = "A league cannot be left without teams.";
 			return p;
 		}
 		if (p.target.size() + 1 > p.target.capacity()) {
-			p.problem = "Esa liga ya tiene " + p.target.size() + " equipos; el menú del juego muestra hasta "
-					+ p.target.capacity() + " por liga. Saca primero un equipo de ella.";
+			p.problem = "That league already has " + p.target.size() + " teams; the game menu shows up to "
+					+ p.target.capacity() + " per league. Move a team out of it first.";
 			return p;
 		}
 		for (int i = Math.min(si, ti); i < Math.max(si, ti); i++) {
 			if (gs.get(i).to + 1 != gs.get(i + 1).from) {
-				p.problem = "Entre esas ligas hay cupos que no son de ninguna liga; no puedo correr los límites.";
+				p.problem = "There are slots in no league between those leagues; the limits cannot be shifted.";
 				return p;
 			}
 		}
@@ -208,7 +208,7 @@ final class LeagueMove {
 		String stamp = ExeLeagues.stamp();
 		// exe first: if it is locked (game open) nothing else changes
 		ex.write(p.values, stamp);
-		rep.append("PES6.exe actualizado (respaldo: ").append(exe.getName()).append(".bak-").append(stamp)
+		rep.append("PES6.exe updated (backup: ").append(exe.getName()).append(".bak-").append(stamp)
 				.append(").\n");
 		for (int[] s : p.swaps) {
 			String r = TeamSwap.swap(of, s[0], s[1]);
@@ -222,10 +222,10 @@ final class LeagueMove {
 		if (gdb.ok()) {
 			try {
 				if (moveHeaders(gdb, p, stamp)) {
-					rep.append("Títulos de liga de GDB\\uni\\map.txt acomodados a los nuevos cupos.\n");
+					rep.append("League titles in GDB\\uni\\map.txt moved to the new slots.\n");
 				}
 			} catch (IOException e) {
-				rep.append("Aviso: no pude acomodar los títulos de uni\\map.txt: ").append(e.getMessage()).append('\n');
+				rep.append("Warning: could not move the titles of uni\\map.txt: ").append(e.getMessage()).append('\n');
 			}
 			gdb.invalidate();
 		}

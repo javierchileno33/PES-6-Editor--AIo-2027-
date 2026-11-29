@@ -85,8 +85,8 @@ final class KitsDialog extends JDialog {
 			(int) (KitRender.H * BIG));
 	private final TeamSquadDialog.Picture full = new TeamSquadDialog.Picture(500, 500);
 	private final JEditorPane info = new JEditorPane();
-	private final JButton replaceBut = new JButton("Reemplazar este kit...");
-	private final JButton toggleBut = new JButton("Desactivar");
+	private final JButton replaceBut = new JButton("Replace this kit...");
+	private final JButton toggleBut = new JButton("Disable");
 	private boolean changed;
 
 	private static final ExecutorService POOL = Executors.newFixedThreadPool(2, new ThreadFactory() {
@@ -142,8 +142,8 @@ final class KitsDialog extends JDialog {
 		ls.setPreferredSize(new Dimension(250, 560));
 		ls.getVerticalScrollBar().setUnitIncrement(30);
 
-		JButton change = new JButton("Usar otra carpeta de kits del parche...");
-		change.setToolTipText("Elige cualquier carpeta de equipo de GDB\\uni (con vista previa) para este equipo");
+		JButton change = new JButton("Use another kit folder of the patch...");
+		change.setToolTipText("Choose any team folder of GDB\\uni (with preview) for this team");
 		change.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				chooseFolder();
@@ -156,11 +156,11 @@ final class KitsDialog extends JDialog {
 		JTabbedPane tabs = new JTabbedPane();
 		JPanel miniPan = new JPanel(new BorderLayout());
 		miniPan.add(mini, BorderLayout.CENTER);
-		JLabel note = new JLabel("Así lo dibuja el kitserver en la pantalla de elección de uniformes", SwingConstants.CENTER);
+		JLabel note = new JLabel("This is how the kitserver draws it on the strip selection screen", SwingConstants.CENTER);
 		note.setFont(note.getFont().deriveFont(Font.PLAIN, 10f));
 		miniPan.add(note, BorderLayout.SOUTH);
-		tabs.addTab("Vista en el juego", miniPan);
-		tabs.addTab("Textura completa", full);
+		tabs.addTab("In-game view", miniPan);
+		tabs.addTab("Full texture", full);
 
 		info.setContentType("text/html");
 		info.setEditable(false);
@@ -171,8 +171,8 @@ final class KitsDialog extends JDialog {
 		centre.add(tabs, BorderLayout.CENTER);
 		centre.add(is, BorderLayout.EAST);
 
-		JButton imp = new JButton("Importar kit(s)...");
-		imp.setToolTipText("Trae un kit (carpeta pa, pb, ga...) o la carpeta entera de un equipo, de otro parche o descargada");
+		JButton imp = new JButton("Import kit(s)...");
+		imp.setToolTipText("Brings a kit (folder pa, pb, ga...) or a whole team folder, from another patch or a download");
 		imp.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				doImport(null);
@@ -191,7 +191,7 @@ final class KitsDialog extends JDialog {
 				toggle();
 			}
 		});
-		JButton open = new JButton("Abrir carpeta");
+		JButton open = new JButton("Open folder");
 		open.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				Kit k = list.getSelectedValue();
@@ -205,7 +205,7 @@ final class KitsDialog extends JDialog {
 				}
 			}
 		});
-		JButton close = new JButton("Cerrar");
+		JButton close = new JButton("Close");
 		close.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				setVisible(false);
@@ -234,8 +234,8 @@ final class KitsDialog extends JDialog {
 	/** Opens the kits window for a team of the Team tab. Returns true if something changed in the GDB. */
 	static boolean open(Component parent, OptionFile of, int listIndex, String teamName) {
 		if (!PatchConfig.get(of).gdb().ok()) {
-			JOptionPane.showMessageDialog(parent, "No encuentro la carpeta GDB de este parche.\n"
-					+ "Configúrala en Tools > Carpetas de este parche.", "Kits", JOptionPane.WARNING_MESSAGE);
+			JOptionPane.showMessageDialog(parent, "The GDB folder of this patch was not found.\n"
+					+ "Set it up in Tools > Folders of this patch.", "Kits", JOptionPane.WARNING_MESSAGE);
 			return false;
 		}
 		Window w = parent instanceof Window ? (Window) parent : SwingUtilities.getWindowAncestor(parent);
@@ -251,13 +251,13 @@ final class KitsDialog extends JDialog {
 		String rel = gdb.mapped("uni", kid);
 		teamDir = rel == null ? null : gdb.resolve("uni", rel);
 		if (teamDir != null && !teamDir.isDirectory()) {
-			folderLab.setText("<html>uni\\" + esc(rel) + " <font color='#c00000'>(la carpeta no existe)</font></html>");
+			folderLab.setText("<html>uni\\" + esc(rel) + " <font color='#c00000'>(the folder does not exist)</font></html>");
 			teamDir = null;
 		} else if (teamDir == null) {
-			folderLab.setText("<html><font color='#c00000'>Este equipo no tiene kits en GDB\\uni (usa los del option file).</font>"
-					+ " Importa kits o elige una carpeta.</html>");
+			folderLab.setText("<html><font color='#c00000'>This team has no kits in GDB\\uni (it uses the option file ones).</font>"
+					+ " Import kits or choose a folder.</html>");
 		} else {
-			folderLab.setText("<html>Carpeta: <b>GDB\\uni\\" + esc(rel) + "</b> &nbsp; (id " + kid + ")</html>");
+			folderLab.setText("<html>Folder: <b>GDB\\uni\\" + esc(rel) + "</b> &nbsp; (id " + kid + ")</html>");
 		}
 		model.clear();
 		for (Kit k : kits(teamDir)) {
@@ -307,17 +307,18 @@ final class KitsDialog extends JDialog {
 		int dash = k.indexOf('-');
 		if (dash > 0) {
 			base = k.substring(0, dash);
-			var = " (variante " + k.substring(dash + 1) + ")";
+			var = " (variant " + k.substring(dash + 1) + ")";
 		}
 		boolean gk = base.startsWith("g");
 		String what;
 		if (base.length() == 2) {
 			char c = base.charAt(1);
-			what = c == 'a' ? "Local" : c == 'b' ? "Visita" : (c - 'a' + 1) + "ª";
+			int n = c - 'a' + 1;
+			what = c == 'a' ? "Home" : c == 'b' ? "Away" : n + (n == 3 ? "rd" : "th");
 		} else {
 			what = base;
 		}
-		return (gk ? "Arquero " + what.toLowerCase() : what) + var;
+		return (gk ? "Goalkeeper " + what.toLowerCase() : what) + var;
 	}
 
 	private void showSelected() {
@@ -328,11 +329,11 @@ final class KitsDialog extends JDialog {
 			mini.set(null, null);
 			full.set(null, null);
 			info.setText("<html><body style='font-family:sans-serif;font-size:10px'>"
-					+ (teamDir == null ? "Sin carpeta de kits." : "Esta carpeta no tiene kits (pa, pb, ga...).")
+					+ (teamDir == null ? "No kit folder." : "This folder has no kits (pa, pb, ga...).")
 					+ "</body></html>");
 			return;
 		}
-		toggleBut.setText(k.off ? "Activar" : "Desactivar");
+		toggleBut.setText(k.off ? "Enable" : "Disable");
 		mini.set(null, null);
 		full.set(null, null);
 		POOL.submit(new Runnable() {
@@ -359,31 +360,31 @@ final class KitsDialog extends JDialog {
 		s.append("<div style='font-size:12px'><b>").append(esc(k.key())).append("</b> · ").append(esc(label(k.key())))
 				.append("</div>");
 		if (k.off) {
-			s.append("<div><font color='#c00000'>Desactivado: el kitserver no lo usa</font></div>");
+			s.append("<div><font color='#c00000'>Disabled: the kitserver does not use it</font></div>");
 		}
 		s.append("<table cellspacing=0 cellpadding=1>");
-		row(s, "Descripción", c.get("description"));
+		row(s, "Description", c.get("description"));
 		int m = KitRender.model(c);
 		if (m >= 0) {
-			String[] g = { "espalda ancha", "espalda angosta", "PES6 con logo", "PES6" };
-			row(s, "Modelo", m + "  (" + g[KitRender.templateType(gdb.dir(), m)] + ")");
+			String[] g = { "wide back", "narrow back", "PES6 with logo", "PES6" };
+			row(s, "Model", m + "  (" + g[KitRender.templateType(gdb.dir(), m)] + ")");
 		}
-		row(s, "Cuello", c.get("collar"));
+		row(s, "Collar", c.get("collar"));
 		swatch(s, "Color radar", c.get("radar.color"));
-		swatch(s, "Color short", c.get("shorts.color"));
-		row(s, "Nombre", join(c.get("name.location"), c.get("name.shape")));
-		row(s, "Nº camiseta", c.get("shirt.number.location"));
-		row(s, "Nº short", c.get("shorts.number.location"));
+		swatch(s, "Shorts colour", c.get("shorts.color"));
+		row(s, "Name", join(c.get("name.location"), c.get("name.shape")));
+		row(s, "Shirt number", c.get("shirt.number.location"));
+		row(s, "Shorts number", c.get("shorts.number.location"));
 		row(s, "Logo", c.get("logo.location"));
-		row(s, "Camiseta de", c.get("shirt.folder"));
-		row(s, "Short de", c.get("shorts.folder"));
-		row(s, "Medias de", c.get("socks.folder"));
+		row(s, "Shirt from", c.get("shirt.folder"));
+		row(s, "Shorts from", c.get("shorts.folder"));
+		row(s, "Socks from", c.get("socks.folder"));
 		row(s, "Overlay", c.get("overlay"));
-		row(s, "Máscara", c.get("mask"));
+		row(s, "Mask", c.get("mask"));
 		File tex = KitRender.partFile(KitRender.partDir(k.dir, c, "shirt"), "shirt");
-		row(s, "Textura", tex == null ? "(no encontrada)" : tex.getParentFile().getName() + "\\" + tex.getName());
+		row(s, "Texture", tex == null ? "(not found)" : tex.getParentFile().getName() + "\\" + tex.getName());
 		s.append("</table>");
-		s.append("<div style='margin-top:6px'><font color='#555555'>Carpeta: ").append(esc(k.dir.getPath()))
+		s.append("<div style='margin-top:6px'><font color='#555555'>Folder: ").append(esc(k.dir.getPath()))
 				.append("</font></div></body></html>");
 		return s.toString();
 	}
@@ -436,8 +437,8 @@ final class KitsDialog extends JDialog {
 			String d = k.cfg.get("description");
 			txt.setText("<html><b>" + esc(k.key()) + "</b><br>" + esc(label(k.key()))
 					+ (d != null && d.length() > 0 ? "<br><font color='#777777'>" + esc(d) + "</font>" : "")
-					+ (k.off ? "<br><font color='#c00000'>desactivado</font>" : "")
-					+ (!k.tex ? "<br><font color='#c00000'>sin textura (all.png)</font>" : "") + "</html>");
+					+ (k.off ? "<br><font color='#c00000'>disabled</font>" : "")
+					+ (!k.tex ? "<br><font color='#c00000'>no texture (all.png)</font>" : "") + "</html>");
 			setBackground(sel ? l.getSelectionBackground() : l.getBackground());
 			txt.setForeground(sel ? l.getSelectionForeground() : l.getForeground());
 			setOpaque(true);
@@ -498,8 +499,8 @@ final class KitsDialog extends JDialog {
 
 	private void doImport(Kit target) {
 		JFileChooser fc = new JFileChooser(lastDir());
-		fc.setDialogTitle(target == null ? "Elige la carpeta de un kit (pa, pb, ga...) o la carpeta de un equipo"
-				: "Elige la carpeta del kit que reemplazará a " + target.key());
+		fc.setDialogTitle(target == null ? "Choose a kit folder (pa, pb, ga...) or a team folder"
+				: "Choose the folder of the kit that will replace " + target.key());
 		fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
 		final JLabel pv = new JLabel("", SwingConstants.CENTER);
 		pv.setPreferredSize(new Dimension((int) (KitRender.W * 1.2) + 8, (int) (KitRender.H * 1.2) + 8));
@@ -538,14 +539,14 @@ final class KitsDialog extends JDialog {
 					}
 				}
 				if (active.isEmpty()) {
-					JOptionPane.showMessageDialog(this, "En " + src.getName()
-							+ " no hay un kit (config.txt / all.png) ni carpetas pa, pb, ga...",
-							"Importar kits", JOptionPane.WARNING_MESSAGE);
+					JOptionPane.showMessageDialog(this, "In " + src.getName()
+							+ " there is no kit (config.txt / all.png) nor folders pa, pb, ga...",
+							"Import kits", JOptionPane.WARNING_MESSAGE);
 					return;
 				}
 				if (target != null) {
-					Kit pick = (Kit) JOptionPane.showInputDialog(this, "Esa carpeta tiene varios kits. ¿Cuál reemplaza a "
-							+ target.key() + "?", "Importar kit", JOptionPane.QUESTION_MESSAGE, null,
+					Kit pick = (Kit) JOptionPane.showInputDialog(this, "That folder has several kits. Which one replaces "
+							+ target.key() + "?", "Import kit", JOptionPane.QUESTION_MESSAGE, null,
 							active.toArray(), active.get(0));
 					if (pick != null) {
 						importOne(pick.dir, target);
@@ -571,13 +572,13 @@ final class KitsDialog extends JDialog {
 			String srcName = src.getName().toLowerCase();
 			boolean gk = srcName.startsWith("g") || isGk(src);
 			String np = nextFree('p'), ng = nextFree('g');
-			opts.add("Nuevo kit de jugador: " + np + " (" + label(np) + ")");
-			opts.add("Nuevo kit de arquero: " + ng + " (" + label(ng) + ")");
+			opts.add("New player kit: " + np + " (" + label(np) + ")");
+			opts.add("New goalkeeper kit: " + ng + " (" + label(ng) + ")");
 			String def = gk ? opts.get(1) : opts.get(0);
 			for (int i = 0; i < model.size(); i++) {
 				Kit k = model.get(i);
 				if (!k.off) {
-					String o = "Reemplazar " + k.key() + " (" + label(k.key()) + ")";
+					String o = "Replace " + k.key() + " (" + label(k.key()) + ")";
 					opts.add(o);
 					if (!created && k.key().equalsIgnoreCase(srcName)) {
 						def = o;
@@ -587,7 +588,7 @@ final class KitsDialog extends JDialog {
 			JComboBox<String> box = new JComboBox<String>(opts.toArray(new String[0]));
 			box.setSelectedItem(def);
 			JPanel right = new JPanel(new BorderLayout(0, 6));
-			right.add(new JLabel("<html>Kit a importar:<br><b>" + esc(src.getPath()) + "</b><br><br>¿Dónde lo pongo?</html>"),
+			right.add(new JLabel("<html>Kit to import:<br><b>" + esc(src.getPath()) + "</b><br><br>Where should it go?</html>"),
 					BorderLayout.NORTH);
 			JPanel bx = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 			bx.add(box);
@@ -595,7 +596,7 @@ final class KitsDialog extends JDialog {
 			JPanel p = new JPanel(new BorderLayout(10, 0));
 			p.add(new JLabel(new ImageIcon(KitRender.miniKit(gdb.dir(), src, 1.0))), BorderLayout.WEST);
 			p.add(right, BorderLayout.CENTER);
-			if (JOptionPane.showConfirmDialog(this, p, "Importar kit", JOptionPane.OK_CANCEL_OPTION,
+			if (JOptionPane.showConfirmDialog(this, p, "Import kit", JOptionPane.OK_CANCEL_OPTION,
 					JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
 				return;
 			}
@@ -605,9 +606,9 @@ final class KitsDialog extends JDialog {
 		String backup = putKit(src, name, stamp, true);
 		changed = true;
 		reload(name);
-		JOptionPane.showMessageDialog(this, "Kit importado como " + name + " (" + label(name) + ")."
-				+ (backup != null ? "\nEl anterior quedó desactivado como " + backup + " (puedes activarlo de nuevo)." : "")
-				+ "\nNo hace falta guardar el option file.", "Importar kit", JOptionPane.INFORMATION_MESSAGE);
+		JOptionPane.showMessageDialog(this, "Kit imported as " + name + " (" + label(name) + ")."
+				+ (backup != null ? "\nThe previous one was disabled as " + backup + " (you can enable it again)." : "")
+				+ "\nNo need to save the option file.", "Import kit", JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	private static boolean isGk(File kitDir) {
@@ -621,12 +622,12 @@ final class KitsDialog extends JDialog {
 		for (Kit k : srcKits) {
 			names.append(names.length() > 0 ? ", " : "").append(k.key());
 		}
-		String[] opts = { "Reemplazar todos los kits", "Agregarlos como kits extra", "Cancelar" };
-		int r = JOptionPane.showOptionDialog(this, "<html>La carpeta <b>" + esc(src.getName()) + "</b> tiene "
+		String[] opts = { "Replace all kits", "Add them as extra kits", "Cancel" };
+		int r = JOptionPane.showOptionDialog(this, "<html>The folder <b>" + esc(src.getName()) + "</b> has "
 				+ srcKits.size() + " kits: " + esc(names.toString()) + "<br><br>"
-				+ "<b>Reemplazar todos</b>: los kits actuales de " + esc(team) + " quedan desactivados (respaldo) y se copian los nuevos.<br>"
-				+ "<b>Agregar como extra</b>: se suman como pc, pd... / gc, gd... sin tocar los actuales.</html>",
-				"Importar kits de un equipo", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts,
+				+ "<b>Replace all</b>: the current kits of " + esc(team) + " are disabled (backup) and the new ones are copied.<br>"
+				+ "<b>Add as extra</b>: they are added as pc, pd... / gc, gd... without touching the current ones.</html>",
+				"Import kits of a team", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts,
 				opts[0]);
 		if (r != 0 && r != 1) {
 			return;
@@ -660,9 +661,9 @@ final class KitsDialog extends JDialog {
 		}
 		changed = true;
 		reload(null);
-		JOptionPane.showMessageDialog(this, n + " kits importados en GDB\\uni\\" + gdb.mapped("uni", kid)
-				+ (r == 0 ? "\nLos anteriores quedaron desactivados (" + OFF + "...)." : "")
-				+ "\nNo hace falta guardar el option file.", "Importar kits", JOptionPane.INFORMATION_MESSAGE);
+		JOptionPane.showMessageDialog(this, n + " kits imported into GDB\\uni\\" + gdb.mapped("uni", kid)
+				+ (r == 0 ? "\nThe previous ones were disabled (" + OFF + "...)." : "")
+				+ "\nNo need to save the option file.", "Import kits", JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	/** Creates and maps a kit folder for a team without one. Returns true if created. */
@@ -670,10 +671,10 @@ final class KitsDialog extends JDialog {
 		if (teamDir != null) {
 			return false;
 		}
-		String rel = "Importados\\" + kid + " " + TeamTransfer.ascii(team);
+		String rel = "Imported\\" + kid + " " + TeamTransfer.ascii(team);
 		File d = gdb.resolve("uni", rel);
 		if (d == null) {
-			throw new IOException("no encuentro GDB\\uni");
+			throw new IOException("GDB\\uni not found");
 		}
 		d.mkdirs();
 		List<String> add = new ArrayList<String>();
@@ -772,7 +773,7 @@ final class KitsDialog extends JDialog {
 		for (String line : t.split("\r?\n", -1)) {
 			String k = line.contains("=") ? line.substring(0, line.indexOf('=')).trim().toLowerCase() : "";
 			if (keys.contains(k) && !line.trim().startsWith("#")) {
-				out.append("# ").append(line).append("   # importado: la textura ahora esta en esta carpeta\r\n");
+				out.append("# ").append(line).append("   # imported: the texture is now in this folder\r\n");
 			} else {
 				out.append(line).append("\r\n");
 			}
@@ -810,20 +811,20 @@ final class KitsDialog extends JDialog {
 					key = key.substring(0, us); // _off_pa_20261128-...
 				}
 				if (GdbAssets.child(teamDir, key) != null) {
-					JOptionPane.showMessageDialog(this, "Ya existe un kit " + key
-							+ ". Desactívalo primero o usa \"Reemplazar este kit\".", "Kits", JOptionPane.WARNING_MESSAGE);
+					JOptionPane.showMessageDialog(this, "There is already a kit " + key
+							+ ". Disable it first or use \"Replace this kit\".", "Kits", JOptionPane.WARNING_MESSAGE);
 					return;
 				}
 				if (!k.dir.renameTo(new File(teamDir, key))) {
-					throw new IOException("no se pudo renombrar " + k.dir.getName());
+					throw new IOException("could not rename " + k.dir.getName());
 				}
 				changed = true;
 				reload(key);
 			} else {
 				if (k.key().equalsIgnoreCase("pa") || k.key().equalsIgnoreCase("pb") || k.key().equalsIgnoreCase("ga")
 						|| k.key().equalsIgnoreCase("gb")) {
-					int r = JOptionPane.showConfirmDialog(this, k.key() + " es un kit principal. Si lo desactivas, "
-							+ "el juego usará el del option file para ese uniforme.\n¿Desactivar igual?", "Kits",
+					int r = JOptionPane.showConfirmDialog(this, k.key() + " is a main kit. If you disable it, "
+							+ "the game will use the option file one for that strip.\nDisable anyway?", "Kits",
 							JOptionPane.YES_NO_OPTION);
 					if (r != JOptionPane.YES_OPTION) {
 						return;
@@ -845,7 +846,7 @@ final class KitsDialog extends JDialog {
 			n = n + "_" + stamp;
 		}
 		if (!dir.renameTo(new File(dir.getParentFile(), n))) {
-			throw new IOException("no se pudo renombrar " + dir.getPath() + " (¿está abierto en otro programa?)");
+			throw new IOException("could not rename " + dir.getPath() + " (is it open in another program?)");
 		}
 		KitsDialog.forget(dir);
 		return n;
@@ -950,7 +951,7 @@ final class KitsDialog extends JDialog {
 		private String result;
 
 		private FolderPicker(Window owner, GdbAssets g, String current, String team) {
-			super(owner, "Carpeta de kits para " + team, ModalityType.APPLICATION_MODAL);
+			super(owner, "Kit folder for " + team, ModalityType.APPLICATION_MODAL);
 			gdb = g;
 			Map<String, List<Integer>> used = new HashMap<String, List<Integer>>();
 			for (String line : g.lines("uni")) {
@@ -988,7 +989,7 @@ final class KitsDialog extends JDialog {
 					pic.setIcon(ks.isEmpty() ? null : thumb(ks.get(0).dir, gdb.dir(), l));
 					String n = v[0].substring(v[0].lastIndexOf('\\') + 1);
 					txt.setText("<html><center>" + esc(n) + (v[1].length() > 0 ? "<br><font color='#777777'>id "
-							+ v[1] + "</font>" : "<br><font color='#2a8a2a'>libre</font>") + "</center></html>");
+							+ v[1] + "</font>" : "<br><font color='#2a8a2a'>free</font>") + "</center></html>");
 					p.setToolTipText(v[0] + " · " + ks.size() + " kits");
 					p.setBackground(sel ? l.getSelectionBackground() : l.getBackground());
 					txt.setForeground(sel ? l.getSelectionForeground() : l.getForeground());
@@ -1017,13 +1018,13 @@ final class KitsDialog extends JDialog {
 				}
 			});
 			JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-			top.add(new JLabel("Buscar:"));
+			top.add(new JLabel("Search:"));
 			top.add(search);
-			top.add(new JLabel(all.size() + " carpetas de equipos en GDB\\uni"));
+			top.add(new JLabel(all.size() + " team folders in GDB\\uni"));
 			JScrollPane sc = new JScrollPane(list);
 			sc.setPreferredSize(new Dimension(780, 520));
 			sc.getVerticalScrollBar().setUnitIncrement(40);
-			JButton ok = new JButton("Usar esta carpeta");
+			JButton ok = new JButton("Use this folder");
 			ok.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent e) {
 					if (list.getSelectedValue() != null) {
@@ -1032,15 +1033,15 @@ final class KitsDialog extends JDialog {
 					}
 				}
 			});
-			JButton cancel = new JButton("Cancelar");
+			JButton cancel = new JButton("Cancel");
 			cancel.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent e) {
 					setVisible(false);
 				}
 			});
 			JPanel bottom = new JPanel(new GridLayout(1, 0, 6, 0));
-			JLabel hint = new JLabel("<html><font color='#555555'>Si eliges una carpeta que usa otro equipo, "
-					+ "los dos compartirán los mismos kits.</font></html>");
+			JLabel hint = new JLabel("<html><font color='#555555'>If you choose a folder used by another team, "
+					+ "both will share the same kits.</font></html>");
 			JPanel bp = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 			bp.add(ok);
 			bp.add(cancel);

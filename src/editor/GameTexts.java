@@ -95,7 +95,7 @@ public final class GameTexts {
 
 	private void scan() throws IOException {
 		if (afs == null || !afs.isFile()) {
-			error = "no se encontró el archivo de textos (e_text.afs / s_text.afs)";
+			error = "text file not found (e_text.afs / s_text.afs)";
 			return;
 		}
 		RandomAccessFile raf = new RandomAccessFile(afs, "r");
@@ -103,7 +103,7 @@ public final class GameTexts {
 			byte[] h = new byte[8];
 			raf.readFully(h);
 			if (h[0] != 'A' || h[1] != 'F' || h[2] != 'S') {
-				error = afs.getName() + " no es un archivo AFS";
+				error = afs.getName() + " is not an AFS file";
 				return;
 			}
 			int n = u32(h, 4);
@@ -228,7 +228,7 @@ public final class GameTexts {
 			}
 		}
 		if (byPlace.isEmpty()) {
-			return "no se encontró la textura en " + afs.getName();
+			return "texture not found in " + afs.getName();
 		}
 		String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
 		StringBuilder rep = new StringBuilder();
@@ -256,7 +256,7 @@ public final class GameTexts {
 			} else {
 				backup(afs, stamp);
 				writeEntry(p.entry, out);
-				rep.append(afs.getName()).append(" entrada ").append(p.entry).append('\n');
+				rep.append(afs.getName()).append(" entry ").append(p.entry).append('\n');
 			}
 		}
 		return rep.toString();
@@ -334,7 +334,7 @@ public final class GameTexts {
 		Container(byte[] data) throws IOException {
 			d = data;
 			if (u32(d, 0) != 0x200) {
-				throw new IOException("no es un contenedor de texturas");
+				throw new IOException("not a texture container");
 			}
 			n = u32(d, 32);
 			table = u32(d, 40);
@@ -351,7 +351,7 @@ public final class GameTexts {
 				int a = 32 + offs[i];
 				int b = i + 1 < n ? 32 + offs[i + 1] : end;
 				if (a < 0 || b > d.length || b < a) {
-					throw new IOException("contenedor dañado");
+					throw new IOException("damaged container");
 				}
 				blocks[i] = Arrays.copyOfRange(d, a, b);
 			}

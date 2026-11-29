@@ -84,7 +84,7 @@ final class BootsChooser extends JDialog {
 	private final TeamSquadDialog.Picture big = new TeamSquadDialog.Picture(320, 250);
 	private final JLabel bigCap = new JLabel(" ", SwingConstants.CENTER);
 	private final JLabel count = new JLabel(" ");
-	private final JButton assign = new JButton("Asignar al jugador");
+	private final JButton assign = new JButton("Assign to player");
 	private boolean changed;
 	private boolean filling;
 
@@ -94,7 +94,7 @@ final class BootsChooser extends JDialog {
 	private volatile boolean open = true;
 
 	private BootsChooser(Window owner, OptionFile opf, int id, String name) {
-		super(owner, "Botines de " + name, ModalityType.APPLICATION_MODAL);
+		super(owner, "Boots of " + name, ModalityType.APPLICATION_MODAL);
 		of = opf;
 		gdb = PatchConfig.get(of).gdb();
 		playerId = id;
@@ -145,15 +145,15 @@ final class BootsChooser extends JDialog {
 			}
 		});
 		JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-		top.add(new JLabel("Marca / carpeta:"));
+		top.add(new JLabel("Brand / folder:"));
 		top.add(brand);
-		top.add(new JLabel("Buscar:"));
+		top.add(new JLabel("Search:"));
 		top.add(search);
 		top.add(count);
 
 		bigCap.setFont(bigCap.getFont().deriveFont(Font.PLAIN, 11f));
 		JPanel right = new JPanel(new BorderLayout(0, 4));
-		right.setBorder(BorderFactory.createTitledBorder("Seleccionado"));
+		right.setBorder(BorderFactory.createTitledBorder("Selected"));
 		right.add(big, BorderLayout.CENTER);
 		right.add(bigCap, BorderLayout.SOUTH);
 		right.setPreferredSize(new Dimension(340, 330));
@@ -163,22 +163,22 @@ final class BootsChooser extends JDialog {
 				doAssign();
 			}
 		});
-		JButton imp = new JButton("Importar de otro parche...");
-		imp.setToolTipText("Copia botines (.png) de otro parche o de una descarga a GDB\\boots de este parche. "
-				+ "Puedes elegir varios archivos o carpetas enteras.");
+		JButton imp = new JButton("Import from another patch...");
+		imp.setToolTipText("Copies boots (.png) from another patch or a download to GDB\\boots of this patch. "
+				+ "You can choose several files or whole folders.");
 		imp.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				doImport();
 			}
 		});
-		JButton none = new JButton("Sin botines GDB");
-		none.setToolTipText("Quita la línea del jugador en boots\\map.txt: usará los botines del juego");
+		JButton none = new JButton("No GDB boots");
+		none.setToolTipText("Removes the player line in boots\\map.txt: the game boots will be used");
 		none.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				doRemove();
 			}
 		});
-		JButton close = new JButton("Cerrar");
+		JButton close = new JButton("Close");
 		close.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				setVisible(false);
@@ -217,8 +217,8 @@ final class BootsChooser extends JDialog {
 	static boolean pick(Component parent, OptionFile of, int id, String name) {
 		GdbAssets g = PatchConfig.get(of).gdb();
 		if (!g.ok()) {
-			JOptionPane.showMessageDialog(parent, "No encuentro la carpeta GDB de este parche.\n"
-					+ "Configúrala en Tools > Carpetas de este parche.", "Botines", JOptionPane.WARNING_MESSAGE);
+			JOptionPane.showMessageDialog(parent, "The GDB folder of this patch was not found.\n"
+					+ "Set it up in Tools > Folders of this patch.", "Boots", JOptionPane.WARNING_MESSAGE);
 			return false;
 		}
 		Window w = parent instanceof Window ? (Window) parent : SwingUtilities.getWindowAncestor(parent);
@@ -248,16 +248,16 @@ final class BootsChooser extends JDialog {
 		Set<String> brands = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
 		for (String r : all) {
 			int i = r.indexOf('\\');
-			brands.add(i > 0 ? r.substring(0, i) : "(sueltos)");
+			brands.add(i > 0 ? r.substring(0, i) : "(loose)");
 		}
 		Object sel = brand.getSelectedItem();
 		filling = true;
 		brand.removeAllItems();
-		brand.addItem("Todas (" + all.size() + ")");
+		brand.addItem("All (" + all.size() + ")");
 		for (String b : brands) {
 			brand.addItem(b);
 		}
-		if (sel != null && !sel.toString().startsWith("Todas")) {
+		if (sel != null && !sel.toString().startsWith("All")) {
 			brand.setSelectedItem(sel);
 		}
 		filling = false;
@@ -292,7 +292,7 @@ final class BootsChooser extends JDialog {
 		for (String r : all) {
 			if (b != null) {
 				int i = r.indexOf('\\');
-				String rb = i > 0 ? r.substring(0, i) : "(sueltos)";
+				String rb = i > 0 ? r.substring(0, i) : "(loose)";
 				if (!rb.equalsIgnoreCase(b)) {
 					continue;
 				}
@@ -315,7 +315,7 @@ final class BootsChooser extends JDialog {
 		for (String r : show) {
 			model.addElement(r);
 		}
-		count.setText(show.size() + " botines");
+		count.setText(show.size() + " boots");
 		int idx = -1;
 		if (want != null) {
 			String nw = GdbAssets.norm(want);
@@ -351,7 +351,7 @@ final class BootsChooser extends JDialog {
 		assign.setEnabled(r != null);
 		if (r == null) {
 			big.set(null, null);
-			bigCap.setText("<html><center>Actual: " + (cur == null ? "botines del juego" : esc(cur))
+			bigCap.setText("<html><center>Current: " + (cur == null ? "game boots" : esc(cur))
 					+ "</center></html>");
 			return;
 		}
@@ -364,9 +364,9 @@ final class BootsChooser extends JDialog {
 		big.set(img == null ? null : BootRender.render(img), null);
 		Integer u = usage.get(GdbAssets.norm(r));
 		boolean mine = cur != null && GdbAssets.norm(cur).equals(GdbAssets.norm(r));
-		bigCap.setText("<html><center>" + esc(r) + "<br>" + (img == null ? "(no se pudo leer) " : img.getWidth() + "x"
-				+ img.getHeight() + " &nbsp; ") + "usado por " + (u == null ? 0 : u) + " jugador(es)"
-				+ (mine ? "<br><b>(los que usa ahora)</b>" : "") + "</center></html>");
+		bigCap.setText("<html><center>" + esc(r) + "<br>" + (img == null ? "(could not be read) " : img.getWidth() + "x"
+				+ img.getHeight() + " &nbsp; ") + "used by " + (u == null ? 0 : u) + " player(s)"
+				+ (mine ? "<br><b>(the ones in use now)</b>" : "") + "</center></html>");
 	}
 
 	private static String esc(String t) {
@@ -389,14 +389,14 @@ final class BootsChooser extends JDialog {
 			changed = true;
 			setVisible(false);
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(this, "No se pudo escribir boots\\map.txt: " + e.getMessage(), "Botines",
+			JOptionPane.showMessageDialog(this, "Could not write boots\\map.txt: " + e.getMessage(), "Boots",
 					JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
 	private void doRemove() {
 		if (gdb.mapped("boots", playerId) == null) {
-			JOptionPane.showMessageDialog(this, player + " ya usa los botines del juego.", "Botines",
+			JOptionPane.showMessageDialog(this, player + " already uses the game boots.", "Boots",
 					JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
@@ -407,14 +407,14 @@ final class BootsChooser extends JDialog {
 			changed = true;
 			setVisible(false);
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(this, "No se pudo escribir boots\\map.txt: " + e.getMessage(), "Botines",
+			JOptionPane.showMessageDialog(this, "Could not write boots\\map.txt: " + e.getMessage(), "Boots",
 					JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
 	private void doImport() {
 		JFileChooser fc = new JFileChooser(lastDir());
-		fc.setDialogTitle("Importar botines de otro parche (archivos .png o carpetas)");
+		fc.setDialogTitle("Import boots from another patch (.png files or folders)");
 		fc.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
 		fc.setMultiSelectionEnabled(true);
 		fc.setFileFilter(new FileFilter() {
@@ -423,7 +423,7 @@ final class BootsChooser extends JDialog {
 			}
 
 			public String getDescription() {
-				return "Botines (*.png) y carpetas";
+				return "Boots (*.png) and folders";
 			}
 		});
 		final FaceImport.Preview pv = new FaceImport.Preview();
@@ -449,19 +449,19 @@ final class BootsChooser extends JDialog {
 			Result res = importFiles(gdb, Arrays.asList(sel));
 			scan();
 			if (res.paths.isEmpty()) {
-				JOptionPane.showMessageDialog(this, "No encontré archivos .png en lo que elegiste.", "Botines",
+				JOptionPane.showMessageDialog(this, "No .png files found in what you chose.", "Boots",
 						JOptionPane.WARNING_MESSAGE);
 				return;
 			}
 			search.setText("");
 			brand.setSelectedIndex(0);
 			filter(res.paths.get(0));
-			JOptionPane.showMessageDialog(this, res.copied + " botines copiados, " + res.same
-					+ " ya estaban en este parche.\n" + "Quedan en GDB\\boots\\" + firstFolder(res.paths.get(0))
-					+ "\n\nAhora elige uno y pulsa \"Asignar al jugador\".", "Botines",
+			JOptionPane.showMessageDialog(this, res.copied + " boots copied, " + res.same
+					+ " were already in this patch.\n" + "They are in GDB\\boots\\" + firstFolder(res.paths.get(0))
+					+ "\n\nNow choose one and press \"Assign to player\".", "Boots",
 					JOptionPane.INFORMATION_MESSAGE);
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(this, "Error al copiar: " + e.getMessage(), "Botines",
+			JOptionPane.showMessageDialog(this, "Copy error: " + e.getMessage(), "Boots",
 					JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -528,7 +528,7 @@ final class BootsChooser extends JDialog {
 					}
 				}
 				if (done == null) {
-					throw new IOException("demasiadas copias de " + rel);
+					throw new IOException("too many copies of " + rel);
 				}
 			}
 			res.paths.add(done);
@@ -563,7 +563,7 @@ final class BootsChooser extends JDialog {
 		}
 		File parent = f.getParentFile();
 		String folder = parent == null ? "" : parent.getName();
-		return "Importados\\" + (folder.length() > 0 ? folder + "\\" : "") + f.getName();
+		return "Imported\\" + (folder.length() > 0 ? folder + "\\" : "") + f.getName();
 	}
 
 	// ------------------------------------------------------------ thumbnails
@@ -641,7 +641,7 @@ final class BootsChooser extends JDialog {
 			n = n.substring(0, n.length() - 4);
 			txt.setText("<html><center>" + esc(n.length() > 34 ? n.substring(0, 32) + "…" : n) + "</center></html>");
 			Integer u = usage.get(GdbAssets.norm(r));
-			setToolTipText(r + "  ·  usado por " + (u == null ? 0 : u) + " jugador(es)");
+			setToolTipText(r + "  ·  used by " + (u == null ? 0 : u) + " player(s)");
 			setBackground(selected ? l.getSelectionBackground() : l.getBackground());
 			txt.setForeground(selected ? l.getSelectionForeground() : l.getForeground());
 			setOpaque(true);

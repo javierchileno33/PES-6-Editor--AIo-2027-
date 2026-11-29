@@ -58,13 +58,13 @@ public class TeamSquadDialog extends JDialog {
 	private final JLabel hairCap = caption();
 	private final JLabel bootCap = caption();
 	private final JEditorPane info = new JEditorPane();
-	private final JButton editButton = new JButton("Editar jugador...");
-	private final JButton deleteButton = new JButton("Borrar jugador");
-	private final JButton exportButton = new JButton("Exportar jugador...");
-	private final JButton importButton = new JButton("Importar jugador...");
+	private final JButton editButton = new JButton("Edit player...");
+	private final JButton deleteButton = new JButton("Delete player");
+	private final JButton exportButton = new JButton("Export player...");
+	private final JButton importButton = new JButton("Import player...");
 
 	public TeamSquadDialog(Frame owner, OptionFile opf, PlayerDialog pd) {
-		super(owner, "Plantilla y táctica", true);
+		super(owner, "Squad and tactics", true);
 		of = opf;
 		playerDia = pd;
 		formPan = new FormPanel(of);
@@ -83,15 +83,15 @@ public class TeamSquadDialog extends JDialog {
 				}
 			}
 		});
-		formPan.squadList.setToolTipText("Doble clic: editar jugador");
+		formPan.squadList.setToolTipText("Double click: edit player");
 
 		// player card
 		JPanel pics = new JPanel(new BorderLayout(6, 0));
 		JPanel left = new JPanel(new BorderLayout());
-		left.add(box(facePic, faceCap, "Cara"), BorderLayout.NORTH);
-		left.add(box(hairPic, hairCap, "Pelo"), BorderLayout.SOUTH);
+		left.add(box(facePic, faceCap, "Face"), BorderLayout.NORTH);
+		left.add(box(hairPic, hairCap, "Hair"), BorderLayout.SOUTH);
 		pics.add(left, BorderLayout.WEST);
-		pics.add(box(bootPic, bootCap, "Botines"), BorderLayout.CENTER);
+		pics.add(box(bootPic, bootCap, "Boots"), BorderLayout.CENTER);
 		assetEditing(facePic, "faces");
 		assetEditing(hairPic, "hair");
 		bootsEditing(bootPic);
@@ -111,20 +111,20 @@ public class TeamSquadDialog extends JDialog {
 		deleteButton.setForeground(Color.WHITE);
 		deleteButton.setOpaque(true);
 		deleteButton.setFont(deleteButton.getFont().deriveFont(Font.BOLD));
-		deleteButton.setToolTipText("Quita al jugador de todos sus equipos y borra sus datos (pide confirmación)");
+		deleteButton.setToolTipText("Removes the player from all his teams and clears his data (asks for confirmation)");
 		deleteButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
 				deleteSelected();
 			}
 		});
-		exportButton.setToolTipText("Guarda al jugador (datos + cara, pelo, botines y skin del GDB) en un archivo ."
+		exportButton.setToolTipText("Saves the player (data + face, hair, boots and skin from the GDB) to a file ."
 				+ PlayerTransfer.EXT);
 		exportButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
 				exportSelected();
 			}
 		});
-		importButton.setToolTipText("Trae un jugador exportado: reemplaza al seleccionado o entra en un lugar libre");
+		importButton.setToolTipText("Brings an exported player: replaces the selected one or takes a free place");
 		importButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
 				importPlayer();
@@ -140,22 +140,22 @@ public class TeamSquadDialog extends JDialog {
 		editRow.add(importButton);
 
 		JPanel card = new JPanel(new BorderLayout(0, 4));
-		card.setBorder(BorderFactory.createTitledBorder("Jugador"));
+		card.setBorder(BorderFactory.createTitledBorder("Player"));
 		card.add(pics, BorderLayout.NORTH);
 		card.add(infoScroll, BorderLayout.CENTER);
 		card.add(editRow, BorderLayout.SOUTH);
 		card.setPreferredSize(new Dimension(360, 680));
 
-		JButton accept = new JButton("Aceptar");
+		JButton accept = new JButton("OK");
 		accept.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
 				cancelled = false;
 				setVisible(false);
 			}
 		});
-		JButton cancel = new JButton("Cancelar táctica");
-		cancel.setToolTipText("Deshace los cambios de formación/táctica hechos en esta ventana "
-				+ "(los jugadores editados con 'Aceptar' se mantienen)");
+		JButton cancel = new JButton("Cancel tactics");
+		cancel.setToolTipText("Undoes the formation/tactics changes made in this window "
+				+ "(players edited with 'OK' are kept)");
 		cancel.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
 				cancelled = true;
@@ -197,7 +197,7 @@ public class TeamSquadDialog extends JDialog {
 		}
 		String grp = PatchConfig.get(of).group(of, listIndex);
 		teamTitle = title.trim();
-		setTitle("Plantilla y táctica - " + title.trim() + (grp.length() > 0 ? "  (" + grp + ")" : ""));
+		setTitle("Squad and tactics - " + title.trim() + (grp.length() > 0 ? "  (" + grp + ")" : ""));
 		int a = Formations.startAdr + (formIndex * Formations.size);
 		System.arraycopy(of.data, a, original, 0, Formations.size);
 		cancelled = false;
@@ -243,8 +243,8 @@ public class TeamSquadDialog extends JDialog {
 	 */
 	private void assetEditing(final javax.swing.JComponent pic, final String cat) {
 		final String what = FaceImport.label(cat);
-		pic.setToolTipText("Arrastra para girar · doble clic: importar " + what
-				+ " (BIN obligatorio / PNG HD) · también puedes soltar el archivo aquí · clic derecho: más opciones");
+		pic.setToolTipText("Drag to rotate · double click: import " + what
+				+ " (BIN required / HD PNG) · you can also drop the file here · right click: more options");
 		pic.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
 				if (e.getButton() == MouseEvent.BUTTON1 && e.getClickCount() == 2) {
@@ -266,14 +266,14 @@ public class TeamSquadDialog extends JDialog {
 				}
 				final Player p = selected();
 				JPopupMenu m = new JPopupMenu();
-				JMenuItem imp = new JMenuItem("Importar " + what + "...");
+				JMenuItem imp = new JMenuItem("Import " + what + "...");
 				imp.addActionListener(new ActionListener() {
 					public void actionPerformed(ActionEvent a) {
 						importAsset(cat, null);
 					}
 				});
 				m.add(imp);
-				JMenuItem rem = new JMenuItem("Quitar " + what + " del GDB (usar la del juego)");
+				JMenuItem rem = new JMenuItem("Remove " + what + " from the GDB (use the game one)");
 				rem.setEnabled(PatchConfig.get(of).gdb().mapped(cat, p.index) != null);
 				rem.addActionListener(new ActionListener() {
 					public void actionPerformed(ActionEvent a) {
@@ -318,8 +318,8 @@ public class TeamSquadDialog extends JDialog {
 
 	/** Boots box: double click opens the picker (all boots of the patch + import). */
 	private void bootsEditing(final Picture pic) {
-		pic.setToolTipText("Doble clic: elegir botines del parche o importarlos de otro parche. "
-				+ "También puedes arrastrar un .png aquí");
+		pic.setToolTipText("Double click: choose boots of the patch or import them from another patch. "
+				+ "You can also drop a .png here");
 		pic.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
 				if (e.getButton() == MouseEvent.BUTTON1 && e.getClickCount() == 2) {
@@ -340,7 +340,7 @@ public class TeamSquadDialog extends JDialog {
 					return;
 				}
 				JPopupMenu m = new JPopupMenu();
-				JMenuItem ch = new JMenuItem("Elegir / importar botines...");
+				JMenuItem ch = new JMenuItem("Choose / import boots...");
 				ch.addActionListener(new ActionListener() {
 					public void actionPerformed(ActionEvent a) {
 						pickBoots();
@@ -391,13 +391,13 @@ public class TeamSquadDialog extends JDialog {
 			return;
 		}
 		if (!g.ok()) {
-			javax.swing.JOptionPane.showMessageDialog(this, "No encuentro la carpeta GDB de este parche.");
+			javax.swing.JOptionPane.showMessageDialog(this, "The GDB folder of this patch was not found.");
 			return;
 		}
 		try {
 			BootsChooser.Result r = BootsChooser.importFiles(g, files.subList(0, 1));
 			if (r.paths.isEmpty()) {
-				javax.swing.JOptionPane.showMessageDialog(this, "Suelta un archivo .png de botines.");
+				javax.swing.JOptionPane.showMessageDialog(this, "Drop a boots .png file.");
 				return;
 			}
 			String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date());
@@ -408,7 +408,7 @@ public class TeamSquadDialog extends JDialog {
 			g.invalidate();
 			showPlayer();
 		} catch (java.io.IOException e) {
-			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo importar: " + e.getMessage());
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not import: " + e.getMessage());
 		}
 	}
 
@@ -431,7 +431,7 @@ public class TeamSquadDialog extends JDialog {
 		return Formations.getSlot(of, formIndex, listIndex);
 	}
 
-	/** Puts the squad in plain slot order and makes "Cancelar táctica" keep it. */
+	/** Puts the squad in plain slot order and makes "Cancel tactics" keep it. */
 	private void commitSquad() {
 		Squads.fixForm(of, squadTeam, false);
 		System.arraycopy(of.data, Formations.startAdr + formIndex * Formations.size, original, 0, Formations.size);
@@ -479,12 +479,12 @@ public class TeamSquadDialog extends JDialog {
 		commitSquad();
 		int replaceId = -1, slot = -1;
 		if (cur != null) {
-			Object[] opts = { "Reemplazar a " + cur.name, "Agregar como jugador nuevo", "Cancelar" };
-			int r = javax.swing.JOptionPane.showOptionDialog(this, "<html>Importar a <b>" + KitsDialog.esc(pk.name())
-					+ "</b>.<br><br><b>Reemplazar</b>: ocupa el lugar, el id y el dorsal de " + KitsDialog.esc(cur.name)
-					+ " (sus datos y su cara/botines se cambian por los del importado).<br>"
-					+ "<b>Agregar</b>: entra como jugador nuevo en un lugar libre de " + KitsDialog.esc(teamTitle)
-					+ ".</html>", "Importar jugador", javax.swing.JOptionPane.DEFAULT_OPTION,
+			Object[] opts = { "Replace " + cur.name, "Add as a new player", "Cancel" };
+			int r = javax.swing.JOptionPane.showOptionDialog(this, "<html>Import <b>" + KitsDialog.esc(pk.name())
+					+ "</b>.<br><br><b>Replace</b>: takes the place, id and number of " + KitsDialog.esc(cur.name)
+					+ " (his data and face/boots are replaced by the imported ones).<br>"
+					+ "<b>Add</b>: comes in as a new player in a free place of " + KitsDialog.esc(teamTitle)
+					+ ".</html>", "Import player", javax.swing.JOptionPane.DEFAULT_OPTION,
 					javax.swing.JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
 			if (r == 0) {
 				replaceId = cur.index;
@@ -507,9 +507,9 @@ public class TeamSquadDialog extends JDialog {
 				}
 			}
 			if (slot < 0) {
-				javax.swing.JOptionPane.showMessageDialog(this, "La plantilla de " + teamTitle + " está llena ("
-						+ size + " jugadores).\nBorra a alguien o elige un jugador para reemplazarlo.",
-						"Importar jugador", javax.swing.JOptionPane.WARNING_MESSAGE);
+				javax.swing.JOptionPane.showMessageDialog(this, "The squad of " + teamTitle + " is full ("
+						+ size + " players).\nDelete someone or choose a player to replace.",
+						"Import player", javax.swing.JOptionPane.WARNING_MESSAGE);
 				refreshList(sel);
 				return;
 			}
@@ -518,12 +518,12 @@ public class TeamSquadDialog extends JDialog {
 			String rep = PlayerTransfer.apply(of, pk, replaceId, squadTeam, slot, teamTitle);
 			commitSquad();
 			refreshList(replaceId > 0 ? sel : slot);
-			javax.swing.JOptionPane.showMessageDialog(this, rep, "Importar jugador",
+			javax.swing.JOptionPane.showMessageDialog(this, rep, "Import player",
 					javax.swing.JOptionPane.INFORMATION_MESSAGE);
 		} catch (java.io.IOException e) {
 			refreshList(sel);
-			javax.swing.JOptionPane.showMessageDialog(this, "No se pudo importar: " + e.getMessage(),
-					"Importar jugador", javax.swing.JOptionPane.ERROR_MESSAGE);
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not import: " + e.getMessage(),
+					"Import player", javax.swing.JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -540,8 +540,8 @@ public class TeamSquadDialog extends JDialog {
 			hairCap.setText(" ");
 			bootCap.setText(" ");
 			info.setText("<html><body style='font-family:sans-serif;font-size:10px'>"
-					+ "<p>Selecciona un jugador de la lista.</p>"
-					+ "<p>Doble clic o <b>Editar jugador...</b> para modificarlo.</p>"
+					+ "<p>Select a player in the list.</p>"
+					+ "<p>Double click or <b>Edit player...</b> to change him.</p>"
 					+ "</body></html>");
 			return;
 		}
@@ -553,19 +553,19 @@ public class TeamSquadDialog extends JDialog {
 		File fb = gdb ? G.file("faces", id) : null, hb = gdb ? G.file("hair", id) : null;
 		HeadRender.Mesh fm = fb != null && fb.isFile() ? HeadRender.load(fb, G.face(id)) : null;
 		HeadRender.Mesh hm = hb != null && hb.isFile() ? HeadRender.load(hb, G.hair(id)) : null;
-		String noFace = !gdb ? "GDB no encontrado" : G.mapped("faces", id) != null ? "Archivo de cara\nno encontrado"
-				: "Cara del juego\n(sin GDB)\n\ndoble clic: importar";
+		String noFace = !gdb ? "GDB not found" : G.mapped("faces", id) != null ? "Face file\nnot found"
+				: "Game face\n(no GDB)\n\ndouble click: import";
 		facePic.set(fm, hm, noFace);
 		faceCap.setText(fm != null ? shortName(G.mapped("faces", id)) + (GdbAssets.companionPng(fb) != null ? " · HD" : "")
 				: " ");
 		hairPic.set(hm == null ? null : fm, hm, !gdb ? " " : G.mapped("hair", id) != null
-				? "Archivo de pelo\nno encontrado" : "Pelo del juego\n(sin GDB)\ndoble clic: importar");
+				? "Hair file\nnot found" : "Game hair\n(no GDB)\ndouble click: import");
 		hairCap.setText(hm != null ? shortName(G.mapped("hair", id)) + (GdbAssets.companionPng(hb) != null ? " · HD" : "") : " ");
 		BufferedImage boot = gdb ? G.boots(id) : null;
 		bootPic.set(boot == null ? null : BootRender.render(boot), null);
 		String bootPath = gdb ? G.mapped("boots", id) : null;
 		bootCap.setText(boot != null ? shortName(bootPath)
-				: (bootPath != null ? "Archivo no encontrado" : "Del juego · doble clic: elegir"));
+				: (bootPath != null ? "File not found" : "Game boots · double click: choose"));
 
 		info.setText(html(p));
 		info.setCaretPosition(0);
@@ -585,22 +585,22 @@ public class TeamSquadDialog extends JDialog {
 		s.append(POS[Math.min(Stats.getValue(of, id, Stats.regPos), POS.length - 1)]);
 		s.append(" &nbsp; ID ").append(id);
 		if (shirt.length() > 0) {
-			s.append(" &nbsp; Camiseta: ").append(esc(shirt));
+			s.append(" &nbsp; Shirt: ").append(esc(shirt));
 		}
 		s.append("</div><table cellspacing=0 cellpadding=1>");
-		row(s, "Nacionalidad", Stats.getString(of, id, Stats.nationality));
-		row(s, "Edad", Stats.getString(of, id, Stats.age));
-		row(s, "Altura / Peso", Stats.getString(of, id, Stats.height) + " cm / "
+		row(s, "Nationality", Stats.getString(of, id, Stats.nationality));
+		row(s, "Age", Stats.getString(of, id, Stats.age));
+		row(s, "Height / Weight", Stats.getString(of, id, Stats.height) + " cm / "
 				+ Stats.getString(of, id, Stats.weight) + " kg");
 		int foot = Stats.getValue(of, id, Stats.foot);
 		int side = Stats.getValue(of, id, Stats.favSide);
-		row(s, "Pie / Lado", (foot == 1 ? "Izquierdo" : "Derecho") + " / "
-				+ (side == 0 ? (foot == 1 ? "Izq." : "Der.") : side == 1 ? (foot == 1 ? "Der." : "Izq.") : "Ambos"));
-		row(s, "Pie malo (prec./frec.)", Stats.getString(of, id, Stats.wfa) + " / "
+		row(s, "Foot / Side", (foot == 1 ? "Left" : "Right") + " / "
+				+ (side == 0 ? (foot == 1 ? "L" : "R") : side == 1 ? (foot == 1 ? "R" : "L") : "Both"));
+		row(s, "Weak foot (acc./freq.)", Stats.getString(of, id, Stats.wfa) + " / "
 				+ Stats.getString(of, id, Stats.wff));
-		row(s, "Regularidad / Forma", Stats.getString(of, id, Stats.consistency) + " / "
+		row(s, "Consistency / Condition", Stats.getString(of, id, Stats.consistency) + " / "
 				+ Stats.getString(of, id, Stats.condition));
-		row(s, "Tolerancia lesión", Stats.getString(of, id, Stats.injury));
+		row(s, "Injury tolerance", Stats.getString(of, id, Stats.injury));
 		StringBuilder pos = new StringBuilder();
 		for (int i = 0; i < Stats.roles.length; i++) {
 			if (i != 1 && Stats.getValue(of, id, Stats.roles[i]) == 1) {
@@ -610,17 +610,17 @@ public class TeamSquadDialog extends JDialog {
 				pos.append(POS[i]);
 			}
 		}
-		row(s, "Posiciones", pos.toString());
-		row(s, "Cara", "tipo " + Stats.getValue(of, id, Stats.faceType) + ", n.º "
-				+ Stats.getValue(of, id, Stats.face) + ", piel " + (Stats.getValue(of, id, Stats.skin) + 1));
-		row(s, "Pelo (juego)", "n.º " + Stats.getValue(of, id, Stats.hair));
+		row(s, "Positions", pos.toString());
+		row(s, "Face", "type " + Stats.getValue(of, id, Stats.faceType) + ", no. "
+				+ Stats.getValue(of, id, Stats.face) + ", skin " + (Stats.getValue(of, id, Stats.skin) + 1));
+		row(s, "Hair (game)", "no. " + Stats.getValue(of, id, Stats.hair));
 		String skinGdb = PatchConfig.get(of).gdb().mapped("skins", id);
 		if (skinGdb != null) {
-			row(s, "Skin/tatuaje GDB", shortName(skinGdb));
+			row(s, "GDB skin/tattoo", shortName(skinGdb));
 		}
 		s.append("</table>");
 
-		s.append("<div style='margin-top:4px'><b>Habilidades</b></div>");
+		s.append("<div style='margin-top:4px'><b>Abilities</b></div>");
 		s.append("<table cellspacing=0 cellpadding=1>");
 		for (int i = 0; i < Stats.ability99.length; i += 2) {
 			s.append("<tr>");
@@ -641,7 +641,7 @@ public class TeamSquadDialog extends JDialog {
 				sp.append(Stats.abilitySpecial[i].name);
 			}
 		}
-		s.append("<div style='margin-top:4px'><b>Habilidades especiales</b></div><div>")
+		s.append("<div style='margin-top:4px'><b>Special abilities</b></div><div>")
 				.append(sp.length() > 0 ? sp.toString() : "—").append("</div>");
 		s.append("</body></html>");
 		return s.toString();

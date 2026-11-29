@@ -37,7 +37,7 @@ public class LeagueEditPanel extends JPanel {
 	private final JLabel title = new JLabel(" ");
 	private final JLabel subtitle = new JLabel(" ");
 	private final JTextField nameField = new JTextField(28);
-	private final JButton saveName = new JButton("Guardar nombre");
+	private final JButton saveName = new JButton("Save name");
 	private final JLabel gameNameLabel = new JLabel(" ");
 	private final JPanel logos = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
 	private final JTextArea status = new JTextArea(4, 50);
@@ -66,7 +66,7 @@ public class LeagueEditPanel extends JPanel {
 		head.add(title);
 		head.add(subtitle);
 		JPanel nameRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 2));
-		nameRow.add(new JLabel("Nombre:"));
+		nameRow.add(new JLabel("Name:"));
 		nameRow.add(nameField);
 		nameRow.add(saveName);
 		head.add(nameRow);
@@ -87,28 +87,28 @@ public class LeagueEditPanel extends JPanel {
 		group = g;
 		String name = LeagueGroups.name(of, g);
 		title.setText(name);
-		subtitle.setText(g.size() + (g.national ? " selecciones" : " clubes") + "  -  cupos fijos del juego");
+		subtitle.setText(g.size() + (g.national ? " national teams" : " clubs") + "  -  slots set by PES6.exe");
 		String inGame = LeagueGroups.gameName(of, g);
 		nameField.setText(inGame != null ? inGame : name);
 		boolean canRename = !g.national;
 		nameField.setEnabled(canRename);
 		saveName.setEnabled(canRename);
 		if (g.leagueSlot >= 0) {
-			gameNameLabel.setText("Nombre en el modo Liga del juego: " + (inGame != null ? inGame : "(el del juego)"));
+			gameNameLabel.setText("Name in the game League mode: " + (inGame != null ? inGame : "(the game default)"));
 		} else {
-			gameNameLabel.setText(g.national ? "Los nombres de las regiones los fija el juego."
-					: "Este grupo no tiene liga propia en el juego: el nombre solo cambia en el kitserver/editor.");
+			gameNameLabel.setText(g.national ? "Region names are set by the game."
+					: "This group has no league of its own in the game: the name only changes in the kitserver/editor.");
 		}
 		logos.removeAll();
 		GameTexts tx = PatchConfig.get(of).texts();
 		StringBuilder st = new StringBuilder();
 		if (!tx.ok()) {
-			st.append("No encontré los logos de ligas: ").append(tx.error())
-					.append(".\nRevisa Tools > Carpetas de este parche > Búsqueda automática.");
+			st.append("League logos not found: ").append(tx.error())
+					.append(".\nCheck Tools > Folders of this patch > Auto search.");
 		} else {
 			List<String> comp = present(tx, g.compTextures());
 			if (!comp.isEmpty()) {
-				logos.add(box("Logo de la liga", comp, tx));
+				logos.add(box("League logo", comp, tx));
 			}
 			for (int i = 0; i < g.menu.length; i++) {
 				List<String> m = new ArrayList<String>();
@@ -118,10 +118,10 @@ public class LeagueEditPanel extends JPanel {
 					logos.add(box(g.menuLabel[i], m, tx));
 				}
 			}
-			st.append("Los logos se leen y se guardan en ").append(tx.file().getAbsolutePath())
-					.append(" (o en su archivo suelto de afs2fs si el parche usa uno). Antes de cambiarlos se hace un respaldo .bak.");
+			st.append("Logos are read from and saved to ").append(tx.file().getAbsolutePath())
+					.append(" (or its afs2fs loose file if the patch uses one). A .bak backup is made before changing them.");
 			if (logos.getComponentCount() == 0) {
-				st.append("\nEste grupo no tiene logos propios en el juego.");
+				st.append("\nThis group has no logos of its own in the game.");
 			}
 		}
 		status.setText(st.toString());
@@ -162,13 +162,13 @@ public class LeagueEditPanel extends JPanel {
 			}
 		};
 		pic.setPreferredSize(new Dimension(150, 150));
-		JButton change = new JButton("Cambiar imagen...");
+		JButton change = new JButton("Change image...");
 		change.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				change(names);
 			}
 		});
-		JButton export = new JButton("Guardar PNG...");
+		JButton export = new JButton("Save PNG...");
 		export.setEnabled(img != null);
 		export.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -185,8 +185,8 @@ public class LeagueEditPanel extends JPanel {
 
 	private void change(List<String> names) {
 		JFileChooser ch = new JFileChooser(lastDir);
-		ch.setDialogTitle("Imagen para " + LeagueGroups.name(of, group) + " (PNG con transparencia)");
-		ch.setFileFilter(new FileNameExtensionFilter("Imágenes (PNG, JPG, GIF, BMP)", "png", "jpg", "jpeg",
+		ch.setDialogTitle("Image for " + LeagueGroups.name(of, group) + " (PNG with transparency)");
+		ch.setFileFilter(new FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)", "png", "jpg", "jpeg",
 				"gif", "bmp"));
 		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
 			return;
@@ -195,11 +195,11 @@ public class LeagueEditPanel extends JPanel {
 		try {
 			BufferedImage src = ImageIO.read(ch.getSelectedFile());
 			if (src == null) {
-				throw new Exception("no es una imagen");
+				throw new Exception("is not an image");
 			}
-			if (JOptionPane.showConfirmDialog(this, "Se va a cambiar esta imagen en los archivos del juego ("
-					+ PatchConfig.get(of).texts().file().getName() + ").\nCierra el PES 6 antes de continuar."
-					+ "\nSe guarda un respaldo .bak la primera vez. ¿Continuar?", "Cambiar logo",
+			if (JOptionPane.showConfirmDialog(this, "This image will be changed in the game files ("
+					+ PatchConfig.get(of).texts().file().getName() + ").\nClose PES 6 before continuing."
+					+ "\nA .bak backup is saved the first time. Continue?", "Change logo",
 					JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
 				return;
 			}
@@ -207,12 +207,12 @@ public class LeagueEditPanel extends JPanel {
 			PatchConfig.get(of).reloadTexts();
 			show(group);
 			owner.repaint();
-			JOptionPane.showMessageDialog(this, "Logo cambiado en:\n" + rep, "Cambiar logo",
+			JOptionPane.showMessageDialog(this, "Logo changed in:\n" + rep, "Change logo",
 					JOptionPane.INFORMATION_MESSAGE);
 		} catch (Exception ex) {
 			ex.printStackTrace();
-			JOptionPane.showMessageDialog(this, "No se pudo cambiar el logo:\n" + ex.getMessage()
-					+ "\n(¿El juego está abierto?)", "Cambiar logo", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(this, "Could not change the logo:\n" + ex.getMessage()
+					+ "\n(Is the game running?)", "Change logo", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -231,7 +231,7 @@ public class LeagueEditPanel extends JPanel {
 			}
 			ImageIO.write(img, "png", f);
 		} catch (Exception ex) {
-			JOptionPane.showMessageDialog(this, "No se pudo guardar:\n" + ex.getMessage());
+			JOptionPane.showMessageDialog(this, "Could not save:\n" + ex.getMessage());
 		}
 	}
 
@@ -246,11 +246,11 @@ public class LeagueEditPanel extends JPanel {
 		try {
 			String rep = LeagueGroups.rename(of, group, n);
 			owner.refreshKeepSelection();
-			JOptionPane.showMessageDialog(this, rep.length() > 0 ? rep : "Sin cambios.", "Nombre de la liga",
+			JOptionPane.showMessageDialog(this, rep.length() > 0 ? rep : "No changes.", "League name",
 					JOptionPane.INFORMATION_MESSAGE);
 		} catch (Exception ex) {
-			JOptionPane.showMessageDialog(this, "No se pudo cambiar el nombre:\n" + ex.getMessage(),
-					"Nombre de la liga", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(this, "Could not change the name:\n" + ex.getMessage(),
+					"League name", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 }

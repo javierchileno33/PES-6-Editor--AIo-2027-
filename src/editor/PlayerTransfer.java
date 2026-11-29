@@ -51,7 +51,7 @@ final class PlayerTransfer {
 	static void export(Component parent, OptionFile of, int id, int number, String team) {
 		String name = new Player(of, id, 0).name;
 		JFileChooser fc = new JFileChooser(lastDir());
-		fc.setDialogTitle("Exportar jugador: " + name);
+		fc.setDialogTitle("Export player: " + name);
 		fc.setSelectedFile(new File(fc.getCurrentDirectory(), TeamTransfer.ascii(name) + "." + EXT));
 		fc.setFileFilter(filter());
 		if (fc.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION || fc.getSelectedFile() == null) {
@@ -61,18 +61,18 @@ final class PlayerTransfer {
 		if (!out.getName().toLowerCase().endsWith("." + EXT)) {
 			out = new File(out.getParentFile(), out.getName() + "." + EXT);
 		}
-		if (out.exists() && JOptionPane.showConfirmDialog(parent, out.getName() + " ya existe. ¿Reemplazarlo?",
-				"Exportar jugador", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+		if (out.exists() && JOptionPane.showConfirmDialog(parent, out.getName() + " already exists. Replace it?",
+				"Export player", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
 			return;
 		}
 		saveDir(out.getParentFile());
 		try {
 			int files = write(of, id, number, team, out);
-			JOptionPane.showMessageDialog(parent, name + " exportado a\n" + out.getPath() + "\n\nIncluye sus datos y "
-					+ files + " archivos del GDB (cara, pelo, botines, skin).", "Exportar jugador",
+			JOptionPane.showMessageDialog(parent, name + " exported to\n" + out.getPath() + "\n\nIncludes the player data and "
+					+ files + " GDB files (face, hair, boots, skin).", "Export player",
 					JOptionPane.INFORMATION_MESSAGE);
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(parent, "No se pudo exportar: " + e.getMessage(), "Exportar jugador",
+			JOptionPane.showMessageDialog(parent, "Could not export: " + e.getMessage(), "Export player",
 					JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -165,12 +165,12 @@ final class PlayerTransfer {
 			}
 			byte[] pr = pk.data.get("player.properties");
 			if (pr == null) {
-				throw new IOException("no es un jugador exportado (falta player.properties)");
+				throw new IOException("not an exported player (player.properties missing)");
 			}
 			pk.props.load(new ByteArrayInputStream(pr));
 			pk.record = pk.data.get("player.bin");
 			if (pk.record == null || pk.record.length != 124) {
-				throw new IOException("el paquete no trae los datos del jugador");
+				throw new IOException("the package has no player data");
 			}
 			return pk;
 		}
@@ -179,7 +179,7 @@ final class PlayerTransfer {
 	/** Asks for a .pes6player file. */
 	static Package choosePackage(Component parent) {
 		JFileChooser fc = new JFileChooser(lastDir());
-		fc.setDialogTitle("Importar jugador (." + EXT + ")");
+		fc.setDialogTitle("Import player (." + EXT + ")");
 		fc.setFileFilter(filter());
 		if (fc.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION || fc.getSelectedFile() == null) {
 			return null;
@@ -188,8 +188,8 @@ final class PlayerTransfer {
 		try {
 			return Package.read(fc.getSelectedFile());
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(parent, "No se pudo leer " + fc.getSelectedFile().getName() + ":\n"
-					+ e.getMessage(), "Importar jugador", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(parent, "Could not read " + fc.getSelectedFile().getName() + ":\n"
+					+ e.getMessage(), "Import player", JOptionPane.ERROR_MESSAGE);
 			return null;
 		}
 	}
@@ -206,24 +206,24 @@ final class PlayerTransfer {
 		if (id <= 0) {
 			id = freeId(of);
 			if (id <= 0) {
-				throw new IOException("no quedan ids libres para jugadores nuevos");
+				throw new IOException("no free ids left for new players");
 			}
 			int sa = TeamTransfer.slotAdr(squad) + slot * 2;
 			of.data[sa] = (byte) (id & 0xFF);
 			of.data[sa + 1] = (byte) (id >> 8);
 			int num = freeNumber(of, squad, parse(pk.props.getProperty("number"), -1));
 			of.data[TeamTransfer.numAdr(squad) + slot] = (byte) (num < 1 ? 0xFF : num - 1);
-			rep.append(pk.name()).append(" agregado como jugador nuevo (id ").append(id).append(")")
-					.append(num > 0 ? ", dorsal " + num : "").append(".\n");
+			rep.append(pk.name()).append(" added as a new player (id ").append(id).append(")")
+					.append(num > 0 ? ", number " + num : "").append(".\n");
 		} else {
-			rep.append(pk.name()).append(" reemplazó al jugador id ").append(id).append(".\n");
+			rep.append(pk.name()).append(" replaced player id ").append(id).append(".\n");
 		}
 		System.arraycopy(pk.record, 0, of.data, TeamTransfer.playerAdr(id), 124);
 
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		if (gdb.ok()) {
 			String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
-			String folder = "Importados\\" + TeamTransfer.ascii(team);
+			String folder = "Imported\\" + TeamTransfer.ascii(team);
 			Set<Integer> ids = new HashSet<Integer>(Arrays.asList(id));
 			int copied = 0;
 			for (String cat : TeamTransfer.CATS) {
@@ -251,10 +251,10 @@ final class PlayerTransfer {
 				TeamTransfer.editMap(gdb, cat, ids, id, add, stamp);
 			}
 			gdb.invalidate();
-			rep.append(copied).append(" archivos (cara/pelo/botines/skin) copiados a GDB\\...\\").append(folder)
-					.append("\nLos map.txt cambiados tienen respaldo .bak-").append(stamp).append('\n');
+			rep.append(copied).append(" files (face/hair/boots/skin) copied to GDB\\...\\").append(folder)
+					.append("\nChanged map.txt files have a .bak- backup ").append(stamp).append('\n');
 		}
-		rep.append("\nRecuerda guardar el option file (File > Save).");
+		rep.append("\nRemember to save the option file (File > Save).");
 		return rep.toString();
 	}
 
@@ -351,7 +351,7 @@ final class PlayerTransfer {
 		if (s < 64) {
 			return TeamNames.national(of, s);
 		}
-		return "equipo extra " + s;
+		return "extra team " + s;
 	}
 
 	/** Confirmation + delete. Returns true if deleted. */
@@ -362,17 +362,17 @@ final class PlayerTransfer {
 		for (int s : sq) {
 			teams.append(teams.length() > 0 ? ", " : "").append(squadName(of, s));
 		}
-		JCheckBox gdbBox = new JCheckBox("Quitar también su cara, pelo, botines y skin del GDB (map.txt)", true);
+		JCheckBox gdbBox = new JCheckBox("Also remove the face, hair, boots and skin from the GDB (map.txt)", true);
 		JPanel p = new JPanel(new BorderLayout(0, 8));
-		p.add(new JLabel("<html><b>¿Borrar a " + KitsDialog.esc(name) + "?</b><br><br>"
-				+ "&bull; Se quita de " + (sq.isEmpty() ? "ningún equipo (no está en ninguno)" : "<b>"
+		p.add(new JLabel("<html><b>Delete " + KitsDialog.esc(name) + "?</b><br><br>"
+				+ "&bull; Removed from " + (sq.isEmpty() ? "no team (the player is in none)" : "<b>"
 						+ KitsDialog.esc(teams.toString()) + "</b>") + ".<br>"
-				+ "&bull; Si era titular, entra en su lugar el mejor suplente para esa posición.<br>"
-				+ "&bull; Sus datos se borran (nombre, habilidades, cara...).<br><br>"
-				+ "Para deshacerlo: cierra el editor <b>sin guardar</b> el option file.</html>"), BorderLayout.CENTER);
+				+ "&bull; If he was a starter, the best substitute for that position takes his place.<br>"
+				+ "&bull; His data is cleared (name, abilities, face...).<br><br>"
+				+ "To undo: close the editor <b>without saving</b> the option file.</html>"), BorderLayout.CENTER);
 		p.add(gdbBox, BorderLayout.SOUTH);
-		Object[] opts = { "Borrar jugador", "Cancelar" };
-		int r = JOptionPane.showOptionDialog(parent, p, "Borrar jugador", JOptionPane.DEFAULT_OPTION,
+		Object[] opts = { "Delete player", "Cancel" };
+		int r = JOptionPane.showOptionDialog(parent, p, "Delete player", JOptionPane.DEFAULT_OPTION,
 				JOptionPane.WARNING_MESSAGE, null, opts, opts[1]);
 		if (r != 0) {
 			return false;
@@ -411,7 +411,7 @@ final class PlayerTransfer {
 					}
 					gdb.invalidate();
 				} catch (IOException e) {
-					JOptionPane.showMessageDialog(parent, "El jugador se borró, pero no pude cambiar map.txt: "
+					JOptionPane.showMessageDialog(parent, "The player was deleted, but map.txt could not be changed: "
 							+ e.getMessage());
 				}
 			}
@@ -428,7 +428,7 @@ final class PlayerTransfer {
 			}
 
 			public String getDescription() {
-				return "Jugador exportado (*." + EXT + ")";
+				return "Exported player (*." + EXT + ")";
 			}
 		};
 	}
