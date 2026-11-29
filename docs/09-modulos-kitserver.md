@@ -1,0 +1,67 @@
+# Módulos de kitserver en The Den y PECH (comparados con PES 6 limpio)
+
+PES 6 limpio (v1.0) no trae kitserver: solo `PES6.exe`, `settings.exe` y en `dat/` los archivos `0_sound`, `0_text`, `s_sound` y `s_text`.
+
+Los dos parches usan **Kitserver 6.8.2**. `kload.cfg` carga los módulos de la lista `DLL.n`.
+
+## Módulos base de Kitserver 6 (los dos parches)
+| DLL | Para qué |
+|---|---|
+| zlib1, libpng13 | librerías para PNG |
+| afs2fs | sirve archivos sueltos en lugar de entradas de los AFS |
+| kserv | uniformes (`GDB/uni`) |
+| bserv | balones (`GDB/balls`) |
+| fserv | caras y pelo HD (`GDB/faces`, `GDB/hair`) |
+| bootserv | botines (`GDB/boots`) |
+| gloves | guantes de arquero |
+| skins | pieles y tatuajes por jugador (`GDB/skins`) |
+| stadium | estadios |
+| lodmixer | resolución, aspecto, LOD, público, clima |
+| dxtools | opciones de DirectX y ventana |
+| speeder | velocidad del juego |
+| clock, psc | módulos del paquete base; el manual no los describe |
+| refksrv | uniformes de árbitro (`GDB/referee kits`) |
+
+## Módulos de la comunidad
+| DLL | The Den | PECH | Para qué |
+|---|---|---|---|
+| anthemserver | sí | sí | himnos (`GDB/anthems-server`) |
+| atmosphere | sí | sí | ambiente del público (volumen de cánticos, bombos, cornetas, silbidos) |
+| scoreboard | sí | sí | marcadores (`GDB/scoreboards`) |
+| nameswide | sí | sí | nombres anchos |
+| goalnetphysics | sí | sí | física de la red |
+| ceremonyfix | sí | sí | arregla ceremonias |
+| flags6 | sí | no | banderas y logos HD de equipos |
+| konami48 | sí | no | sin documentación |
+| copaliga | sí | no | copa/liga personalizada (`copaliga/`: logo, trofeo, textos) |
+| leagues_size | no | sí | **cantidad de equipos por liga en el modo Liga** (`leagues_size.dat`, con `leagues_size_ui.exe`) |
+| teams_logo | no | sí | logo grande del equipo en pantalla (`GDB/Teams Logo`) |
+| adboardserver | no | sí | publicidad estática (`GDB/adboards-server`) |
+| bannerserv | no | sí | lienzos (`GDB/banners`) |
+| entrancesvr | no | sí | salida de los equipos (`GDB/entrance-server`) |
+| goalsong | no | sí | canción de gol (`GDB/goalsong-server`) |
+| Trophy | no | sí | trofeos (`GDB/trophy`) |
+| memoryreducer | no | sí | evita cierres por memoria |
+| gameplay | no | sí | ajustes de gameplay (`gameplay.txt`) |
+| crowdanima | no | sí | animación del público |
+| radarswitch | no | sí | prende y apaga el radar (F9) |
+| cleanmenu | no | sí | menú limpio |
+| Fog | no | sí | niebla |
+| wavingflags | no | sí | banderas que flamean |
+
+**En la carpeta pero no cargados:**
+- PECH:
+  - `roster`, `netsound`, `goalcheer` y `camerangle` están, pero no aparecen en la lista de `kload.cfg`.
+  - `kload.cfg` pide `playerlight.dll` y `network.dll`. El primero existe con otro nombre (`playerlight____.dll`) y el segundo no está, así que no cargan.
+- The Den: `camerazoomer` está pero no se carga.
+
+## Cambios en PES6.exe respecto del limpio
+- **Los dos:**
+  - tabla de cupos por liga (ver 07);
+  - tabla de chants (ver 08);
+  - unos 11 KB de datos cerca de 0x7A3000;
+  - el ícono.
+- **PECH, además:** nombres de estadios (`(FAN) - ...`).
+
+## Ojo con el tamaño de las ligas
+El PECH tiene ligas de 16 equipos en el exe y además `leagues_size.dll`, que ajusta el modo Liga a esa cantidad (`leaguesSize.<Liga>.numTeams`, `numLegs`). The Den no tiene ese módulo. Si en The Den cambias la cantidad de equipos de una liga, el modo Liga / Liga Master puede no funcionar bien. Para eso habría que agregar `leagues_size`.

@@ -89,6 +89,7 @@ The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.A
 | `docs/06-lecciones-y-trampas.md` | Mistakes made and pitfalls to avoid. |
 | `docs/07-cupos-por-liga-pes6exe.md` | The teams-per-league table inside PES6.exe (offsets, validation, how a club is moved to another league). |
 | `docs/08-chants-y-callnames.md` | Sound references, AFS and afs2fs, ADX, the chant table in PES6.exe, player callnames and the Edit Mode callname list. |
+| `docs/09-modulos-kitserver.md` | Kitserver modules used by The Den and PECH compared with clean PES 6, and what each patch changed in PES6.exe. |
 
 ## Credits
 - **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). GPL v3 license.
