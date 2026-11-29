@@ -45,6 +45,11 @@ public final class TeamSwap {
 
 	/** Exchanges clubs a and b. Returns a report. */
 	static String swap(OptionFile of, int a, int b) throws IOException {
+		return swap(of, a, b, new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()));
+	}
+
+	/** Same, with the stamp of the backups (one set of backups for several swaps). */
+	static String swap(OptionFile of, int a, int b, String stamp) throws IOException {
 		String err = check(a, b);
 		if (err != null) {
 			throw new IOException(err);
@@ -73,7 +78,6 @@ public final class TeamSwap {
 		// 3. kitserver
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		if (gdb.ok()) {
-			String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
 			int ka = PatchConfig.kitId(a), kb = PatchConfig.kitId(b);
 			List<String> done = new ArrayList<String>();
 			for (int i = 0; i < TEAM_MAPS.length; i++) {
@@ -91,6 +95,9 @@ public final class TeamSwap {
 		} else {
 			rep.append("No GDB configured: the kitserver kits were not moved.\n");
 		}
+
+		// 4. chants: a table in PES6.exe keyed by team id
+		rep.append(ChantTable.swapTeams(of, a, b, stamp));
 		rep.append("Remember to save the option file (File > Save).");
 		return rep.toString();
 	}

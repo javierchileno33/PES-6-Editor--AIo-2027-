@@ -206,13 +206,20 @@ final class LeagueMove {
 		ex.write(p.values, stamp);
 		rep.append("PES6.exe updated (backup: ").append(exe.getName()).append(".bak-").append(stamp)
 				.append(").\n");
+		boolean chants = false;
 		for (int[] s : p.swaps) {
-			String r = TeamSwap.swap(of, s[0], s[1]);
+			String r = TeamSwap.swap(of, s[0], s[1], stamp);
 			for (String line : r.split("\n")) {
-				if (line.startsWith("Aviso")) {
+				if (line.startsWith("Warning") && rep.indexOf(line) < 0) {
 					rep.append(line).append('\n');
 				}
+				if (line.startsWith("Chants moved")) {
+					chants = true;
+				}
 			}
+		}
+		if (chants) {
+			rep.append("Chants moved with the clubs (in PES6.exe).\n");
 		}
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		if (gdb.ok()) {

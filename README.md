@@ -49,6 +49,16 @@ Back up your option file and your game folder before experimenting. The editor m
   - **Delete player** (asks for confirmation). Removes the player from all his teams; if he was a starter, the best substitute takes his place.
   - **Export player** and **Import player** (`.pes6player`, with face, hair, boots and skin).
 
+### Chants tab
+- Every team with its chant (five crowd songs). Which chant a team uses is a table in PES6.exe; the sounds are in `0_sound.afs` or the language sound archive.
+- Listen to each song, give a team the chant of another team, import your own (1 to 5 ADX files) or save a chant as ADX.
+- Imported sounds go in as afs2fs files (`kitserver\dat\<archive>\`), so the AFS archives are never rewritten; they can be taken away again.
+- Chants follow their club when clubs swap slots or move to another league, and travel inside exported teams (`.pes6team`).
+
+### Callnames tab
+- Every player with his callname (the recording the commentator says). Filter by team, search, "without callname only".
+- Give a callname by name (Edit Mode list in `0_text.afs`), by number or copying another player's; listen to it; replace a recording with an ADX file.
+
 ### Several patches at once
 - Each option file remembers its folders (game, emblems, GDB, texts) in `PES6_patches.properties`.
 - Two windows can be open at the same time (File > New window).
@@ -74,6 +84,7 @@ The result is `dist/PES.Editor.0.0.1.AIo.jar`. The code is in `src/editor/` (pac
 | `docs/05-descargador-plantillas-plan.md` | Plan for a "squad downloader" from the internet (FotMob): endpoints, fields and how to map them to PES 6. **Not done yet**, a good next task. |
 | `docs/06-lecciones-y-trampas.md` | Mistakes made and pitfalls to avoid. |
 | `docs/07-cupos-por-liga-pes6exe.md` | The teams-per-league table inside PES6.exe (offsets, validation, how a club is moved to another league). |
+| `docs/08-chants-y-callnames.md` | Sound references, AFS and afs2fs, ADX, the chant table in PES6.exe, player callnames and the Edit Mode callname list. |
 
 ## Credits
 - **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). GPL v3 license.

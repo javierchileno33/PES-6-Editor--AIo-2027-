@@ -204,6 +204,10 @@ public class Editor extends JFrame {
 		tabbedPane.addTab("Team", null, teamPan, null);
 		tabbedPane.addTab("Transfer", null, tranPanel, null);
 		tabbedPane.addTab("League", null, leaguePan, null);
+		chantsPan = new ChantsPanel(of);
+		tabbedPane.addTab("Chants", null, chantsPan, null);
+		callPan = new CallnamesPanel(of);
+		tabbedPane.addTab("Callnames", null, callPan, null);
 		tabbedPane.addTab("PES / Shop", null, wenShop, null);
 		tabbedPane.addTab("Stat Adjust", null, globalPanel, null);
 		tabbedPane.addTab("OF2 Import", null, importPanel, null);
@@ -222,6 +226,9 @@ public class Editor extends JFrame {
 		setVisible(true);
 		openFile();
 	}
+
+	private ChantsPanel chantsPan;
+	private CallnamesPanel callPan;
 
 	private void buildMenu() {
 		JMenuBar mb = new JMenuBar();
@@ -572,6 +579,8 @@ public class Editor extends JFrame {
 				stadPan.refresh();
 				teamPan.refresh();
 				leaguePan.refresh();
+				chantsPan.refresh();
+				callPan.refresh();
 				importPanel.disableAll();
 				convertItem.setEnabled(false);
 			}
@@ -784,6 +793,8 @@ public class Editor extends JFrame {
 				stadPan.refresh();
 				teamPan.refresh();
 				leaguePan.refresh();
+				chantsPan.refresh();
+				callPan.refresh();
 				tabbedPane.setVisible(true);
 				importPanel.refresh();
 				csvItem.setEnabled(true);

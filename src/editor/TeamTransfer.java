@@ -220,6 +220,26 @@ public final class TeamTransfer {
 			}
 		}
 
+		// chant (five sounds; which one a team uses is in PES6.exe)
+		int chantParts = 0;
+		ChantTable ct = ChantTable.of(of);
+		if (ct.ok()) {
+			int ref = ct.get(PatchConfig.kitId(li));
+			if (ChantTable.plausible(ref)) {
+				byte[][] parts = Chants.read(of, ref);
+				for (int i = 0; i < parts.length; i++) {
+					if (parts[i] != null) {
+						files.put("chant/" + (i + 1) + ".adx", parts[i]);
+						chantParts++;
+					}
+				}
+				if (chantParts > 0) {
+					p.setProperty("chant.source", GameSounds.describe(of, ref));
+				}
+			}
+		}
+		p.setProperty("chant.parts", String.valueOf(chantParts));
+
 		ByteArrayOutputStream pb = new ByteArrayOutputStream();
 		p.store(pb, "PES Editor AIo team package");
 		ZipOutputStream z = new ZipOutputStream(new FileOutputStream(out));
@@ -238,6 +258,7 @@ public final class TeamTransfer {
 		return teamName(of, li) + " exported to:\n" + out.getAbsolutePath() + "\n\n" + players
 				+ " players, " + assets + " face/hair/boots/skin files, " + kitFiles
 				+ " kit files" + (files.containsKey("emblem.png") ? ", emblem" : "")
+				+ (chantParts > 0 ? ", chant (" + chantParts + " sounds)" : "")
 				+ (gdb.ok() ? "" : "\n\n(No GDB set up: only the option file data was exported.)");
 	}
 
@@ -364,6 +385,15 @@ public final class TeamTransfer {
 		JCheckBox cbKit = new JCheckBox("Copy the kit folder (kitserver)", gdb.ok() && pk.kitFiles > 0);
 		JCheckBox cbEmb = new JCheckBox("Import the emblem", pk.club && pk.emblem != null);
 		JCheckBox cbStad = new JCheckBox("Keep the current stadium of the slot", true);
+		boolean hasChant = pk.file("chant/1.adx") != null || pk.file("chant/2.adx") != null
+				|| pk.file("chant/3.adx") != null || pk.file("chant/4.adx") != null || pk.file("chant/5.adx") != null;
+		ChantTable chantTable = ChantTable.of(of);
+		JCheckBox cbChant = new JCheckBox("Bring its chant (crowd songs; PES6.exe + afs2fs files)",
+				hasChant && chantTable.ok());
+		cbChant.setEnabled(hasChant && chantTable.ok());
+		if (hasChant && !chantTable.ok()) {
+			cbChant.setToolTipText(chantTable.problem);
+		}
 		cbGdb.setEnabled(gdb.ok());
 		cbKit.setEnabled(gdb.ok() && pk.kitFiles > 0);
 		cbEmb.setEnabled(pk.club && pk.emblem != null);
@@ -381,6 +411,7 @@ public final class TeamTransfer {
 		panel.add(cbKit);
 		panel.add(cbEmb);
 		panel.add(cbStad);
+		panel.add(cbChant);
 		panel.add(new JLabel("Changes go into the option file when you save (File > Save). "
 				+ "Modified map.txt files are backed up."));
 		if (alloc.missing > 0) {
@@ -399,6 +430,11 @@ public final class TeamTransfer {
 		try {
 			String report = apply(of, li, pk, alloc, cbGdb.isSelected(), cbKit.isSelected(),
 					cbEmb.isSelected(), cbStad.isSelected(), chooser);
+			if (cbChant.isSelected()) {
+				String c = Chants.importPackage(parent, of, li, pk);
+				int k = report.lastIndexOf("\nRemember");
+				report = k >= 0 ? report.substring(0, k) + c + report.substring(k) : report + "\n" + c;
+			}
 			JOptionPane.showMessageDialog(parent, report, "Team imported", JOptionPane.INFORMATION_MESSAGE);
 			return true;
 		} catch (Exception e) {

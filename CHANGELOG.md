@@ -17,4 +17,7 @@ First published version. Based on PES Editor 6.1.1. The whole user interface is 
   - Delete, export and import a player (`.pes6player`).
 - Kits button: mini-kits drawn like the kitserver does, choose a folder, import/replace/disable kits.
 - Two-page groups are shown as in the game's team selector: Europe page 1 / page 2 and League A / League B are separate groups (20 teams per page); League B can be emptied and refilled.
+- Chants tab: each team's chant (PES6.exe table) with its five songs; listen, copy from another team, import/save ADX, remove imported sounds. Chants now follow clubs in swaps, league moves and team export/import.
+- Callnames tab: players' callnames by name, number or copied from another player; listen; replace a recording with an ADX.
+- Fix: warnings of club swaps were not shown in the league-move report.
 - Change how many teams each league has: Team-Position table in PES6.exe (three copies validated, automatic backup); drag a club onto a league title.
