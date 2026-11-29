@@ -57,3 +57,9 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
 - **Comprobado en el juego con The Den (2026-11-29)**: Copa América trae Bolivia y Venezuela (62–63, extra de América) y Canadá (42, rango principal). Copa Africana trae Argelia (37) pero **no Marruecos** (58, extra de África: la copa no lo lee).
 - Nombres reales de The Den por cupo: 37 Argelia, 42 Canadá, 57 Sudáfrica, 58 Marruecos, 59 Arabia Saudita, 60 Curazao, 61 Panamá, 62 Bolivia, 63 Venezuela.
 - Mover una selección de región: solo cambiando límites (la selección conserva su cupo). Cambiar de cupo una selección no es seguro: nombre, bandera y nacionalidad de los jugadores van ligados al cupo.
+
+## Selecciones en el editor (0.0.11)
+- `ExeLeagues` lee también los valores 0–9 (regiones), los extras de la tabla A (pares 21–24) y los 4 extras del selector en `0x392C6B`. Valida tabla A = tabla B = código (valores 1–9) y que las regiones sean consecutivas.
+- `LeagueGroups` toma las regiones de selecciones del exe.
+- `NationalRegions`: solo el primer o último equipo de una región pasa a la vecina (se corre el límite; máximo 20 por página; una región no puede quedar vacía). Las extras 57–63 se asignan a la Eurocopa (par 21) o a la Copa América (par 23) como rango consecutivo, sin solaparse.
+- Probado con `tests/gui/G33.java` sobre una copia del exe de The Den: ida y vuelta deja el exe idéntico.

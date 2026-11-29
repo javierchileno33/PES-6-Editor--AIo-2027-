@@ -52,6 +52,17 @@ public final class LeagueGroups {
 			return new Group(key, f, t, national, leagueSlot, comp, menu, menuLabel, defName);
 		}
 
+		/** Region of a national group in PES6.exe (0..4: Europe p1, Europe p2, Africa, America, Asia), else -1. */
+		int region() {
+			String[] k = { "eur", "eur2", "afr", "ame", "asi" };
+			for (int i = 0; i < k.length; i++) {
+				if (k[i].equals(key)) {
+					return i;
+				}
+			}
+			return -1;
+		}
+
 		/** Index of the club pair in PES6.exe (0..7; League A = 5, League B = 6), -1 for national teams. */
 		int exePair() {
 			String[] k = { "eng", "fra", "ita", "net", "spa", "int", "int2", "lat" };
@@ -209,6 +220,17 @@ public final class LeagueGroups {
 			}
 			g[i] = g[i].with(f, t);
 		}
+		// national team regions (pairs 0..4) when this exe has the known layout
+		if (e.natOk()) {
+			String[] nk = { "eur", "eur2", "afr", "ame", "asi" };
+			for (int i = 0; i < g.length; i++) {
+				for (int p = 0; p < nk.length; p++) {
+					if (nk[p].equals(g[i].key)) {
+						g[i] = g[i].with(N + e.natFirst(p), N + e.natLast(p));
+					}
+				}
+			}
+		}
 		// club slots in no league: shown as "hidden" groups
 		List<Group> out = new ArrayList<Group>(Arrays.asList(g));
 		int n = 0;
@@ -280,11 +302,24 @@ public final class LeagueGroups {
 		}
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		Set<String> names = new LinkedHashSet<String>();
+		java.util.Map<String, Integer> count = new java.util.HashMap<String, Integer>();
 		for (int t = g.from; t <= g.to; t++) {
 			String n = gdb.group(PatchConfig.kitId(t));
 			if (n != null && n.length() > 0) {
 				names.add(n);
+				count.put(n, Integer.valueOf(count.containsKey(n) ? count.get(n).intValue() + 1 : 1));
 			}
+		}
+		if (g.national && names.size() > 1) {
+			// a national team moved to the next region keeps its kitserver section:
+			// name the region after most of its teams
+			String best = null;
+			for (String n : names) {
+				if (best == null || count.get(n).intValue() > count.get(best).intValue()) {
+					best = n;
+				}
+			}
+			return best;
 		}
 		if (!names.isEmpty() && names.size() <= 3) {
 			StringBuilder b = new StringBuilder();

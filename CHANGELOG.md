@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.11 AIo (2026-11-29)
+- National teams: the regions (Europe page 1 and 2, Africa, America, Asia) are read from PES6.exe instead of fixed ranges.
+- Right click on a national team > "Move to another region": the first or last team of a region passes to the neighbouring region by moving the limit in PES6.exe (tables A and B and the code copy, with a backup). The team keeps its slot (name, flag, kits, players); in the game it shows on the other selector page and plays that region's cup. In game, The Den's cups follow these ranges; a moved team has not been tried in the game yet.
+- Extra national slots (57-63) show which selector page and which regional cup take them. Right click > "Regional cup of this extra slot": European Cup, American Cup or none. The game only lets those two cups take extra slots (the African and Asian Cups read none), and an extra slot must be unlocked in the game to play.
+
 ## 0.0.10 AIo (2026-11-29)
 - Tools > Folders of this patch: the test now ends with a result, green "Correct" when the game folder, emblems, GDB and game texts are all found, or red "Error: files not found (...)" naming what is missing.
 - Team tab: every league title shows how many teams it has out of the 20 a page of the game's team selector holds, "(18/20)", and "full" at 20. The "Move to another league" list shows the same and marks full leagues.

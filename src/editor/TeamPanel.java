@@ -477,8 +477,13 @@ public class TeamPanel extends JPanel implements ActionListener,
 			listText[t] = Clubs.getAbv(of, t) + "     " + team[t];
 		}
 		globalPanel.updateTeamBox(team);
+		ExeLeagues exe = ExeLeagues.read(ExeLeagues.exeOf(of));
 		for (int n = 0; n < 64; n++) {
 			listText[n + Clubs.total] = TeamNames.national(of, n);
+			if (n >= 57 && exe.natOk()) {
+				// extra slots: which selector page and which regional cup take them
+				listText[n + Clubs.total] += "     (" + NationalRegions.extraInfo(exe, n) + ")";
+			}
 		}
 		rows.clear();
 		groupNames.clear();
@@ -651,8 +656,29 @@ public class TeamPanel extends JPanel implements ActionListener,
 			resize.setEnabled(i < Clubs.total);
 			squad.setEnabled(squadDia != null);
 			menu.add(squad);
-			menu.add(move);
-			menu.add(resize);
+			if (i >= Clubs.total) {
+				final int n = i - Clubs.total;
+				if (n < 57) {
+					javax.swing.JMenuItem reg = new javax.swing.JMenuItem("Move to another region (selector page and regional cup)...");
+					reg.addActionListener(new ActionListener() {
+						public void actionPerformed(ActionEvent a) {
+							chooseRegion(n);
+						}
+					});
+					menu.add(reg);
+				} else {
+					javax.swing.JMenuItem cup = new javax.swing.JMenuItem("Regional cup of this extra slot...");
+					cup.addActionListener(new ActionListener() {
+						public void actionPerformed(ActionEvent a) {
+							chooseExtraCup(n);
+						}
+					});
+					menu.add(cup);
+				}
+			} else {
+				menu.add(move);
+				menu.add(resize);
+			}
 			menu.addSeparator();
 			menu.add(exp);
 			menu.add(imp);
@@ -668,6 +694,138 @@ public class TeamPanel extends JPanel implements ActionListener,
 		LeagueGroups.Group g = LeagueGroups.of(of, team);
 		String n = g == null ? null : groupNames.get(g);
 		return n == null ? "" : n;
+	}
+
+	/** National team n (0..56): pass it to the neighbouring region by moving the limit in PES6.exe. */
+	void chooseRegion(int n) {
+		final String title = "Move to another region";
+		ExeLeagues e = ExeLeagues.read(ExeLeagues.exeOf(of));
+		String why = NationalRegions.whyNot(e, n);
+		String name = TeamNames.national(of, n);
+		if (why != null) {
+			javax.swing.JOptionPane.showMessageDialog(this, name + " cannot change region.\n\n" + why, title,
+					javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		int p = NationalRegions.regionOf(e, n);
+		java.util.List<Integer> t = NationalRegions.targets(e, n);
+		int target = t.get(0).intValue();
+		if (t.size() > 1) {
+			String[] opt = new String[t.size()];
+			for (int k = 0; k < opt.length; k++) {
+				opt[k] = ExeLeagues.REGION[t.get(k).intValue()];
+			}
+			Object c = javax.swing.JOptionPane.showInputDialog(this, "Which region does " + name + " go to?", title,
+					javax.swing.JOptionPane.QUESTION_MESSAGE, null, opt, opt[0]);
+			if (c == null) {
+				return;
+			}
+			for (int k = 0; k < opt.length; k++) {
+				if (opt[k].equals(c)) {
+					target = t.get(k).intValue();
+				}
+			}
+		}
+		int[] v = NationalRegions.moved(e, n, target);
+		StringBuilder q = new StringBuilder("<html><b>Move " + esc(name) + " from " + esc(ExeLeagues.REGION[p]) + " to "
+				+ esc(ExeLeagues.REGION[target]) + "?</b><br><br>");
+		q.append("It keeps its slot (name, flag, kits and players do not change); only the limit between the two regions "
+				+ "moves in PES6.exe.<br>In the game it will be on the " + esc(ExeLeagues.REGION[target])
+				+ " page of the team selector and play the " + esc(ExeLeagues.REGION_CUP[target]) + ".<br><br>");
+		q.append("<table cellpadding=1>");
+		for (int k = 0; k < 5; k++) {
+			int a = NationalRegions.size(e, k), b = v[2 * k + 1] - v[2 * k] + 1;
+			q.append("<tr><td>").append(esc(ExeLeagues.REGION[k])).append("&nbsp;&nbsp;</td><td align=right>").append(a)
+					.append("</td><td>&rarr;</td><td align=right>").append(a != b ? "<b>" + b + "</b>" : "" + b)
+					.append("</td></tr>");
+		}
+		q.append("</table><br>PES6.exe is backed up first. <b>Close the game</b> before accepting.</html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), title, javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String stamp = ExeLeagues.stamp();
+			e.writeNational(v, stamp);
+			LeagueGroups.forget();
+			refresh();
+			selectTeam(Clubs.total + n);
+			javax.swing.JOptionPane.showMessageDialog(this, name + " is now in " + ExeLeagues.REGION[target]
+					+ ".\nBackup: " + e.exe.getName() + ".bak-" + stamp, title, javax.swing.JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not change PES6.exe:\n" + ex.getMessage()
+					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", title,
+					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/** Extra national slot n (57..63): choose the regional cup that takes it (European or American). */
+	void chooseExtraCup(int n) {
+		final String title = "Regional cup of an extra slot";
+		ExeLeagues e = ExeLeagues.read(ExeLeagues.exeOf(of));
+		String name = TeamNames.national(of, n);
+		if (!e.natOk()) {
+			javax.swing.JOptionPane.showMessageDialog(this, e.problem != null ? e.problem : e.natProblem, title,
+					javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		String[] opt = { "No regional cup", "European Cup (with Europe page 2)", "American Cup (with America)" };
+		int cur = e.cupRegionOfExtra(n) == 1 ? 1 : e.cupRegionOfExtra(n) == 3 ? 2 : 0;
+		Object c = javax.swing.JOptionPane.showInputDialog(this, "<html>" + esc(name) + " is in extra slot " + n
+				+ " (" + esc(NationalRegions.extraInfo(e, n)) + ").<br><br>"
+				+ "In PES6.exe only the European and the American Cup take extra slots; the African and Asian Cups "
+				+ "do not<br>(that would need a change in the game's code). The team selector page does not change.<br><br>"
+				+ "Which regional cup should it play?</html>", title, javax.swing.JOptionPane.QUESTION_MESSAGE, null, opt,
+				opt[cur]);
+		if (c == null) {
+			return;
+		}
+		int choice = -1;
+		for (int k = 1; k < opt.length; k++) {
+			if (opt[k].equals(c)) {
+				choice = k - 1;
+			}
+		}
+		if (choice + 1 == cur) {
+			return;
+		}
+		String[] err = new String[1];
+		int[] r = NationalRegions.cupChange(e, n, choice, err);
+		if (r == null) {
+			javax.swing.JOptionPane.showMessageDialog(this, err[0], title, javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		StringBuilder q = new StringBuilder("<html><b>Extra slots of each regional cup after the change:</b><br><br>");
+		String[] cups = { "European Cup", "American Cup" };
+		for (int k = 0; k < 2; k++) {
+			q.append(cups[k]).append(": ");
+			if (r[2 * k] < 0) {
+				q.append("none");
+			} else {
+				for (int id = r[2 * k]; id <= r[2 * k + 1]; id++) {
+					q.append(id > r[2 * k] ? ", " : "").append(esc(TeamNames.national(of, id)));
+				}
+			}
+			q.append("<br>");
+		}
+		q.append("<br>An extra slot only plays if the game has it unlocked (PES Shop).<br>")
+				.append("PES6.exe is backed up first. <b>Close the game</b> before accepting.</html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), title, javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String stamp = ExeLeagues.stamp();
+			e.writeCupExtra(ExeLeagues.CUP_EXTRA_EUR, r[0], r[1], stamp);
+			e.writeCupExtra(ExeLeagues.CUP_EXTRA_AME, r[2], r[3], stamp);
+			LeagueGroups.forget();
+			refresh();
+			selectTeam(Clubs.total + n);
+		} catch (Exception ex) {
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not change PES6.exe:\n" + ex.getMessage()
+					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", title,
+					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
 	}
 
 	/** Popup: pick the league the club goes to (its size grows by one). */
