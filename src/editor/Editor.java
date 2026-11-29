@@ -123,7 +123,7 @@ public class Editor extends JFrame {
 
 	private File settingsFile;
 
-	static final String VERSION = "7.0.0";
+	static final String VERSION = "0.0.1";
 
 	static final String VERSION_NAME = "PES Editor " + VERSION + " AIo";
 

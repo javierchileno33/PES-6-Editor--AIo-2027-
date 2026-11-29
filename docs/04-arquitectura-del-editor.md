@@ -1,6 +1,6 @@
-# Arquitectura de PES Editor 7.0.0 AIo
+# Arquitectura de PES Editor 0.0.1 AIo
 
-> Nota: estos documentos están en español; la interfaz del editor está en inglés desde la 7.0.0 AIo (p. ej. "Folders of this patch", "Squad and tactics", carpeta `Imported`).
+> Nota: estos documentos están en español; la interfaz del editor está en inglés desde la 0.0.1 AIo (p. ej. "Folders of this patch", "Squad and tactics", carpeta `Imported`).
 
 Java 8, Swing, paquete único `editor` (`src/editor/`). La base es PES Editor 6.1.1 (Compulsion y colaboradores, GPL v3). Todo lo nuevo está en estas clases.
 

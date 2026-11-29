@@ -1,6 +1,6 @@
 # Changelog
 
-## 7.0.0 AIo (2026-11-29)
+## 0.0.1 AIo (2026-11-29)
 First published version. Based on PES Editor 6.1.1. The whole user interface is in English.
 
 - In-game emblems in the Team tab (read from the game's AFS).
