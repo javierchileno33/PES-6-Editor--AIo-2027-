@@ -82,6 +82,8 @@ build.bat         (Windows)
 The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.AIo.jar`. To publish it: GitHub > **Actions** > **Release** > **Run workflow** builds the jar and creates the release for that version (`.github/workflows/release.yml`; pushing a tag equal to the version does the same). The code is in `src/editor/` (package `editor`, Java 8, Swing); images and help are in `resources/`.
 
 ## For whoever picks this up (people or AI agents)
+**Fork the repository and work in your fork; do not push here.** Changes come back only as pull requests from forks, and the maintainer reviews them (`CONTRIBUTING.md`).
+
 - **`AGENTS.md`**: layout, build, rules the code follows, open items, how to release. Claude Code reads `CLAUDE.md`, which points there.
 - **`docs/`**: everything learned about the formats (Spanish; index in `docs/00-indice.md`).
 - **`tests/`**: probes and GUI harnesses used to check each feature.

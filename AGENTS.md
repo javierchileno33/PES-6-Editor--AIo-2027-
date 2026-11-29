@@ -6,6 +6,11 @@ PES Editor AIo is an option-file editor for **Pro Evolution Soccer 6 (PC)**, bas
 - The deep technical knowledge is in `docs/` (in Spanish; `docs/00-indice.md` is the index).
 - Read this file first, then the doc for the area you touch.
 
+> **Fork first.** This repository is the maintainer's.
+> - Do **not** push, force-push, tag, release or rewrite history here.
+> - Fork it, work in your fork, and send changes back only as a pull request from the fork (see `CONTRIBUTING.md`).
+> - The exception is an agent working **for the maintainer, at his request**, in his own sessions.
+
 ## Repository layout
 | Path | What |
 |---|---|
@@ -61,6 +66,7 @@ javac --release 8 -encoding UTF-8 -nowarn -d /tmp/chk src/editor/*.java   # show
 6. Not tested on Windows by the AI: Tools > Restart as administrator; Chants: editing one song of a chant shared by several teams.
 
 ## Working with the maintainer
+(This applies only to sessions the maintainer runs himself. Everyone else: fork, see `CONTRIBUTING.md`.)
 - He writes in Spanish. Answer in Spanish; code, UI and commits in English.
 - He does not want the agent to drive his desktop (no computer use); give him step-by-step instructions. Reading and writing files in folders he shares is fine.
 - Test before delivering ("sin errores"); deliver the jar and bump `VERSION` each time.

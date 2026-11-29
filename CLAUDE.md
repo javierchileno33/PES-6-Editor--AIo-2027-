@@ -2,6 +2,8 @@
 
 Read **AGENTS.md** first: layout, build, rules, open items and how to work with the maintainer.
 
+**Fork first.** Do not push, tag, release or rewrite history in `javierchileno33/PES-6-Editor--AIo-2027-`. Work in your own fork and send a pull request if you want a change to come back (`CONTRIBUTING.md`). Only sessions run by the maintainer himself work on this repository directly.
+
 Short version:
 - Build: `./build.sh` → `dist/PES.Editor.<VERSION>.AIo.jar`. Compile errors: `javac --release 8 -encoding UTF-8 -nowarn -d /tmp/chk src/editor/*.java`.
 - Every new jar: bump `VERSION` by 0.0.1 and add a `CHANGELOG.md` section.
