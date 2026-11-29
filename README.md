@@ -65,7 +65,8 @@ Back up your option file and your game folder before experimenting. The editor m
 
 ### Tools menu
 - **Folders of this patch**: game folder, emblems, GDB and text archives of the open option file.
-- **Install core modules (Kitserver 6)**: puts the base kitserver modules in a game folder (for example a clean PES 6). The editor carries Kitserver 6.8.2 itself (`resources/editor/kitserver`), so no other patch is needed; the files can also be taken from another patch. Then run `kitserver\setup.exe` once so PES6.exe loads kitserver (the editor tells you if it already does).
+- **Install core modules (Kitserver 6)**: puts the base kitserver modules in a game folder (for example a clean PES 6). The editor carries Kitserver 6.8.2 itself (`resources/editor/kitserver`), so no other patch is needed; the files can also be taken from another patch. It also makes PES6.exe load kitserver (the same change as kitserver's `setup.exe`, with a backup).
+- **Restart as administrator** (Windows): for game folders that need administrator rights.
 
 ### Several patches at once
 - Each option file remembers its folders (game, emblems, GDB, texts) in `PES6_patches.properties`.

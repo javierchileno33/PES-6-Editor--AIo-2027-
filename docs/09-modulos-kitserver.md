@@ -68,6 +68,13 @@ Los dos parches usan **Kitserver 6.8.2**. `kload.cfg` carga los módulos de la l
 - Cambia el punto de entrada del exe (offset 0xA8: de 0x1A3CE a un código nuevo en el archivo 0x77C2E0).
 - Ese código hace `LoadLibraryA("Kitserver\kload")` (texto en 0x7C3268, junto al punto de entrada original) y salta al punto de entrada original.
 - El editor detecta si un exe ya está enganchado buscando "kitserver\kload". The Den y el PECH lo están; el limpio no.
+- Lo que hace `setup.exe` exactamente (comparando el exe limpio antes y después de correrlo):
+  - 0xA8: cambia el punto de entrada, de `CE A3 01 00` a `E0 CE 77 00`.
+  - Cabecera de secciones: 0x188-0x189 pasa de `CE BE` a `00 BF`, y 0x1B0 de `2D` a `80`.
+  - 0x77C2E0: escribe `68 68 32 BC 00 FF 15 28 D1 B7 00 E9 DE D4 89 FF` (push del texto, `call [LoadLibraryA]`, salto al punto de entrada original).
+  - 0x7C3260: guarda el punto de entrada original. Los 4 bytes siguientes varían de un PC a otro y no se usan.
+  - 0x7C3268: escribe `kitserver\kload` y un 0 al final.
+- Desde la 0.0.6, el editor hace los mismos cambios (Install core modules, con respaldo). Antes revisa que el exe tenga esa forma; si no, pide correr `setup.exe`.
 
 ## Instalar los módulos base (Tools > Install core modules)
 - Desde la 0.0.5 el jar trae Kitserver 6.8.2 (build oficial del 2021-04-23, sin modificar) en `resources/editor/kitserver/`. Se tomó del PECH, salvo `stadium.dll`, que se sacó de The Den porque el del PECH es una versión del 2023.

@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.6 AIo (2026-11-29)
+- Install core modules now also makes PES6.exe load kitserver by itself (option on by default): the same change kitserver's setup.exe makes (entry point to a small LoadLibrary("kitserver\\kload") stub), checked byte for byte against setup.exe, only on the PES 6 v1.0 exe layout, with a PES6.exe.bak-<date> backup. setup.exe's Remove still undoes it.
+- Tools > Restart as administrator (Windows): opens the editor again with administrator rights, for game folders that need them; also offered when PES6.exe cannot be written.
+- Importing a team or player that was already imported once no longer nests folders (Imported\\Team\\Importados\\Team\\...).
+
 ## 0.0.5 AIo (2026-11-29)
 - The editor now carries Kitserver 6.8.2 (official 2021-04-23 build by Juce and Robbie, unmodified, with its license): Install core modules works on a clean PES 6 without any other patch ("Use the Kitserver 6.8.2 that comes with the editor", on by default). refksrv (referee kits) is a separate module and is only installed when taken from a patch.
 

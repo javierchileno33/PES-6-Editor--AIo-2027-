@@ -252,6 +252,18 @@ public class Editor extends JFrame {
 	private ChantsPanel chantsPan;
 	private CallnamesPanel callPan;
 
+	/** Closes this editor and opens it again as administrator (Windows asks first). */
+	void restartAsAdmin() {
+		if (JOptionPane.showConfirmDialog(this, "The editor will close and open again with administrator rights\n"
+				+ "(Windows asks for permission). Save your option file first (File > Save).\n\nContinue?",
+				"Restart as administrator", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		if (AdminRestart.restart(this)) {
+			System.exit(0);
+		}
+	}
+
 	private void buildMenu() {
 		JMenuBar mb = new JMenuBar();
 		JMenu menu = new JMenu("File");
@@ -663,6 +675,19 @@ public class Editor extends JFrame {
 			}
 		});
 		tool.add(coreItem);
+		if (AdminRestart.windows()) {
+			final boolean admin = AdminRestart.elevated();
+			JMenuItem adminItem = new JMenuItem(admin ? "Running as administrator" : "Restart as administrator...");
+			adminItem.setEnabled(!admin && AdminRestart.jar() != null);
+			adminItem.setToolTipText("For game folders that need administrator rights (for example under C:\\Program Files)");
+			adminItem.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					restartAsAdmin();
+				}
+			});
+			tool.addSeparator();
+			tool.add(adminItem);
+		}
 		teamItems = new JMenuItem[] { gameDirItem, expItem, impItem };
 		for (int k = 0; k < teamItems.length; k++) {
 			teamItems[k].setEnabled(false);

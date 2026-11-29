@@ -154,6 +154,117 @@ final class KitserverInstall {
 		return false;
 	}
 
+	// ------------------------------------------------------------ hooking PES6.exe
+
+	/*
+	 * What kitserver's setup.exe changes in PES 6 v1.0 (the exe of The Den, PECH
+	 * and a clean install), found by comparing a clean PES6.exe before and
+	 * after setup.exe: the entry point goes to a small piece of code that does
+	 * LoadLibraryA("kitserver\kload") and jumps to the original entry point
+	 * (which is kept next to the text, so setup.exe can still remove it).
+	 */
+	private static final int EP_AT = 0xA8, STUB_AT = 0x77C2E0, DATA_AT = 0x7C3260;
+	private static final byte[] EP_OLD = { (byte) 0xCE, (byte) 0xA3, 0x01, 0x00 };
+	private static final byte[] EP_NEW = { (byte) 0xE0, (byte) 0xCE, 0x77, 0x00 };
+	private static final byte[] STUB = { 0x68, 0x68, 0x32, (byte) 0xBC, 0x00, (byte) 0xFF, 0x15, 0x28, (byte) 0xD1,
+			(byte) 0xB7, 0x00, (byte) 0xE9, (byte) 0xDE, (byte) 0xD4, (byte) 0x89, (byte) 0xFF };
+	private static final int[][] HEADER = { { 0x188, 0xCE, 0x00 }, { 0x189, 0xBE, 0xBF }, { 0x1B0, 0x2D, 0x80 } };
+
+	/** Null if PES6.exe can be hooked here (clean v1.0 layout), else why not. */
+	static String cannotHook(File exe) {
+		if (exe == null || !exe.isFile()) {
+			return "PES6.exe not found";
+		}
+		try {
+			byte[] b = GdbAssets.readAll(exe);
+			if (b.length != 21880832) {
+				return "this PES6.exe is not the version the editor knows (size " + b.length + ")";
+			}
+			for (int i = 0; i < 4; i++) {
+				if (b[EP_AT + i] != EP_OLD[i]) {
+					return "the entry point of this PES6.exe was already changed by another tool";
+				}
+			}
+			for (int[] h : HEADER) {
+				if ((b[h[0]] & 0xFF) != h[1]) {
+					return "the header of this PES6.exe is not the one the editor knows";
+				}
+			}
+			for (int i = 0; i < STUB.length; i++) {
+				if (b[STUB_AT + i] != 0) {
+					return "the free space kitserver uses in PES6.exe is already taken";
+				}
+			}
+			for (int i = 0; i < 24; i++) {
+				if (b[DATA_AT + i] != 0) {
+					return "the free space kitserver uses in PES6.exe is already taken";
+				}
+			}
+			// the stub calls LoadLibraryA through the import table entry at 0xB7D128
+			if (indexOf(b, "LoadLibraryA".getBytes("US-ASCII")) < 0) {
+				return "this PES6.exe does not import LoadLibraryA";
+			}
+		} catch (IOException e) {
+			return "could not read PES6.exe: " + e.getMessage();
+		}
+		return null;
+	}
+
+	/**
+	 * Makes PES6.exe load kitserver, the same change setup.exe makes (backup
+	 * PES6.exe.bak-stamp first). Returns a line for the report.
+	 */
+	static String hook(File exe, String stamp) throws IOException {
+		String why = cannotHook(exe);
+		if (why != null) {
+			throw new IOException(why);
+		}
+		File bak = new File(exe.getParentFile(), exe.getName() + ".bak-" + stamp);
+		if (!bak.exists()) {
+			AfsArchive.copy(exe, bak);
+		}
+		byte[] text = "kitserver\\kload".getBytes("US-ASCII");
+		java.io.RandomAccessFile r;
+		try {
+			r = new java.io.RandomAccessFile(exe, "rw");
+		} catch (IOException e) {
+			throw new IOException("PES6.exe cannot be changed (is the game running, or does this folder need "
+					+ "administrator rights?): " + e.getMessage());
+		}
+		try {
+			r.seek(EP_AT);
+			r.write(EP_NEW);
+			for (int[] h : HEADER) {
+				r.seek(h[0]);
+				r.write(h[2]);
+			}
+			r.seek(STUB_AT);
+			r.write(STUB);
+			r.seek(DATA_AT);
+			r.write(EP_OLD); // original entry point, for setup.exe's Remove
+			r.seek(DATA_AT + 8);
+			r.write(text);
+		} finally {
+			r.close();
+		}
+		if (!hooked(exe)) {
+			throw new IOException("PES6.exe did not take the change");
+		}
+		return "PES6.exe now loads kitserver (backup " + bak.getName() + ").\n";
+	}
+
+	private static int indexOf(byte[] b, byte[] k) {
+		outer: for (int i = 0; i + k.length <= b.length; i++) {
+			for (int j = 0; j < k.length; j++) {
+				if (b[i + j] != k[j]) {
+					continue outer;
+				}
+			}
+			return i;
+		}
+		return -1;
+	}
+
 	/** File named n (any case) in dir, or null. */
 	static File find(File dir, String n) {
 		File f = GdbAssets.childFile(dir, n);
@@ -203,8 +314,13 @@ final class KitserverInstall {
 		}
 		b.append("\n  + kload.dll, setup.exe, keyconf.exe, lodcfg.exe, their .cfg files and license\n");
 		b.append("  + kload.cfg with the modules above, afs2fs.cfg, kitserver\\dat and GDB folders\n\n");
-		b.append(exe == null ? "" : hooked(exe) ? "PES6.exe already loads kitserver.\n"
-				: "PES6.exe does not load kitserver yet: after copying, run kitserver\\setup.exe once.\n");
+		if (exe != null) {
+			String why = hooked(exe) ? null : cannotHook(exe);
+			b.append(hooked(exe) ? "PES6.exe already loads kitserver.\n" : why == null
+					? "PES6.exe does not load kitserver yet: the editor can do it (option below), or run kitserver\\setup.exe.\n"
+					: "PES6.exe does not load kitserver yet and the editor cannot change it (" + why
+							+ "): run kitserver\\setup.exe after copying.\n");
+		}
 		return b.toString();
 	}
 
@@ -428,6 +544,7 @@ final class KitserverInstall {
 		useBuiltIn.setEnabled(hasBuiltIn);
 		srcField.setEnabled(!hasBuiltIn);
 		final JCheckBox replace = new JCheckBox("Replace files that are already there (backup .bak-<date>)");
+		final JCheckBox hookBox = new JCheckBox("Make PES6.exe load kitserver (the change kitserver's setup.exe makes; backup)", true);
 		final JTextArea planArea = new JTextArea(16, 62);
 		planArea.setEditable(false);
 		planArea.setFont(new java.awt.Font("Monospaced", java.awt.Font.PLAIN, 11));
@@ -490,13 +607,15 @@ final class KitserverInstall {
 		c.gridy = 3;
 		p.add(replace, c);
 		c.gridy = 4;
+		p.add(hookBox, c);
+		c.gridy = 5;
 		c.gridx = 0;
 		c.gridwidth = 3;
 		c.fill = GridBagConstraints.BOTH;
 		JScrollPane sp = new JScrollPane(planArea);
 		sp.setPreferredSize(new Dimension(640, 300));
 		p.add(sp, c);
-		c.gridy = 5;
+		c.gridy = 6;
 		p.add(new JLabel("<html><font color='#666666'>Base modules of Kitserver 6 (kits, balls, faces/hair, boots, gloves, "
 				+ "skins, stadiums, afs2fs, lodmixer, dxtools, speeder, clock, psc; referee kits only from a patch).<br>"
 				+ "Kitserver is by Juce and Robbie; its license is copied to kitserver\\docs.</font></html>"), c);
@@ -562,26 +681,46 @@ final class KitserverInstall {
 			File src = useBuiltIn.isSelected() ? builtIn() : new File(srcField.getText().trim());
 			String rep = install(game, src, replace.isSelected());
 			File exe = find(game, "PES6.exe");
+			String hookProblem = null;
+			if (hookBox.isSelected() && exe != null && !hooked(exe)) {
+				try {
+					rep += hook(exe, ExeLeagues.stamp());
+				} catch (IOException e) {
+					hookProblem = e.getMessage();
+				}
+			}
 			boolean hooked = hooked(exe);
 			File setup = find(targetDir(game), "setup.exe");
 			if (hooked) {
-				JOptionPane.showMessageDialog(parent, rep + "\nPES6.exe already loads kitserver: the modules work "
+				JOptionPane.showMessageDialog(parent, rep + "\nPES6.exe loads kitserver: the modules work "
 						+ "the next time you start the game.", "Core modules installed",
 						JOptionPane.INFORMATION_MESSAGE);
 				return;
 			}
-			String msg = rep + "\nLast step (once): make PES6.exe load kitserver.\n"
+			String msg = rep + (hookProblem != null ? "\nThe editor could not change PES6.exe: " + hookProblem + "\n" : "")
+					+ "\nLast step (once): make PES6.exe load kitserver.\n"
 					+ "1. Run " + (setup != null ? setup.getPath() : "kitserver\\setup.exe") + "\n"
 					+ "2. In the list choose PES6.exe and press \"Install\".\n"
 					+ "3. Close setup and start the game.\n"
 					+ "(setup.exe keeps a way back: its \"Remove\" button.)";
-			boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
-			Object[] opts = win && setup != null ? new Object[] { "Open setup.exe now", "Close" }
-					: new Object[] { "Close" };
+			boolean win = AdminRestart.windows();
+			boolean offerAdmin = win && hookProblem != null && AdminRestart.jar() != null && !AdminRestart.elevated();
+			List<Object> o = new ArrayList<Object>();
+			if (win && setup != null) {
+				o.add("Open setup.exe now");
+			}
+			if (offerAdmin) {
+				o.add("Restart the editor as administrator");
+			}
+			o.add("Close");
+			Object[] opts = o.toArray();
 			int a = JOptionPane.showOptionDialog(parent, msg, "Core modules installed", JOptionPane.DEFAULT_OPTION,
 					JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
-			if (win && setup != null && a == 0) {
+			Object chosen = a >= 0 ? opts[a] : null;
+			if ("Open setup.exe now".equals(chosen)) {
 				new ProcessBuilder(setup.getAbsolutePath()).directory(setup.getParentFile()).start();
+			} else if ("Restart the editor as administrator".equals(chosen) && parent instanceof Editor) {
+				((Editor) parent).restartAsAdmin();
 			}
 		} catch (IOException e) {
 			JOptionPane.showMessageDialog(parent, "Could not install:\n" + e.getMessage(), "Install core modules",

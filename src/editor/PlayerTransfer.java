@@ -245,14 +245,14 @@ final class PlayerTransfer {
 				String rel = pk.props.getProperty(cat);
 				List<String> add = null;
 				if (rel != null) {
-					String dest = folder + "\\" + TeamTransfer.asciiPath(rel);
+					String dest = folder + "\\" + TeamTransfer.asciiPath(TeamTransfer.unnest(rel));
 					if (copyWithPng(pk, "gdb/" + cat + "/" + rel, gdb.resolve(cat, dest))) {
 						copied++;
 						String line = id + ",\"" + dest + "\"";
 						if ("skins".equals(cat)) {
 							String gl = pk.props.getProperty("gloves");
 							if (gl != null) {
-								String gdest = folder + "\\" + TeamTransfer.asciiPath(gl);
+								String gdest = folder + "\\" + TeamTransfer.asciiPath(TeamTransfer.unnest(gl));
 								if (copyWithPng(pk, "gdb/skins/" + gl, gdb.resolve(cat, gdest))) {
 									line = id + ", \"" + dest + "\", \"" + gdest + "\"";
 								}

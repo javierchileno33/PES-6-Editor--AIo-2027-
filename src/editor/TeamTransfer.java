@@ -640,14 +640,14 @@ public final class TeamTransfer {
 						if (rel == null) {
 							continue;
 						}
-						String dest = folder + "\\" + asciiPath(rel);
+						String dest = folder + "\\" + asciiPath(unnest(rel));
 						if (copyWithPng(pk, "gdb/" + cat + "/" + rel, gdb.resolve(cat, dest))) {
 							copied++;
 							String line = e.getValue() + ",\"" + dest + "\"";
 							if ("skins".equals(cat)) {
 								String gl = pk.props.getProperty("player." + e.getKey() + ".gloves");
 								if (gl != null) {
-									String gdest = folder + "\\" + asciiPath(gl);
+									String gdest = folder + "\\" + asciiPath(unnest(gl));
 									if (copyWithPng(pk, "gdb/skins/" + gl, gdb.resolve(cat, gdest))) {
 										line = e.getValue() + ", \"" + dest + "\", \"" + gdest + "\"";
 									}
@@ -1052,6 +1052,18 @@ public final class TeamTransfer {
 		String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
 		n = n.replaceAll("[^A-Za-z0-9 ._()'&-]", "").trim();
 		return n.length() == 0 ? "team" : n;
+	}
+
+	/**
+	 * Path of a file inside the package without a leading "Imported\Team\"
+	 * (or the older "Importados\Team\"): a team that was already imported
+	 * once would otherwise end up in Imported\Team\Importados\Team\...
+	 */
+	static String unnest(String rel) {
+		String r = rel;
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^(imported|importados)[\\\\/][^\\\\/]+[\\\\/](.+)$")
+				.matcher(r);
+		return m.find() ? m.group(2) : r;
 	}
 
 	static String asciiPath(String rel) {
