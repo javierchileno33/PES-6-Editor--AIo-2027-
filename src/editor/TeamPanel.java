@@ -308,7 +308,15 @@ public class TeamPanel extends JPanel implements ActionListener,
 					boolean foc) {
 				if (v instanceof LeagueGroups.Group) {
 					String n = groupNames.get(v);
-					JLabel c = (JLabel) super.getListCellRendererComponent(l, " " + (n == null ? "" : n), idx, sel, foc);
+					LeagueGroups.Group gv = (LeagueGroups.Group) v;
+					String cnt = "";
+					if (!gv.hidden()) {
+						// one menu page of the game's team selector holds 20 teams
+						int sz = Math.max(0, gv.size());
+						cnt = "   (" + sz + "/" + gv.capacity() + (sz >= gv.capacity() ? ", full)" : ")");
+					}
+					JLabel c = (JLabel) super.getListCellRendererComponent(l, " " + (n == null ? "" : n) + cnt, idx,
+							sel, foc);
 					c.setFont(c.getFont().deriveFont(java.awt.Font.BOLD));
 					if (!sel) {
 						c.setBackground(new Color(0x2E, 0x4A, 0x7A));
@@ -672,7 +680,9 @@ public class TeamPanel extends JPanel implements ActionListener,
 		final java.util.List<LeagueGroups.Group> opts = new java.util.ArrayList<LeagueGroups.Group>();
 		for (LeagueGroups.Group g : gs) {
 			if (!g.contains(a)) {
-				labels.add(groupNames.get(g) + "  (" + g.size() + " teams)");
+				int sz = Math.max(0, g.size());
+				labels.add(groupNames.get(g) + "  (" + sz + "/" + g.capacity() + " teams"
+						+ (sz >= g.capacity() ? ", full: cannot take more" : "") + ")");
 				opts.add(g);
 			}
 		}

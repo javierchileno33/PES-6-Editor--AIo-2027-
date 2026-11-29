@@ -566,6 +566,8 @@ public final class PatchConfig {
 		final JTextField gdbF = new JTextField(gdbOverride == null ? "" : gdbOverride.getAbsolutePath(), 38);
 		final JTextField txt = new JTextField(textOverride == null ? "" : textOverride.getAbsolutePath(), 38);
 		final JTextArea status = new JTextArea(7, 60);
+		final JLabel result = new JLabel(" ");
+		result.setFont(result.getFont().deriveFont(java.awt.Font.BOLD, 14f));
 		status.setEditable(false);
 		status.setLineWrap(true);
 		status.setWrapStyleWord(true);
@@ -629,6 +631,31 @@ public final class PatchConfig {
 				List<File> roots = afs2fsRoots(t.gameDir);
 				if (!roots.isEmpty()) {
 					s.append("afs2fs loose files: ").append(roots.get(0).getAbsolutePath()).append('\n');
+				}
+				// overall result: everything the editor reads from the patch must be there
+				List<String> missing = new ArrayList<String>();
+				if (t.gameDir == null || !isGameDir(t.gameDir)) {
+					missing.add("game folder (PES6.exe)");
+				}
+				if (t.emblems() == null) {
+					missing.add("emblems");
+				}
+				if (!g.ok()) {
+					missing.add("GDB folder");
+				}
+				if (!tx.ok()) {
+					missing.add("game texts (league logos)");
+				}
+				if (missing.isEmpty()) {
+					result.setForeground(new java.awt.Color(0, 140, 0));
+					result.setText("Correct");
+				} else {
+					result.setForeground(new java.awt.Color(200, 0, 0));
+					StringBuilder m = new StringBuilder();
+					for (String x : missing) {
+						m.append(m.length() > 0 ? ", " : "").append(x);
+					}
+					result.setText("Error: files not found (" + m + ")");
 				}
 				status.setText(s.toString());
 				status.setCaretPosition(0);
@@ -784,7 +811,11 @@ public final class PatchConfig {
 		JPanel main = new JPanel(new BorderLayout(4, 4));
 		main.add(form, BorderLayout.NORTH);
 		main.add(new JScrollPane(status), BorderLayout.CENTER);
-		main.add(buttons, BorderLayout.SOUTH);
+		JPanel bottom = new JPanel(new BorderLayout(4, 4));
+		result.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 6, 0, 6));
+		bottom.add(result, BorderLayout.NORTH);
+		bottom.add(buttons, BorderLayout.SOUTH);
+		main.add(bottom, BorderLayout.SOUTH);
 		d.getContentPane().add(main);
 		d.pack();
 		d.setMinimumSize(new Dimension(d.getWidth(), d.getHeight()));

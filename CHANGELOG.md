@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.10 AIo (2026-11-29)
+- Tools > Folders of this patch: the test now ends with a result, green "Correct" when the game folder, emblems, GDB and game texts are all found, or red "Error: files not found (...)" naming what is missing.
+- Team tab: every league title shows how many teams it has out of the 20 a page of the game's team selector holds, "(18/20)", and "full" at 20. The "Move to another league" list shows the same and marks full leagues.
+
 ## 0.0.9 AIo (2026-11-29)
 - Removed the Stat Adjust and OF2 Import tabs, File > Open OF2... and the Help menu.
 - The League tab is now called League/Cup.

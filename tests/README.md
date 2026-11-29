@@ -39,6 +39,8 @@ xvfb-run -a -s "-screen 0 1600x1000x24" java -cp dist/PES.Editor.<ver>.AIo.jar:/
 | `G22`, `G24`, `G26` | Chants tab: per-song Play / Export / Import / Delete |
 | `G25`, `G26` | Callnames tab: sorting, Share callname, Bring sounds, Export/Import callname |
 | `G27` | Tools menu and Install core modules |
+| `G30` | Folders of this patch: Test shows Correct / Error (args: option file, prefix, game folder 1, game folder 2) |
+| `G31` | Team tab league titles with n/20 |
 | `G29` | Tab names and menus (File, Tools) after the clean-up |
 | `G28` | League tab: Leagues/Cups lists, rename, back to the game's name, logos (args: option file, prefix, game folder) |
 
