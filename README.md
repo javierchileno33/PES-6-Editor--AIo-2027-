@@ -1,4 +1,4 @@
-# PES Editor 7.0.0 AIo
+# PES Editor 0.0.1 AIo
 
 **AIo = All in One**, with the **AI** highlighted: this version was built together with an AI (Claude, by Anthropic).
 
