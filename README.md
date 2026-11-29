@@ -51,7 +51,7 @@ Back up your option file and your game folder before experimenting. The editor m
 
 ### Chants tab
 - Every team with its chant (five crowd songs). Which chant a team uses is a table in PES6.exe; the sounds are in `0_sound.afs` or the language sound archive.
-- Listen to each song, give a team the chant of another team, import your own (1 to 5 ADX files) or save a chant as ADX.
+- Listen to each song; on the same line, import another song (ADX) in its place or delete it (silence it, or take an imported one away). Give a team the chant of another team, import a whole chant (1 to 5 ADX files) or save a chant as ADX.
 - Imported sounds go in as afs2fs files (`kitserver\dat\<archive>\`), so the AFS archives are never rewritten; they can be taken away again.
 - Chants follow their club when clubs swap slots or move to another league, and travel inside exported teams (`.pes6team`).
 

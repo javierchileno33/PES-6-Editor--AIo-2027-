@@ -111,6 +111,42 @@ final class Adx {
 		return r;
 	}
 
+	/**
+	 * A short silent ADX (a quarter of a second), for a song taken out of a
+	 * chant: the game still finds a valid sound there.
+	 */
+	static byte[] silence(int channels, int rate) {
+		int per = 32; // samples per 18-byte block
+		int frames = Math.max(1, rate / 4 / per);
+		int samples = frames * per;
+		byte[] b = new byte[36 + frames * channels * 18 + 18];
+		b[0] = (byte) 0x80;
+		b[3] = 0x20; // data at 0x20 + 4
+		b[4] = 3; // standard ADX
+		b[5] = 18; // block size
+		b[6] = 4; // bits per sample
+		b[7] = (byte) channels;
+		put32(b, 8, rate);
+		put32(b, 12, samples);
+		b[16] = 0x01; // high-pass cutoff 500 Hz
+		b[17] = (byte) 0xF4;
+		b[18] = 3; // version
+		byte[] cri = "(c)CRI".getBytes();
+		System.arraycopy(cri, 0, b, 30, cri.length);
+		int end = 36 + frames * channels * 18;
+		b[end] = (byte) 0x80; // end of stream
+		b[end + 1] = 0x01;
+		b[end + 3] = 0x0E;
+		return b;
+	}
+
+	private static void put32(byte[] b, int o, int v) {
+		b[o] = (byte) (v >> 24);
+		b[o + 1] = (byte) (v >> 16);
+		b[o + 2] = (byte) (v >> 8);
+		b[o + 3] = (byte) v;
+	}
+
 	// ------------------------------------------------------------ playing
 
 	private static Thread playing;

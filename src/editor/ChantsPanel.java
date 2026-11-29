@@ -280,8 +280,32 @@ public class ChantsPanel extends JPanel {
 			partsBox.add(new JLabel("Song " + (i + 1)), c);
 			c.gridx = 1;
 			JButton play = new JButton("Play");
+			JButton imp = new JButton("Import...");
+			JButton del = new JButton("Delete");
+			for (JButton b : new JButton[] { play, imp, del }) {
+				b.setMargin(new Insets(2, 6, 2, 6));
+			}
+			imp.setToolTipText("Replace this song with an ADX file");
 			partsBox.add(play, c);
 			c.gridx = 2;
+			partsBox.add(imp, c);
+			c.gridx = 3;
+			partsBox.add(del, c);
+			c.gridx = 4;
+			final int song = i;
+			imp.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					replaceSong(song);
+				}
+			});
+			del.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					deleteSong(song);
+				}
+			});
+			boolean archiveOk = a != null && a.ok() && entry < a.count();
+			imp.setEnabled(archiveOk);
+			del.setEnabled(false);
 			String what;
 			if (a == null || !a.ok()) {
 				what = "archive not found";
@@ -296,7 +320,8 @@ public class ChantsPanel extends JPanel {
 				what = "#" + entry;
 				try {
 					Adx x = Adx.header(head(a, entry));
-					what += x == null ? "  (not ADX)" : "  " + x.describe();
+					what += x == null ? "  (not ADX)" : x.seconds() < 0.5 ? "  silenced" : "  "
+							+ x.describe().replace(" Hz", "Hz");
 					play.setEnabled(x != null);
 					if (x != null) {
 						playable++;
@@ -308,6 +333,12 @@ public class ChantsPanel extends JPanel {
 				if (a.overrideFile(entry) != null) {
 					what += "  [imported]";
 				}
+			}
+			if (archiveOk) {
+				boolean imported = a.overrideFile(entry) != null;
+				del.setEnabled(play.isEnabled() || imported);
+				del.setToolTipText(imported ? "Take the imported song away (the patch's own one plays again)"
+						: "Silence this song");
 			}
 			final AfsArchive fa = a;
 			play.addActionListener(new ActionListener() {
@@ -326,7 +357,7 @@ public class ChantsPanel extends JPanel {
 		c.gridx = 1;
 		partsBox.add(stopBut, c);
 		c.gridy = ChantTable.PARTS + 1;
-		c.gridx = 3;
+		c.gridx = 5;
 		c.weightx = 1;
 		c.weighty = 1;
 		partsBox.add(new JLabel(""), c);
@@ -492,6 +523,109 @@ public class ChantsPanel extends JPanel {
 			return -1;
 		}
 		return c.toString().startsWith("Give") ? free : cur;
+	}
+
+	/**
+	 * Chant number where a single song of the team's chant can be changed:
+	 * its own chant, or, when shared, (asking) a free chant number that gets a
+	 * copy of the other songs first, or the shared one. -1 = cancel.
+	 */
+	private int refForSongEdit(int t, String what) throws IOException {
+		int id = PatchConfig.kitId(t);
+		int cur = table.get(id);
+		if (table.users(cur).size() <= 1) {
+			return cur;
+		}
+		int target = chooseTarget(t, what);
+		if (target < 0 || target == cur) {
+			return target;
+		}
+		// own chant: start from a copy of the current five songs
+		byte[][] parts = Chants.read(of, cur);
+		Chants.install(of, table, id, parts, target, ExeLeagues.stamp());
+		return target;
+	}
+
+	private void replaceSong(int song) {
+		int t = selectedTeam();
+		if (t < 0) {
+			return;
+		}
+		JFileChooser ch = new JFileChooser();
+		ch.setDialogTitle("Song " + (song + 1) + " of the chant of " + teamName(t) + ": choose an ADX file");
+		ch.setFileFilter(new FileNameExtensionFilter("ADX sounds (*.adx)", "adx"));
+		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		try {
+			byte[] b = GdbAssets.readAll(ch.getSelectedFile());
+			Adx h = Adx.header(b);
+			if (h == null) {
+				throw new IOException(ch.getSelectedFile().getName() + " is not an ADX sound");
+			}
+			int ref = refForSongEdit(t, "Replace song " + (song + 1));
+			if (ref < 0) {
+				return;
+			}
+			byte[][] parts = new byte[ChantTable.PARTS][];
+			parts[song] = b;
+			Chants.install(of, table, PatchConfig.kitId(t), parts, ref, ExeLeagues.stamp());
+			status.setText("Song " + (song + 1) + " of " + teamName(t) + " is now " + ch.getSelectedFile().getName()
+					+ " (" + h.describe() + ").");
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Could not replace the song:\n" + e.getMessage(), "Chants",
+					JOptionPane.ERROR_MESSAGE);
+		}
+		refresh();
+	}
+
+	private void deleteSong(int song) {
+		int t = selectedTeam();
+		if (t < 0) {
+			return;
+		}
+		try {
+			int cur = table.get(PatchConfig.kitId(t));
+			AfsArchive a = GameSounds.archive(of, GameSounds.archiveOf(cur));
+			int entry = GameSounds.entryOf(cur) + song;
+			boolean imported = a.overrideFile(entry) != null;
+			boolean ownEmpty = GameSounds.silent(a.archiveSize(entry));
+			if (imported) {
+				String q = "Take away the imported song " + (song + 1) + " of " + teamName(t) + "?\n"
+						+ (ownEmpty ? "There is no song of the patch under it, so this song will be silent.\n"
+								: "The patch's own song plays again.\n");
+				int users = table.users(cur).size();
+				if (users > 1) {
+					q += "This chant is shared by " + users + " teams: it changes for all of them.\n";
+				}
+				q += "The file is renamed (.off-<date>), not deleted.";
+				if (JOptionPane.showConfirmDialog(this, q, "Delete song", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+					return;
+				}
+				a.restore(entry, ExeLeagues.stamp());
+				GameSounds.forget();
+				status.setText("Imported song " + (song + 1) + " of " + teamName(t) + " taken away.");
+			} else {
+				if (JOptionPane.showConfirmDialog(this, "Silence song " + (song + 1) + " of " + teamName(t)
+						+ "?\nA silent sound is put in its place (an afs2fs file); the patch's own song stays in the "
+						+ "archive and comes back with Delete again.", "Delete song", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+					return;
+				}
+				int ref = refForSongEdit(t, "Delete song " + (song + 1));
+				if (ref < 0) {
+					return;
+				}
+				Adx h = Adx.header(a.readHead(entry, 64));
+				byte[][] parts = new byte[ChantTable.PARTS][];
+				parts[song] = Adx.silence(h != null ? h.channels : 2, h != null ? h.rate : 24000);
+				Chants.install(of, table, PatchConfig.kitId(t), parts, ref, ExeLeagues.stamp());
+				status.setText("Song " + (song + 1) + " of " + teamName(t) + " silenced.");
+			}
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Could not delete the song:\n" + e.getMessage(), "Chants",
+					JOptionPane.ERROR_MESSAGE);
+		}
+		refresh();
 	}
 
 	private void exportAdx() {
