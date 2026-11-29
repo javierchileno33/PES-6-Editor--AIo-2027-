@@ -617,10 +617,6 @@ public class Editor extends JFrame {
 		menu.add(exitItem);
 		help.add(helpItem);
 		help.add(aboutItem);
-		tool.add(csvItem);
-		tool.add(csvLoadItem);
-		tool.add(psdItem);
-		tool.add(convertItem);
 		JMenuItem gameDirItem = new JMenuItem("Folders of this patch (emblems, faces, leagues)...");
 		gameDirItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -658,10 +654,15 @@ public class Editor extends JFrame {
 				teamPan.importTeam(i);
 			}
 		});
-		tool.addSeparator();
 		tool.add(gameDirItem);
-		tool.add(expItem);
-		tool.add(impItem);
+		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
+		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");
+		coreItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				KitserverInstall.showDialog(Editor.this, of.fileName == null ? null : of);
+			}
+		});
+		tool.add(coreItem);
 		teamItems = new JMenuItem[] { gameDirItem, expItem, impItem };
 		for (int k = 0; k < teamItems.length; k++) {
 			teamItems[k].setEnabled(false);

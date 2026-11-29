@@ -251,6 +251,24 @@ public final class PatchConfig {
 		return p;
 	}
 
+	/** Game folders of every option file this editor has set up (for suggestions). */
+	static List<File> knownGameDirs() {
+		List<File> l = new ArrayList<File>();
+		Properties p = readProps(FILE);
+		for (String k : p.stringPropertyNames()) {
+			if (k.endsWith("|game")) {
+				String g = p.getProperty(k);
+				if (g != null && g.length() > 0) {
+					File f = new File(g);
+					if (f.isDirectory() && !l.contains(f)) {
+						l.add(f);
+					}
+				}
+			}
+		}
+		return l;
+	}
+
 	private boolean load() {
 		Properties p = readProps(FILE);
 		String k = key(ofFile);

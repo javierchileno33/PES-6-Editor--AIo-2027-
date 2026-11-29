@@ -63,6 +63,10 @@ Back up your option file and your game folder before experimenting. The editor m
 - Callnames whose recording is empty in this patch show "(no sound here)". **Bring sounds...** copies those recordings from another patch's commentary archive (afs2fs files).
 - Exported teams and players carry their callname sounds; on import they are put in where this patch has no sound at that number (or at a free number).
 
+### Tools menu
+- **Folders of this patch**: game folder, emblems, GDB and text archives of the open option file.
+- **Install core modules (Kitserver 6)**: puts the base kitserver modules in a game folder (for example a clean PES 6), taking the files from another patch or an unzipped Kitserver 6.8.x. Then run `kitserver\setup.exe` once so PES6.exe loads kitserver (the editor tells you if it already does).
+
 ### Several patches at once
 - Each option file remembers its folders (game, emblems, GDB, texts) in `PES6_patches.properties`.
 - Two windows can be open at the same time (File > New window).

@@ -63,5 +63,18 @@ Los dos parches usan **Kitserver 6.8.2**. `kload.cfg` carga los módulos de la l
   - el ícono.
 - **PECH, además:** nombres de estadios (`(FAN) - ...`).
 
+## Cómo se engancha kitserver en PES6.exe
+`kitserver\setup.exe` (botón Install):
+- Cambia el punto de entrada del exe (offset 0xA8: de 0x1A3CE a un código nuevo en el archivo 0x77C2E0).
+- Ese código hace `LoadLibraryA("Kitserver\kload")` (texto en 0x7C3268, junto al punto de entrada original) y salta al punto de entrada original.
+- El editor detecta si un exe ya está enganchado buscando "kitserver\kload". The Den y el PECH lo están; el limpio no.
+
+## Instalar los módulos base (Tools > Install core modules)
+- Copia los módulos base desde otro parche o desde un Kitserver 6.8.x descomprimido: `kload.dll`, `setup.exe`, `keyconf.exe`, `lodcfg.exe`, los .cfg, los PNG y `docs/license.txt`.
+  - La licencia de Kitserver (Juce, Robbie) permite redistribuir los binarios sin modificar si va su aviso.
+- Escribe `kload.cfg` con los 16 módulos. Si ya existe, agrega los que falten, con respaldo.
+- Escribe `afs2fs.cfg` (`afs.root = "dat"`) y crea `kitserver/dat` y las carpetas del GDB, cada una con un `map.txt` vacío.
+- No toca PES6.exe. El último paso es correr `setup.exe` una vez.
+
 ## Ojo con el tamaño de las ligas
 El PECH tiene ligas de 16 equipos en el exe y además `leagues_size.dll`, que ajusta el modo Liga a esa cantidad (`leaguesSize.<Liga>.numTeams`, `numLegs`). The Den no tiene ese módulo. Si en The Den cambias la cantidad de equipos de una liga, el modo Liga / Liga Master puede no funcionar bien. Para eso habría que agregar `leagues_size`.

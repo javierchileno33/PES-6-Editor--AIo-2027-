@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.4 AIo (2026-11-29)
+- Tools > **Install core modules (Kitserver 6)...**: copies the base kitserver modules into a game folder (for example a clean PES 6) from another patch or an unzipped Kitserver 6.8.x: kload, zlib1, libpng13, afs2fs, kserv, bserv, fserv, lodmixer, dxtools, stadium, bootserv, clock, psc, speeder, gloves, skins, refksrv, setup/keyconf/lodcfg, their .cfg files and the license; writes kload.cfg (or adds the missing modules to an existing one, with backup), afs2fs.cfg, kitserver\dat and the GDB folders. Shows whether PES6.exe already loads kitserver; if not, the last step is running kitserver\setup.exe once.
+- Tools menu cleaned up: removed Export/Import stats (CSV), Get stats from PSD, Convert OF2 > OF1, Export team and Import team (teams are exported/imported with right click in the Team tab).
+
 ## 0.0.3 AIo (2026-11-29)
 - Chants: each song row is Play / Export... / Import... / Delete (export saves that song as ADX).
 - Callnames tab simplified: one table (ID, player, team, callname), sorted by name; any column sorts.
