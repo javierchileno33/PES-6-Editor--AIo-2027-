@@ -1,93 +1,420 @@
 /*
- * Copyright 2008-9 Compulsion
- * <pes_compulsion@yahoo.co.uk>
- * <http://www.purplehaze.eclipse.co.uk/>
- * <http://uk.geocities.com/pes_compulsion/>
+ * PES Editor AIo - League tab: the league and cup names stored in the option
+ * file, shown apart, with their logos from the game's text archive.
  *
- * This file is part of PES Editor.
- *
- * PES Editor is free software: you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
- * PES Editor is distributed in the hope that it will be useful, * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with PES Editor.  If not, see <http://www.gnu.org/licenses/>.
  */
 package editor;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
-public class LeaguePanel extends JPanel implements ActionListener,
-		ListSelectionListener {
-	private OptionFile of;
+public class LeaguePanel extends JPanel {
 
-	// JLabel[] name = new JLabel[11];
-	private JTextField editor;
+	private static final long serialVersionUID = 1L;
 
-	private JList list;
+	/** Option file slots 0..10 are leagues, 11..28 cups. */
+	static final int FIRST_CUP = 11;
+
+	/** Names the game itself puts in the league slots (a clean PES 6 option file). */
+	static final String[] LEAGUE_DEFAULT = { "International League", "League -England-", "League -France-",
+			"League -Germany-", "Serie A", "Eredivisie", "Liga Española", "League A", "League B", "League C",
+			"League D" };
+
+	/** Logo textures (s_text/e_text.afs) of each slot; null = none known. */
+	static final String[] LOGO = { "int_leag", "eng_leag", "fra_leag", "ger_leag", "ita_leag", "net_leag",
+			"spa_leag", null, null, null, null,
+			// cups
+			"int_leag_cup", "eng_leag_cup", "fra_leag_cup", "ger_leag_cup", "ita_leag_cup", "net_leag_cup",
+			"spa_leag_cup", "inter_cup", "euro_cup", "afr_cup", "ame_cup", "asia_cup", "konami_cup", "ml_cup_d2",
+			"ml_cup_d1", null, null, "reebok_cup" };
+
+	private final OptionFile of;
+	private final JList leagues = new JList();
+	private final JList cups = new JList();
+	private final JLabel title = new JLabel(" ");
+	private final JLabel info = new JLabel(" ");
+	private final JTextField nameField = new JTextField(28);
+	private final JButton saveName = new JButton("Save name");
+	private final JButton resetName = new JButton("Back to the game's name");
+	private final JPanel logoBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+	private final JLabel status = new JLabel(" ");
+	private int slot = -1;
+	private boolean loading;
+	private static File lastDir;
 
 	public LeaguePanel(OptionFile opf) {
-		super();
+		super(new BorderLayout(8, 6));
 		of = opf;
-		init();
-		// refresh();
-	}
+		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
-	public void init() {
-		editor = new JTextField(15);
-		editor.setToolTipText("Enter new name and press return");
-		editor.addActionListener(this);
-		list = new JList();
-		list.addListSelectionListener(this);
-		JPanel pan = new JPanel();
-		pan.setBorder(BorderFactory.createTitledBorder("League Names"));
-		pan.add(list);
-		pan.add(editor);
-		add(pan);
+		DefaultListCellRenderer r = new DefaultListCellRenderer() {
+			private static final long serialVersionUID = 1L;
+
+			public Component getListCellRendererComponent(JList l, Object v, int i, boolean s, boolean f) {
+				int n = ((Integer) v).intValue();
+				String custom = custom(n);
+				String text = custom != null ? custom : defaultName(n) + "  (game's name)";
+				JLabel c = (JLabel) super.getListCellRendererComponent(l, text, i, s, f);
+				if (custom == null && !s) {
+					c.setForeground(Color.GRAY);
+				}
+				return c;
+			}
+		};
+		for (JList l : new JList[] { leagues, cups }) {
+			l.setCellRenderer(r);
+			l.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		}
+		leagues.addListSelectionListener(new ListSelectionListener() {
+			public void valueChanged(ListSelectionEvent e) {
+				if (!e.getValueIsAdjusting() && !loading && leagues.getSelectedIndex() >= 0) {
+					loading = true;
+					cups.clearSelection();
+					loading = false;
+					show(((Integer) leagues.getSelectedValue()).intValue());
+				}
+			}
+		});
+		cups.addListSelectionListener(new ListSelectionListener() {
+			public void valueChanged(ListSelectionEvent e) {
+				if (!e.getValueIsAdjusting() && !loading && cups.getSelectedIndex() >= 0) {
+					loading = true;
+					leagues.clearSelection();
+					loading = false;
+					show(((Integer) cups.getSelectedValue()).intValue());
+				}
+			}
+		});
+		JPanel left = new JPanel(new BorderLayout(0, 6));
+		JScrollPane ls = new JScrollPane(leagues);
+		ls.setBorder(BorderFactory.createTitledBorder("Leagues"));
+		ls.setPreferredSize(new Dimension(290, 222));
+		JScrollPane cs = new JScrollPane(cups);
+		cs.setBorder(BorderFactory.createTitledBorder("Cups"));
+		left.add(ls, BorderLayout.NORTH);
+		left.add(cs, BorderLayout.CENTER);
+		left.setPreferredSize(new Dimension(290, 540));
+		add(left, BorderLayout.WEST);
+
+		JPanel right = new JPanel(new BorderLayout(4, 8));
+		JPanel head = new JPanel(new GridLayout(0, 1, 2, 2));
+		title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
+		head.add(title);
+		head.add(info);
+		JPanel nameRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+		nameRow.add(new JLabel("Name:"));
+		nameRow.add(nameField);
+		head.add(nameRow);
+		JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+		btnRow.add(saveName);
+		btnRow.add(resetName);
+		head.add(btnRow);
+		right.add(head, BorderLayout.NORTH);
+		logoBox.setBorder(BorderFactory.createTitledBorder("Logo"));
+		right.add(logoBox, BorderLayout.CENTER);
+		JLabel note = new JLabel("<html><div style='width:360px'><font color='#666666'>Names are saved in the option file "
+				+ "(File &gt; Save). Logos are changed in the game's text archive at once, with a .bak backup; close the "
+				+ "game first.</font></div></html>");
+		right.add(note, BorderLayout.SOUTH);
+		add(right, BorderLayout.CENTER);
+		add(status, BorderLayout.SOUTH);
+		setPreferredSize(new Dimension(780, 560));
+
+		ActionListener save = new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				saveName();
+			}
+		};
+		saveName.addActionListener(save);
+		nameField.addActionListener(save);
+		resetName.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				resetName();
+			}
+		});
+		show(-1);
 	}
 
 	public void refresh() {
-		list.setListData(Leagues.get(of));
+		Object l = leagues.getSelectedValue(), c = cups.getSelectedValue();
+		loading = true;
+		List<Integer> a = new ArrayList<Integer>(), b = new ArrayList<Integer>();
+		for (int i = 0; i < Leagues.total; i++) {
+			(i < FIRST_CUP ? a : b).add(Integer.valueOf(i));
+		}
+		leagues.setListData(a.toArray());
+		cups.setListData(b.toArray());
+		if (l != null) {
+			leagues.setSelectedValue(l, true);
+		}
+		if (c != null) {
+			cups.setSelectedValue(c, true);
+		}
+		loading = false;
+		show(slot);
 	}
 
-	public void actionPerformed(ActionEvent evt) {
-		// JTextField source = evt.getSource();
-		int sn = list.getSelectedIndex();
-		String text = editor.getText();
-		if (sn != -1 && text.length() <= Leagues.maxLen && text.length() > 0) {
-			if (!(text.equals(Leagues.get(of, sn)))) {
-				Leagues.set(of, sn, text);
-				refresh();
-			}
-			if (sn < Leagues.total - 1) {
-				list.setSelectedIndex(sn + 1);
+	// ------------------------------------------------------------ names
+
+	/** The name stored in the option file, or null when the slot is empty (the game uses its own). */
+	String custom(int n) {
+		if (of.data == null) {
+			return null;
+		}
+		int a = Leagues.nameAdr + n * Leagues.fieldLen;
+		if (of.data[a] == 0) {
+			return null;
+		}
+		String s = Leagues.get(of, n);
+		// a clean option file already holds the league names, with the edited flag off
+		if (n < FIRST_CUP && of.data[a + Leagues.maxLen + 1] == 0 && s.equals(LEAGUE_DEFAULT[n])) {
+			return null;
+		}
+		return s;
+	}
+
+	static String defaultName(int n) {
+		if (n < FIRST_CUP) {
+			return LEAGUE_DEFAULT[n];
+		}
+		String d = Leagues.def[n - FIRST_CUP];
+		return n < 27 ? d + " Cup" : d;
+	}
+
+	private void show(int n) {
+		slot = n;
+		logoBox.removeAll();
+		boolean ok = n >= 0;
+		nameField.setEnabled(ok);
+		saveName.setEnabled(ok);
+		resetName.setEnabled(ok);
+		if (!ok) {
+			title.setText("Leagues and cups");
+			info.setText("Choose a league or a cup to change its name and logo.");
+			nameField.setText("");
+			logoBox.revalidate();
+			logoBox.repaint();
+			return;
+		}
+		String c = custom(n);
+		title.setText(c != null ? c : defaultName(n));
+		StringBuilder i = new StringBuilder("<html>").append(n < FIRST_CUP ? "League" : "Cup").append(", slot ")
+				.append(n).append(" of the option file. Game's name: ").append(KitsDialog.esc(defaultName(n)));
+		if (n < FIRST_CUP) {
+			for (LeagueGroups.Group g : LeagueGroups.all(of)) {
+				if (g.leagueSlot == n) {
+					i.append("<br>Team tab: ").append(KitsDialog.esc(LeagueGroups.name(of, g)));
+				}
 			}
 		}
-	}
-
-	public void valueChanged(ListSelectionEvent e) {
-		if (e.getValueIsAdjusting() == false) {
-			int i = list.getSelectedIndex();
-			if (i == -1) {
-				editor.setText("");
+		info.setText(i.append("</html>").toString());
+		nameField.setText(c != null ? c : defaultName(n));
+		resetName.setEnabled(c != null);
+		// logos
+		GameTexts tx = PatchConfig.get(of).texts();
+		if (LOGO[n] == null) {
+			logoBox.add(new JLabel("The editor does not know a logo for this " + (n < FIRST_CUP ? "league." : "cup.")));
+		} else if (!tx.ok()) {
+			logoBox.add(new JLabel("<html>Logos not found: " + KitsDialog.esc(tx.error())
+					+ ".<br>Check Tools &gt; Folders of this patch.</html>"));
+		} else {
+			List<String> names = new ArrayList<String>();
+			for (String s : new String[] { "emb_" + LOGO[n] + "_4040", "emb_" + LOGO[n] + "_8080" }) {
+				if (tx.has(s)) {
+					names.add(s);
+				}
+			}
+			if (names.isEmpty()) {
+				logoBox.add(new JLabel("This patch has no logo for it (" + "emb_" + LOGO[n] + ")."));
 			} else {
-				editor.setText(Leagues.get(of, i));
-				editor.selectAll();
+				logoBox.add(logo(names, tx));
+				JLabel where = new JLabel("<html><div style='width:220px'>" + KitsDialog.esc(String.join(", ", names))
+						+ "<br>in " + KitsDialog.esc(tx.file().getName()) + "</div></html>");
+				logoBox.add(where);
 			}
+		}
+		logoBox.revalidate();
+		logoBox.repaint();
+	}
+
+	private void saveName() {
+		if (slot < 0) {
+			return;
+		}
+		String t = nameField.getText().trim();
+		if (t.length() == 0) {
+			resetName();
+			return;
+		}
+		try {
+			if (t.getBytes("UTF-8").length > Leagues.maxLen) {
+				JOptionPane.showMessageDialog(this, "The name is too long (at most " + Leagues.maxLen + " bytes).",
+						"League name", JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+		} catch (java.io.UnsupportedEncodingException e) {
+			return;
+		}
+		Leagues.set(of, slot, t);
+		status.setText("\"" + t + "\" saved in slot " + slot + ". Remember File > Save.");
+		repaintLists();
+		show(slot);
+	}
+
+	/** Empties the slot (cups: the game shows its own name) or puts back the clean game's league name. */
+	private void resetName() {
+		if (slot < 0) {
+			return;
+		}
+		int a = Leagues.nameAdr + slot * Leagues.fieldLen;
+		for (int k = 0; k < Leagues.maxLen + 2; k++) {
+			of.data[a + k] = 0;
+		}
+		if (slot < FIRST_CUP) {
+			// a clean option file has these names written (flag 0)
+			byte[] d;
+			try {
+				d = LEAGUE_DEFAULT[slot].getBytes("UTF-8");
+			} catch (java.io.UnsupportedEncodingException e) {
+				d = new byte[0];
+			}
+			System.arraycopy(d, 0, of.data, a, Math.min(d.length, Leagues.maxLen));
+		}
+		status.setText("Slot " + slot + " back to the game's name. Remember File > Save.");
+		repaintLists();
+		show(slot);
+	}
+
+	private void repaintLists() {
+		leagues.repaint();
+		cups.repaint();
+	}
+
+	// ------------------------------------------------------------ logos
+
+	private JPanel logo(final List<String> names, final GameTexts tx) {
+		JPanel b = new JPanel(new BorderLayout(2, 2));
+		final BufferedImage img = tx.image(names.get(names.size() - 1));
+		JPanel pic = new JPanel() {
+			private static final long serialVersionUID = 1L;
+
+			protected void paintComponent(Graphics g) {
+				super.paintComponent(g);
+				for (int y = 0; y < getHeight(); y += 8) {
+					for (int x = 0; x < getWidth(); x += 8) {
+						g.setColor(((x + y) / 8) % 2 == 0 ? new Color(210, 210, 210) : new Color(240, 240, 240));
+						g.fillRect(x, y, 8, 8);
+					}
+				}
+				if (img != null) {
+					double k = Math.min((getWidth() - 4) / (double) img.getWidth(), (getHeight() - 4)
+							/ (double) img.getHeight());
+					int w = (int) (img.getWidth() * k), h = (int) (img.getHeight() * k);
+					g.drawImage(img, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
+				}
+			}
+		};
+		pic.setPreferredSize(new Dimension(160, 160));
+		JButton change = new JButton("Change image...");
+		change.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				changeLogo(names);
+			}
+		});
+		JButton export = new JButton("Save PNG...");
+		export.setEnabled(img != null);
+		export.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				exportLogo(img);
+			}
+		});
+		JPanel bt = new JPanel(new GridLayout(0, 1, 2, 2));
+		bt.add(change);
+		bt.add(export);
+		b.add(pic, BorderLayout.CENTER);
+		b.add(bt, BorderLayout.SOUTH);
+		return b;
+	}
+
+	private void changeLogo(List<String> names) {
+		JFileChooser ch = new JFileChooser(lastDir);
+		ch.setDialogTitle("Logo for " + title.getText() + " (PNG with transparency)");
+		ch.setFileFilter(new FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)", "png", "jpg", "jpeg", "gif", "bmp"));
+		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		lastDir = ch.getSelectedFile().getParentFile();
+		try {
+			BufferedImage src = ImageIO.read(ch.getSelectedFile());
+			if (src == null) {
+				throw new Exception("is not an image");
+			}
+			if (JOptionPane.showConfirmDialog(this, "The logo will be changed in the game files ("
+					+ PatchConfig.get(of).texts().file().getName() + ").\nClose PES 6 before continuing."
+					+ "\nA .bak backup is saved the first time. Continue?", "Change logo",
+					JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+				return;
+			}
+			String rep = PatchConfig.get(of).texts().replace(names, src);
+			PatchConfig.get(of).reloadTexts();
+			show(slot);
+			JOptionPane.showMessageDialog(this, "Logo changed in:\n" + rep, "Change logo",
+					JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			JOptionPane.showMessageDialog(this, "Could not change the logo:\n" + ex.getMessage()
+					+ "\n(Is the game running?)", "Change logo", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
+	private void exportLogo(BufferedImage img) {
+		JFileChooser ch = new JFileChooser(lastDir);
+		ch.setSelectedFile(new File(ch.getCurrentDirectory(), TeamTransfer.ascii(title.getText()).replaceAll(
+				"[\\\\/:*?\"<>|]", "_") + ".png"));
+		if (ch.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		lastDir = ch.getSelectedFile().getParentFile();
+		try {
+			File f = ch.getSelectedFile();
+			if (!f.getName().toLowerCase().endsWith(".png")) {
+				f = new File(f.getParentFile(), f.getName() + ".png");
+			}
+			ImageIO.write(img, "png", f);
+			status.setText("Logo saved: " + f.getPath());
+		} catch (Exception ex) {
+			JOptionPane.showMessageDialog(this, "Could not save:\n" + ex.getMessage());
+		}
+	}
 }

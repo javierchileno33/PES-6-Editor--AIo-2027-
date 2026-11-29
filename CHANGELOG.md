@@ -2,6 +2,12 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.7 AIo (2026-11-29)
+- League tab redone: **Leagues** (option file slots 0-10) and **Cups** (slots 11-28) in two separate lists. Slots still using the game's own name are shown in grey with "(game's name)".
+- Each league or cup can be renamed (up to 61 UTF-8 bytes) or put back to the game's name ("Back to the game's name": cups are emptied so the game uses its own text; leagues get the clean PES 6 name back).
+- The competition logo is shown next to the name (s_text/e_text.afs: emb_<x>_leag, emb_<x>_leag_cup, emb_<x>_cup), with Change image... (both sizes, .bak backup) and Save PNG.... Slots without a known logo (League A-D, European Masters, European Championship) say so.
+- For leagues, shows which Team-tab league uses that slot.
+
 ## 0.0.6 AIo (2026-11-29)
 - Install core modules now also makes PES6.exe load kitserver by itself (option on by default): the same change kitserver's setup.exe makes (entry point to a small LoadLibrary("kitserver\\kload") stub), checked byte for byte against setup.exe, only on the PES 6 v1.0 exe layout, with a PES6.exe.bak-<date> backup. setup.exe's Remove still undoes it.
 - Tools > Restart as administrator (Windows): opens the editor again with administrator rights, for game folders that need them; also offered when PES6.exe cannot be written.
