@@ -47,3 +47,18 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
 - Probado ida y vuelta: el exe queda idéntico al original.
 - En la interfaz: arrastrar un club sobre el **título** de una liga, o clic derecho > "Move to another league (changing league sizes)...".
 - **Falta probar en el juego**: modo Liga / Liga Master con ligas de otro tamaño, y menús con más de 20 equipos por página.
+
+## Selecciones (revisado 2026-11-29)
+- Las regiones usan la misma tabla A: par 0 Europa A, 1 Europa B, 2 África, 3 América, 4 Asia (ids 0–56). El código en `0x70A1A6` (i=1..9) repite esos límites; el valor 0 (primer equipo de Europa A) no está en el código.
+- **Pares 21–24 = rango extra de cada región** (solo en la tabla A, no en la B ni en el código):
+
+  | Par | Región | The Den | PECH | Limpio |
+  |---|---|---|---|---|
+  | 21 | Europa | −1 | 57 | 57–61 (clásicos europeos) |
+  | 22 | África | 57–58 (Argelia, Marruecos) | 58 | −1 |
+  | 23 | América | 60–63 (Jamaica, Canadá, Bolivia, Venezuela) | 60–63 | 62–63 (clásicos Argentina/Brasil) |
+  | 24 | Asia | 59 (Omán) | 59 | −1 |
+
+- Por eso los parches reparten los cupos 57–63 entre regiones sin tocar los rangos principales.
+- Mover una selección de región: solo cambiando límites (la selección conserva su cupo). Cambiar de cupo una selección no es seguro: nombre, bandera y nacionalidad de los jugadores van ligados al cupo.
+- **Falta comprobar en el juego** si las copas regionales (Copa Africana, Copa América, Copa Asiática, Eurocopa) toman los equipos de estos rangos, incluido el extra.
