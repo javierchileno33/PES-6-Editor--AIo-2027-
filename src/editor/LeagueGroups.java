@@ -305,8 +305,8 @@ public final class LeagueGroups {
 		if (g.leagueSlot < 0) {
 			return null;
 		}
-		String n = Leagues.get(of, g.leagueSlot);
-		return n == null || n.startsWith("<") ? null : n;
+		// with the flag off the game shows its own text, not what is stored here
+		return Leagues.custom(of, g.leagueSlot);
 	}
 
 	/**

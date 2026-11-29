@@ -67,7 +67,7 @@ public class LeaguePanel extends JPanel {
 	private final JLabel info = new JLabel(" ");
 	private final JTextField nameField = new JTextField(28);
 	private final JButton saveName = new JButton("Save name");
-	private final JButton resetName = new JButton("Back to the game's name");
+	private final JButton resetName = new JButton("Use the patch's own name");
 	private final JPanel logoBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
 	private final JLabel status = new JLabel(" ");
 	private int slot = -1;
@@ -85,7 +85,7 @@ public class LeaguePanel extends JPanel {
 			public Component getListCellRendererComponent(JList l, Object v, int i, boolean s, boolean f) {
 				int n = ((Integer) v).intValue();
 				String custom = custom(n);
-				String text = custom != null ? custom : defaultName(n) + "  (game's name)";
+				String text = "#" + n + "   " + (custom != null ? custom : hint(n) + "  (patch's name)");
 				JLabel c = (JLabel) super.getListCellRendererComponent(l, text, i, s, f);
 				if (custom == null && !s) {
 					c.setForeground(Color.GRAY);
@@ -188,21 +188,33 @@ public class LeaguePanel extends JPanel {
 
 	// ------------------------------------------------------------ names
 
-	/** The name stored in the option file, or null when the slot is empty (the game uses its own). */
+	/**
+	 * The name the game takes from the option file, or null when the slot's flag
+	 * is off and the game shows its own text (the patch's name).
+	 */
 	String custom(int n) {
-		if (of.data == null) {
+		return of.data == null ? null : Leagues.custom(of, n);
+	}
+
+	/** Names of the Team-tab leagues that use this slot (null if none). */
+	String teamTab(int n) {
+		if (of.data == null || n >= FIRST_CUP) {
 			return null;
 		}
-		int a = Leagues.nameAdr + n * Leagues.fieldLen;
-		if (of.data[a] == 0) {
+		StringBuilder b = new StringBuilder();
+		try {
+			for (LeagueGroups.Group g : LeagueGroups.all(of)) {
+				if (g.leagueSlot == n && !g.empty()) {
+					String t = LeagueGroups.name(of, g).replaceAll(" - page \\d+$", "");
+					if (b.indexOf(t) < 0) {
+						b.append(b.length() > 0 ? " / " : "").append(t);
+					}
+				}
+			}
+		} catch (RuntimeException e) {
 			return null;
 		}
-		String s = Leagues.get(of, n);
-		// a clean option file already holds the league names, with the edited flag off
-		if (n < FIRST_CUP && of.data[a + Leagues.maxLen + 1] == 0 && s.equals(LEAGUE_DEFAULT[n])) {
-			return null;
-		}
-		return s;
+		return b.length() > 0 ? b.toString() : null;
 	}
 
 	static String defaultName(int n) {
@@ -211,6 +223,34 @@ public class LeaguePanel extends JPanel {
 		}
 		String d = Leagues.def[n - FIRST_CUP];
 		return n < 27 ? d + " Cup" : d;
+	}
+
+	/** What the game probably shows when the slot has no name of its own. */
+	String hint(int n) {
+		if (n < FIRST_CUP) {
+			String tt = teamTab(n);
+			return tt != null ? tt : defaultName(n);
+		}
+		if (n < FIRST_CUP + 7) {
+			int l = n - FIRST_CUP;
+			String c = custom(l);
+			return "Cup of " + (c != null ? c : hint(l));
+		}
+		return defaultName(n);
+	}
+
+	/** Where the competition is played (checked in game with The Den, slots 18-23 and 28). */
+	static String where(int n) {
+		if (n < FIRST_CUP) {
+			return n < 7 ? "League mode" : "Master League";
+		}
+		if (n < FIRST_CUP + 7) {
+			return "League mode, the cup of league #" + (n - FIRST_CUP);
+		}
+		if (n <= 23 || n == 28) {
+			return "Cup menu";
+		}
+		return "Master League";
 	}
 
 	private void show(int n) {
@@ -229,18 +269,18 @@ public class LeaguePanel extends JPanel {
 			return;
 		}
 		String c = custom(n);
-		title.setText(c != null ? c : defaultName(n));
-		StringBuilder i = new StringBuilder("<html>").append(n < FIRST_CUP ? "League" : "Cup").append(", slot ")
-				.append(n).append(" of the option file. Game's name: ").append(KitsDialog.esc(defaultName(n)));
-		if (n < FIRST_CUP) {
-			for (LeagueGroups.Group g : LeagueGroups.all(of)) {
-				if (g.leagueSlot == n) {
-					i.append("<br>Team tab: ").append(KitsDialog.esc(LeagueGroups.name(of, g)));
-				}
-			}
+		String tt = teamTab(n);
+		title.setText("#" + n + "  " + (c != null ? c : hint(n)));
+		StringBuilder i = new StringBuilder("<html>").append(n < FIRST_CUP ? "League" : "Cup").append(" slot #")
+				.append(n).append(" (in the original game: ").append(KitsDialog.esc(defaultName(n))).append(")");
+		i.append("<br>In the game: ").append(where(n));
+		if (tt != null) {
+			i.append("<br>Teams: the Team tab league ").append(KitsDialog.esc(tt));
 		}
+		i.append("<br>").append(c != null ? "The game shows the name written here."
+				: "Not set in the option file: the game shows the patch's own name.");
 		info.setText(i.append("</html>").toString());
-		nameField.setText(c != null ? c : defaultName(n));
+		nameField.setText(c != null ? c : hint(n));
 		resetName.setEnabled(c != null);
 		// logos
 		GameTexts tx = PatchConfig.get(of).texts();
@@ -288,31 +328,21 @@ public class LeaguePanel extends JPanel {
 			return;
 		}
 		Leagues.set(of, slot, t);
-		status.setText("\"" + t + "\" saved in slot " + slot + ". Remember File > Save.");
+		status.setText("\"" + t + "\" saved in slot #" + slot + ". Remember File > Save.");
 		repaintLists();
 		show(slot);
 	}
 
-	/** Empties the slot (cups: the game shows its own name) or puts back the clean game's league name. */
+	/**
+	 * Turns the slot's flag off so the game shows its own name again; leagues get
+	 * the clean game's text back (as in a new option file), cups are emptied.
+	 */
 	private void resetName() {
 		if (slot < 0) {
 			return;
 		}
-		int a = Leagues.nameAdr + slot * Leagues.fieldLen;
-		for (int k = 0; k < Leagues.maxLen + 2; k++) {
-			of.data[a + k] = 0;
-		}
-		if (slot < FIRST_CUP) {
-			// a clean option file has these names written (flag 0)
-			byte[] d;
-			try {
-				d = LEAGUE_DEFAULT[slot].getBytes("UTF-8");
-			} catch (java.io.UnsupportedEncodingException e) {
-				d = new byte[0];
-			}
-			System.arraycopy(d, 0, of.data, a, Math.min(d.length, Leagues.maxLen));
-		}
-		status.setText("Slot " + slot + " back to the game's name. Remember File > Save.");
+		Leagues.setBoth(of, slot, slot < FIRST_CUP ? LEAGUE_DEFAULT[slot] : "", false);
+		status.setText("Slot #" + slot + ": the game will show the patch's own name. Remember File > Save.");
 		repaintLists();
 		show(slot);
 	}

@@ -89,3 +89,17 @@ Las habilidades especiales (1 bit) están en `Stats.abilitySpecial`. Posiciones 
 Selecciones: Europa 0–31, África 32–39, América 40–51, Asia 52–56, clásicos/otras 57–63.
 
 **Los cupos por liga se pueden cambiar** en una tabla de PES6.exe (doc 07). Cada parche puede usar otros rangos.
+
+## Nombres de ligas y copas (verificado en juego, 2026-11-29)
+
+- 29 casillas de **84 bytes** desde `Leagues.nameAdr - 21` (= 11838): **nombre corto** (20 bytes + 0), **nombre largo** (61 bytes + 0, en `nameAdr + n*84`) y un **flag** (byte 83 del registro).
+- Misma estructura que la tabla por defecto de PES6.exe en 0x88E1B0 (corto y largo, "International League", "League -England-", …).
+- **El juego muestra el nombre largo solo si el flag = 1.** Con flag = 0 usa su propio texto, el del parche. Por eso un OF limpio trae los nombres escritos pero con flag 0, y The Den tiene "Liga Española" en la #6 mientras en el juego sale Brasileirão.
+- Prueba hecha con un OF que decía "#n corto" / "#n LARGO" en cada casilla: en los menús de Liga y Copa se vio siempre el **largo**. No se sabe aún dónde se usa el corto; el editor escribe los dos.
+- Casillas en The Den:
+  - Ligas: #0 Torneo Clausura (Argentina), #1 Premier, #2 LaLiga, #4 Serie A, #5 Fantasy League, #6 Brasileirão; #3 no se usa.
+  - Menú Copa: #18 Mundial Qatar, #19 Eurocopa, #20 Copa Africana, #21 Copa América, #22 Copa Asiática, #23 Mundial (konami_cup), #28 Champions (reebok_cup). "Copa de la Liga" viene del módulo `copaliga.dll` y no usa el OF.
+  - #11–#17 son las copas de las ligas #0–#6 (modo Liga): #11 Copa Argentina, #13 Copa del Rey.
+  - #24/#25 Liga Master D2/D1; #26/#27 copas europeas de la Liga Master (sin verificar).
+- Los logos `emb_*` en s_text.afs coinciden con esa numeración.
+- `Leagues.importData` copiaba desde `nameAdr` y se llevaba 21 bytes de después del bloque; ahora copia los registros completos desde 11838.

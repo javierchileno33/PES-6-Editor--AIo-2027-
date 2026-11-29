@@ -177,8 +177,8 @@ public final class PatchConfig {
 		for (int k = 0; k < DEFAULT_GROUP.length; k++) {
 			if (listIndex >= GROUP_START[k] && listIndex < GROUP_START[k + 1]) {
 				if (GROUP_LEAGUE[k] >= 0) {
-					String n = Leagues.get(of, GROUP_LEAGUE[k]);
-					if (n != null && !n.startsWith("<")) {
+					String n = Leagues.custom(of, GROUP_LEAGUE[k]);
+					if (n != null) {
 						return n;
 					}
 				}

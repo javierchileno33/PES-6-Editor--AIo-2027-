@@ -25,7 +25,7 @@ public class G28 extends G6 {
     shot(ed,a[1]+"_renamed.png");
     SwingUtilities.invokeAndWait(()->rs.doClick()); Thread.sleep(400);
     System.out.println("after reset C11="+call(lp,"custom",11));
-    SwingUtilities.invokeAndWait(()->C.setSelectedIndex(8)); Thread.sleep(800); shot(ed,a[1]+"_euro.png");
+    SwingUtilities.invokeAndWait(()->C.setSelectedIndex(17)); Thread.sleep(800); shot(ed,a[1]+"_euro.png");
     // league rename + reset to default
     SwingUtilities.invokeAndWait(()->{ L.setSelectedIndex(5); nf.setText("Eredivisie X"); sv.doClick(); }); Thread.sleep(300);
     System.out.println("L5="+call(lp,"custom",5));

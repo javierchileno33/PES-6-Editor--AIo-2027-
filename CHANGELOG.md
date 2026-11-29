@@ -2,6 +2,13 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.8 AIo (2026-11-29)
+- League tab matches what the game shows. The game uses a league or cup name from the option file only when its "edited" flag is on; otherwise it shows the patch's own name. Names without the flag are now shown in grey as "(patch's name)", taken from the Team tab league (cups #11-#17: "Cup of <league>"), instead of the English names of the original game.
+- Every league and cup shows its slot number (#0-#28) and where it is played (League mode, Cup menu, Master League).
+- Each slot also has a short name (20 bytes, just before the long one). Saving a name now writes both. "Use the patch's own name" turns the flag off.
+- The Team tab no longer uses league names that the game ignores (flag off).
+- Fixed (from PES Editor 6.1.1): importing league names from another option file copied 21 bytes past the last league.
+
 ## 0.0.7 AIo (2026-11-29)
 - League tab redone: **Leagues** (option file slots 0-10) and **Cups** (slots 11-28) in two separate lists. Slots still using the game's own name are shown in grey with "(game's name)".
 - Each league or cup can be renamed (up to 61 UTF-8 bytes) or put back to the game's name ("Back to the game's name": cups are emptied so the game uses its own text; leagues get the clean PES 6 name back).
