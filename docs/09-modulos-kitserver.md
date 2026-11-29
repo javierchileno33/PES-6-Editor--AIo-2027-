@@ -70,6 +70,8 @@ Los dos parches usan **Kitserver 6.8.2**. `kload.cfg` carga los módulos de la l
 - El editor detecta si un exe ya está enganchado buscando "kitserver\kload". The Den y el PECH lo están; el limpio no.
 
 ## Instalar los módulos base (Tools > Install core modules)
+- Desde la 0.0.5 el jar trae Kitserver 6.8.2 (build oficial del 2021-04-23, sin modificar) en `resources/editor/kitserver/`. Se tomó del PECH, salvo `stadium.dll`, que se sacó de The Den porque el del PECH es una versión del 2023.
+- Esa copia no incluye `refksrv`: es un módulo aparte, de otro autor y sin licencia conocida. Solo se instala si se copia desde un parche.
 - Copia los módulos base desde otro parche o desde un Kitserver 6.8.x descomprimido: `kload.dll`, `setup.exe`, `keyconf.exe`, `lodcfg.exe`, los .cfg, los PNG y `docs/license.txt`.
   - La licencia de Kitserver (Juce, Robbie) permite redistribuir los binarios sin modificar si va su aviso.
 - Escribe `kload.cfg` con los 16 módulos. Si ya existe, agrega los que falten, con respaldo.

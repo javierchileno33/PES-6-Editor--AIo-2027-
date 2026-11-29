@@ -53,6 +53,79 @@ final class KitserverInstall {
 	private KitserverInstall() {
 	}
 
+	// ------------------------------------------------------------ built-in copy
+
+	/** Kitserver 6.8.2 files that come inside the editor's jar (editor/kitserver/). */
+	static List<String> builtInFiles() {
+		List<String> l = new ArrayList<String>();
+		try {
+			java.io.InputStream in = KitserverInstall.class.getResourceAsStream("kitserver/files.txt");
+			if (in == null) {
+				return l;
+			}
+			try {
+				java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "US-ASCII"));
+				String line;
+				while ((line = r.readLine()) != null) {
+					if (line.trim().length() > 0) {
+						l.add(line.trim());
+					}
+				}
+			} finally {
+				in.close();
+			}
+		} catch (IOException e) {
+			l.clear();
+		}
+		return l;
+	}
+
+	private static File builtInDir;
+
+	/** The built-in files unpacked to a temporary folder (once per run). */
+	static synchronized File builtIn() throws IOException {
+		if (builtInDir != null && find(builtInDir, "kload.dll") != null) {
+			return builtInDir;
+		}
+		List<String> files = builtInFiles();
+		if (files.isEmpty()) {
+			throw new IOException("this editor was built without the kitserver files");
+		}
+		File root = File.createTempFile("pes-editor-kitserver", "");
+		root.delete();
+		File dir = new File(root, "kitserver");
+		if (!dir.mkdirs()) {
+			throw new IOException("could not create " + dir.getPath());
+		}
+		for (String f : files) {
+			java.io.InputStream in = KitserverInstall.class.getResourceAsStream("kitserver/" + f);
+			if (in == null) {
+				throw new IOException("missing inside the editor: kitserver/" + f);
+			}
+			File out = new File(dir, f.replace('/', File.separatorChar));
+			out.getParentFile().mkdirs();
+			try {
+				OutputStream o = new FileOutputStream(out);
+				try {
+					byte[] buf = new byte[1 << 16];
+					int n;
+					while ((n = in.read(buf)) > 0) {
+						o.write(buf, 0, n);
+					}
+				} finally {
+					o.close();
+				}
+			} finally {
+				in.close();
+			}
+			out.deleteOnExit();
+		}
+		dir.deleteOnExit();
+		root.deleteOnExit();
+		builtInDir = dir;
+		return dir;
+	}
+
 	// ------------------------------------------------------------ checks
 
 	/** True when PES6.exe already loads kitserver (setup.exe was run). */
@@ -120,11 +193,12 @@ final class KitserverInstall {
 				problems.add(r + " is not in " + ks.getPath());
 			}
 		}
-		b.append("From: ").append(ks.getPath()).append('\n');
+		b.append("From: ").append(ks.equals(builtInDir) ? "Kitserver 6.8.2 inside the editor" : ks.getPath()).append('\n');
 		b.append("To:   ").append(target.getPath()).append("\n\n");
 		for (String m : MODULES) {
 			File s = find(ks, m), t = find(target, m);
-			b.append(String.format("  %-14s %s%n", m, s == null ? "NOT IN THE SOURCE (skipped)"
+			b.append(String.format("  %-14s %s%n", m, s == null ? (ks.equals(builtInDir)
+					? "not included in the editor (separate module; take it from a patch)" : "NOT IN THE SOURCE (skipped)")
 					: t != null ? "already there" : "copy"));
 		}
 		b.append("\n  + kload.dll, setup.exe, keyconf.exe, lodcfg.exe, their .cfg files and license\n");
@@ -349,6 +423,10 @@ final class KitserverInstall {
 		File game0 = of == null ? null : PatchConfig.get(of).gameDir();
 		final JTextField gameField = new JTextField(game0 == null ? "" : game0.getPath(), 36);
 		final JTextField srcField = new JTextField(guessSource(game0), 36);
+		final boolean hasBuiltIn = !builtInFiles().isEmpty();
+		final JCheckBox useBuiltIn = new JCheckBox("Use the Kitserver 6.8.2 that comes with the editor", hasBuiltIn);
+		useBuiltIn.setEnabled(hasBuiltIn);
+		srcField.setEnabled(!hasBuiltIn);
 		final JCheckBox replace = new JCheckBox("Replace files that are already there (backup .bak-<date>)");
 		final JTextArea planArea = new JTextArea(16, 62);
 		planArea.setEditable(false);
@@ -363,7 +441,15 @@ final class KitserverInstall {
 					problems.add("no game folder");
 					return;
 				}
-				if (srcField.getText().trim().length() == 0 || !s.isDirectory()) {
+				if (useBuiltIn.isSelected()) {
+					try {
+						s = builtIn();
+					} catch (IOException e) {
+						planArea.setText("The built-in kitserver files could not be unpacked: " + e.getMessage());
+						problems.add("built-in files");
+						return;
+					}
+				} else if (srcField.getText().trim().length() == 0 || !s.isDirectory()) {
 					planArea.setText("Choose where the kitserver files come from: the folder of another patch\n"
 							+ "(for example D:\\PECH PATCH 2026) or its kitserver folder, or an unzipped Kitserver 6.8.x.");
 					problems.add("no source");
@@ -400,18 +486,28 @@ final class KitserverInstall {
 		p.add(sb, c);
 		c.gridy = 2;
 		c.gridx = 1;
-		p.add(replace, c);
+		p.add(useBuiltIn, c);
 		c.gridy = 3;
+		p.add(replace, c);
+		c.gridy = 4;
 		c.gridx = 0;
 		c.gridwidth = 3;
 		c.fill = GridBagConstraints.BOTH;
 		JScrollPane sp = new JScrollPane(planArea);
 		sp.setPreferredSize(new Dimension(640, 300));
 		p.add(sp, c);
-		c.gridy = 4;
+		c.gridy = 5;
 		p.add(new JLabel("<html><font color='#666666'>Base modules of Kitserver 6 (kits, balls, faces/hair, boots, gloves, "
-				+ "skins, stadiums, referee kits, afs2fs, lodmixer, dxtools, speeder, clock, psc).<br>"
+				+ "skins, stadiums, afs2fs, lodmixer, dxtools, speeder, clock, psc; referee kits only from a patch).<br>"
 				+ "Kitserver is by Juce and Robbie; its license is copied to kitserver\\docs.</font></html>"), c);
+		useBuiltIn.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				srcField.setEnabled(!useBuiltIn.isSelected());
+				sb.setEnabled(!useBuiltIn.isSelected());
+				refresh.run();
+			}
+		});
+		sb.setEnabled(!useBuiltIn.isSelected());
 		gb.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				File f = chooseDir(parent, "Game folder (with PES6.exe)", gameField.getText());
@@ -463,7 +559,8 @@ final class KitserverInstall {
 		}
 		File game = new File(gameField.getText().trim());
 		try {
-			String rep = install(game, new File(srcField.getText().trim()), replace.isSelected());
+			File src = useBuiltIn.isSelected() ? builtIn() : new File(srcField.getText().trim());
+			String rep = install(game, src, replace.isSelected());
 			File exe = find(game, "PES6.exe");
 			boolean hooked = hooked(exe);
 			File setup = find(targetDir(game), "setup.exe");

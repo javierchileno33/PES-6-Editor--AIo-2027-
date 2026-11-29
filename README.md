@@ -65,7 +65,7 @@ Back up your option file and your game folder before experimenting. The editor m
 
 ### Tools menu
 - **Folders of this patch**: game folder, emblems, GDB and text archives of the open option file.
-- **Install core modules (Kitserver 6)**: puts the base kitserver modules in a game folder (for example a clean PES 6), taking the files from another patch or an unzipped Kitserver 6.8.x. Then run `kitserver\setup.exe` once so PES6.exe loads kitserver (the editor tells you if it already does).
+- **Install core modules (Kitserver 6)**: puts the base kitserver modules in a game folder (for example a clean PES 6). The editor carries Kitserver 6.8.2 itself (`resources/editor/kitserver`), so no other patch is needed; the files can also be taken from another patch. Then run `kitserver\setup.exe` once so PES6.exe loads kitserver (the editor tells you if it already does).
 
 ### Several patches at once
 - Each option file remembers its folders (game, emblems, GDB, texts) in `PES6_patches.properties`.
@@ -98,6 +98,7 @@ The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.A
 ## Credits
 - **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). GPL v3 license.
 - **PES Editor AIo** (2026): javierchileno33 with **Claude** (Anthropic), who wrote the new code and the documentation.
+- **Kitserver 6.8.2** © 2003-2020 Juce, Robbie (https://github.com/kitserver/kitserver6): its unmodified binaries are included for "Install core modules", under its license (`resources/editor/kitserver/docs/license.txt`).
 - Mini-kit coordinates taken from the **Kitserver 6** source code (Juce, Robbie): https://github.com/kitserver/kitserver6
 - The idea of the teams-per-league table in PES6.exe comes from Rechi's **PES6 Team-Position Editor** (2019).
 - Thanks to the PES 6 communities and to the makers of The Den Patch and PECH Patch.
