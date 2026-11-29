@@ -50,15 +50,10 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
 
 ## Selecciones (revisado 2026-11-29)
 - Las regiones usan la misma tabla A: par 0 Europa A, 1 Europa B, 2 África, 3 América, 4 Asia (ids 0–56). El código en `0x70A1A6` (i=1..9) repite esos límites; el valor 0 (primer equipo de Europa A) no está en el código.
-- **Pares 21–24 = rango extra de cada región** (solo en la tabla A, no en la B ni en el código):
-
-  | Par | Región | The Den | PECH | Limpio |
-  |---|---|---|---|---|
-  | 21 | Europa | −1 | 57 | 57–61 (clásicos europeos) |
-  | 22 | África | 57–58 (Argelia, Marruecos) | 58 | −1 |
-  | 23 | América | 60–63 (Jamaica, Canadá, Bolivia, Venezuela) | 60–63 | 62–63 (clásicos Argentina/Brasil) |
-  | 24 | Asia | 59 (Omán) | 59 | −1 |
-
-- Por eso los parches reparten los cupos 57–63 entre regiones sin tocar los rangos principales.
+- **Cupos 57–63 ("extra")**: hay dos listas distintas en PES6.exe.
+  1. **Selector de equipos** (función en `0x793810` VA): rango principal de la **tabla B** + un rango extra por grupo escrito como inmediatos en el código (`mov [esp+0x24+8*g], id` desde VA `0x79386B`). The Den: África 57–58 (Sudáfrica, Marruecos) y Asia 59 (Arabia Saudita). Limpio: Europa B 57–61 y América 62–63 (clásicos).
+  2. **Copas regionales** (función en `0x9E2600` VA, `switch` por región): rango principal de la **tabla A** (pares 0–4) y extra **solo para Europa página 2 (par 21) y América (par 23)**. África y Asia no leen extra: los pares 22 y 24 que pone The Den no los usa ninguna copa.
+  - En las dos listas cada extra pasa por `0x9CC4B0(id)`: devuelve 1 solo si el id está en 57–63 y su bit `id+143` está activo en los datos del bloque 0 (desbloqueo de la tienda). Sin verificar qué bytes del OF son.
+- **Comprobado en el juego con The Den (2026-11-29)**: Copa América trae Bolivia y Venezuela (62–63, extra de América) y Canadá (42, rango principal). Copa Africana trae Argelia (37) pero **no Marruecos** (58, extra de África: la copa no lo lee).
+- Nombres reales de The Den por cupo: 37 Argelia, 42 Canadá, 57 Sudáfrica, 58 Marruecos, 59 Arabia Saudita, 60 Curazao, 61 Panamá, 62 Bolivia, 63 Venezuela.
 - Mover una selección de región: solo cambiando límites (la selección conserva su cupo). Cambiar de cupo una selección no es seguro: nombre, bandera y nacionalidad de los jugadores van ligados al cupo.
-- **Falta comprobar en el juego** si las copas regionales (Copa Africana, Copa América, Copa Asiática, Eurocopa) toman los equipos de estos rangos, incluido el extra.
