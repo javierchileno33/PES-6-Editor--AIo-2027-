@@ -52,9 +52,9 @@ public final class LeagueGroups {
 			return new Group(key, f, t, national, leagueSlot, comp, menu, menuLabel, defName);
 		}
 
-		/** Index of the club pair in PES6.exe (0..7, League A+B = 5), -1 for national teams. */
+		/** Index of the club pair in PES6.exe (0..7; League A = 5, League B = 6), -1 for national teams. */
 		int exePair() {
-			String[] k = { "eng", "fra", "ita", "net", "spa", "int", "", "lat" };
+			String[] k = { "eng", "fra", "ita", "net", "spa", "int", "int2", "lat" };
 			for (int i = 0; i < k.length; i++) {
 				if (k[i].equals(key)) {
 					return i;
@@ -63,9 +63,28 @@ public final class LeagueGroups {
 			return -1;
 		}
 
-		/** Max teams the group can show: one menu page = 20, two pages (League A + B) = 40. */
+		/** Max teams the group can show: one menu page = 20. */
 		int capacity() {
-			return hidden() ? Clubs.total : "int".equals(key) ? 40 : 20;
+			return hidden() ? Clubs.total : 20;
+		}
+
+		/**
+		 * Menu page of a group that the game shows as two buttons (Europe,
+		 * League A / League B): 1 or 2; 0 for the others.
+		 */
+		int page() {
+			return "eur".equals(key) || "int".equals(key) ? 1 : "eur2".equals(key) || "int2".equals(key) ? 2 : 0;
+		}
+
+		/** Key of the other page of a two-page group, or null. */
+		String otherPage() {
+			int p = page();
+			return p == 1 ? key + "2" : p == 2 ? key.substring(0, key.length() - 1) : null;
+		}
+
+		/** A page with no teams (League B switched off in PES6.exe). */
+		boolean empty() {
+			return to < from;
 		}
 
 		/** Club slots that PES6.exe puts in no league (they do not appear in the menus). */
@@ -95,8 +114,10 @@ public final class LeagueGroups {
 	private static final int N = Clubs.total;
 
 	static final Group[] ALL = {
-			new Group("eur", N + 0, N + 31, true, -1, null, new String[] { "mn_ts_w_euro", "mn_ts_e_euro" },
-					new String[] { "Europe button (1)", "Europe button (2)" }, "Europe"),
+			new Group("eur", N + 0, N + 19, true, -1, null, new String[] { "mn_ts_w_euro" },
+					new String[] { "Menu button (page 1)" }, "Europe"),
+			new Group("eur2", N + 20, N + 31, true, -1, null, new String[] { "mn_ts_e_euro" },
+					new String[] { "Menu button (page 2)" }, "Europe"),
 			new Group("afr", N + 32, N + 39, true, -1, null, new String[] { "mn_ts_africa" },
 					new String[] { "Africa button" }, "Africa"),
 			new Group("ame", N + 40, N + 51, true, -1, null, new String[] { "mn_ts_america" },
@@ -115,9 +136,10 @@ public final class LeagueGroups {
 					new String[] { "Team menu button" }, "Dutch league"),
 			new Group("spa", 78, 97, false, 6, "spa", new String[] { "mn_ts_spa_l" },
 					new String[] { "Team menu button" }, "Spanish league"),
-			new Group("int", 98, 127, false, 0, "int", new String[] { "mn_ts_etc01_l", "mn_ts_etc02_l" },
-					new String[] { "Menu button (page 1)", "Menu button (page 2)" },
-					"Other European teams"),
+			new Group("int", 98, 117, false, 0, "int", new String[] { "mn_ts_etc01_l" },
+					new String[] { "Menu button (page 1)" }, "Other European teams"),
+			new Group("int2", 118, 127, false, -1, "int", new String[] { "mn_ts_etc02_l" },
+					new String[] { "Menu button (page 2)" }, "Other European teams"),
 			new Group("lat", 128, 139, false, -1, null, new String[] { "mn_ts_etc03_l" },
 					new String[] { "Team menu button" }, "Other Latin American teams") };
 
@@ -161,11 +183,15 @@ public final class LeagueGroups {
 				continue;
 			}
 			int f = e.first(p), t = e.last(p);
-			if (p == 5 && e.first(6) != -1) {
-				if (e.first(6) != t + 1) {
-					return ALL; // League B not right after League A
+			if (p == 6 && f == -1 && t == -1) {
+				// League B switched off: an empty page 2 right after League A, so
+				// a club can still be dragged onto it
+				int a = e.last(5);
+				if (a == -1) {
+					return ALL;
 				}
-				t = e.last(6);
+				g[i] = g[i].with(a - 64 + 1, a - 64);
+				continue;
 			}
 			if (f == -1 || t == -1) {
 				return ALL;
@@ -219,8 +245,36 @@ public final class LeagueGroups {
 		return null;
 	}
 
-	/** Name of the group as this patch calls it. */
+	/**
+	 * Name of the group as this patch calls it. The two pages of Europe and of
+	 * League A / B get " - page 1/2" when the patch gives them the same name.
+	 */
 	static String name(OptionFile of, Group g) {
+		String n = baseName(of, g);
+		String other = g.otherPage();
+		if (other == null) {
+			return n;
+		}
+		Group o = null;
+		for (Group x : all(of)) {
+			if (x.key.equals(other)) {
+				o = x;
+			}
+		}
+		if (o == null) {
+			return n;
+		}
+		String on = baseName(of, o);
+		if (g.empty()) {
+			return on + " - page 2 (switched off)";
+		}
+		if (!o.empty() && n.equals(on)) {
+			return n + " - page " + g.page();
+		}
+		return n;
+	}
+
+	private static String baseName(OptionFile of, Group g) {
 		if (g.hidden()) {
 			return g.defName;
 		}
@@ -273,16 +327,18 @@ public final class LeagueGroups {
 		if (mf != null && mf.isFile()) {
 			byte[] raw = GdbAssets.readAll(mf);
 			String text = GdbAssets.decode(raw);
-			String[] lines = text.split("\r?\n", -1);
+			List<String> lines = new ArrayList<String>(Arrays.asList(text.split("\r?\n", -1)));
 			Pattern idp = Pattern.compile("^\\s*(\\d+)\\s*,");
 			int header = -1;
+			boolean shared = false; // the section also holds teams of another group
 			boolean changed = false;
-			for (int i = 0; i < lines.length && !changed; i++) {
-				String l = lines[i].trim();
+			for (int i = 0; i < lines.size() && !changed; i++) {
+				String l = lines.get(i).trim();
 				if (l.startsWith("#")) {
 					String h = l.replaceFirst("^#+", "").trim();
 					if (h.length() > 0 && !h.matches("^\\d+\\s*,.*")) {
 						header = i;
+						shared = false;
 					}
 					continue;
 				}
@@ -291,14 +347,29 @@ public final class LeagueGroups {
 					int kit = Integer.parseInt(m.group(1));
 					int team = kit >= 64 ? kit - 64 : kit + Clubs.total;
 					if (kit < 204 && g.contains(team)) {
-						String old = lines[header].trim().replaceFirst("^#+", "").trim();
-						Matcher pm = Pattern.compile("^([0-9]+([-\\s.][0-9]+)*[\\s.)-]*)").matcher(old);
-						String prefix = pm.find() ? pm.group(1) : "";
-						if (prefix.length() > 0 && !prefix.endsWith(" ")) {
-							prefix = prefix + " ";
+						if (shared) {
+							// one title for both pages (League A + B): page 2 gets its own
+							int at = i;
+							while (at > 0 && idp.matcher(lines.get(at - 1).trim().replaceFirst("^#+", "").trim()).find()
+									&& lines.get(at - 1).trim().startsWith("#")) {
+								at--; // keep commented lines of this team below the new title
+							}
+							lines.add(at, "# " + name);
+							if (at > 0 && lines.get(at - 1).trim().length() > 0) {
+								lines.add(at, "");
+							}
+						} else {
+							String old = lines.get(header).trim().replaceFirst("^#+", "").trim();
+							Matcher pm = Pattern.compile("^([0-9]+([-\\s.][0-9]+)*[\\s.)-]*)").matcher(old);
+							String prefix = pm.find() ? pm.group(1) : "";
+							if (prefix.length() > 0 && !prefix.endsWith(" ")) {
+								prefix = prefix + " ";
+							}
+							lines.set(header, "# " + prefix + name);
 						}
-						lines[header] = "# " + prefix + name;
 						changed = true;
+					} else {
+						shared = true;
 					}
 				}
 			}
@@ -312,9 +383,9 @@ public final class LeagueGroups {
 					o.close();
 				}
 				StringBuilder sb = new StringBuilder();
-				for (int i = 0; i < lines.length; i++) {
-					sb.append(lines[i]);
-					if (i + 1 < lines.length) {
+				for (int i = 0; i < lines.size(); i++) {
+					sb.append(lines.get(i));
+					if (i + 1 < lines.size()) {
 						sb.append("\r\n");
 					}
 				}

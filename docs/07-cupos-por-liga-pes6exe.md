@@ -36,12 +36,14 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
 - `ExeLeagues`: lee, valida y escribe la tabla, con respaldo `PES6.exe.bak-<fecha>`.
 - `LeagueGroups.all(of)`:
   - Los grupos de la pestaña Team salen del exe.
-  - League A + B forman un grupo de 2 páginas con capacidad 40; los demás tienen 20.
+  - Cada página del menú es un grupo propio, igual que en el selector del juego: Europa (nacionales 0–19 / 20–31, botones `mn_ts_w_euro` / `mn_ts_e_euro`) y League A / League B (pares 5 y 6, botones `mn_ts_etc01_l` / `mn_ts_etc02_l`). Capacidad 20 por página.
+  - Si las dos páginas tienen el mismo título en `map.txt` (The Den: "12-13 LIGA PROFESIONAL"), se muestran como "... - page 1" y "... - page 2". Al renombrar la página 2 se le crea su propio título en `map.txt`.
+  - League B se puede vaciar (queda en −1/−1 en el exe) y su título sigue en la lista para volver a llenarla.
   - Los cupos sin liga se muestran como grupo "oculto".
 - `LeagueMove`: pasar un club a otra liga = esa liga +1 y la de origen −1.
   - Como las ligas son rangos seguidos, se corren los límites y se hace un intercambio (`TeamSwap`) por cada límite cruzado. Cada liga intermedia conserva sus equipos.
   - Después se mueven los títulos de `uni\map.txt`.
   - Los escudos del juego (ligados al cupo) se pasan antes al OF.
 - Probado ida y vuelta: el exe queda idéntico al original.
-- En la interfaz: arrastrar un club sobre el **título** de una liga, o clic derecho > "Pasar a otra liga (cambiando los cupos de las ligas)...".
+- En la interfaz: arrastrar un club sobre el **título** de una liga, o clic derecho > "Move to another league (changing league sizes)...".
 - **Falta probar en el juego**: modo Liga / Liga Master con ligas de otro tamaño, y menús con más de 20 equipos por página.

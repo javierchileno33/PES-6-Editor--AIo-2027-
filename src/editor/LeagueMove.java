@@ -43,7 +43,7 @@ final class LeagueMove {
 		}
 		java.util.Collections.sort(l, new java.util.Comparator<LeagueGroups.Group>() {
 			public int compare(LeagueGroups.Group a, LeagueGroups.Group b) {
-				return a.from - b.from;
+				return a.from != b.from ? a.from - b.from : a.to - b.to; // an empty page goes first
 			}
 		});
 		return l;
@@ -86,7 +86,7 @@ final class LeagueMove {
 			p.problem = "The club is already in that league.";
 			return p;
 		}
-		if (p.source.size() <= 1 && !p.source.hidden()) {
+		if (p.source.size() <= 1 && !p.source.hidden() && p.source.exePair() != 6) {
 			p.problem = "A league cannot be left without teams.";
 			return p;
 		}
@@ -114,7 +114,9 @@ final class LeagueMove {
 			cur = to[si];
 			to[si]--;
 			for (int i = si + 1; i < ti; i++) {
-				p.swaps.add(new int[] { cur, to[i] });
+				if (cur != to[i]) { // an empty page in between: nothing to swap
+					p.swaps.add(new int[] { cur, to[i] });
+				}
 				cur = to[i];
 				from[i]--;
 				to[i]--;
@@ -127,7 +129,9 @@ final class LeagueMove {
 			cur = from[si];
 			from[si]++;
 			for (int i = si - 1; i > ti; i--) {
-				p.swaps.add(new int[] { cur, from[i] });
+				if (cur != from[i]) { // an empty page in between: nothing to swap
+					p.swaps.add(new int[] { cur, from[i] });
+				}
 				cur = from[i];
 				from[i]++;
 				to[i]++;
@@ -144,17 +148,9 @@ final class LeagueMove {
 			if (pair < 0) {
 				continue; // hidden slots: not in the exe
 			}
-			int f = from[i] + 64, t = to[i] + 64;
-			if (pair == 5) { // League A (page 1, 20) + League B (page 2, the rest)
-				int aEnd = Math.min(f + 19, t);
-				p.values[10] = f;
-				p.values[11] = aEnd;
-				p.values[12] = aEnd < t ? aEnd + 1 : -1;
-				p.values[13] = aEnd < t ? t : -1;
-			} else {
-				p.values[2 * pair] = f;
-				p.values[2 * pair + 1] = t;
-			}
+			boolean none = to[i] < from[i]; // League B (page 2) left empty: switched off
+			p.values[2 * pair] = none ? -1 : from[i] + 64;
+			p.values[2 * pair + 1] = none ? -1 : to[i] + 64;
 		}
 		return p;
 	}
@@ -250,7 +246,7 @@ final class LeagueMove {
 		boolean changed = false;
 		for (int i = 0; i < p.before.size(); i++) {
 			int oldFirst = p.before.get(i).from + 64, newFirst = p.after.get(i).from + 64;
-			if (oldFirst == newFirst) {
+			if (oldFirst == newFirst || p.before.get(i).empty() || p.after.get(i).empty()) {
 				continue;
 			}
 			int at = firstLineOf(lines, oldFirst);
@@ -261,8 +257,11 @@ final class LeagueMove {
 			int h = -1;
 			for (int k = at - 1; k >= 0; k--) {
 				String t = lines.get(k).trim();
-				if (t.length() == 0 || ID.matcher(t).find()) {
+				if (t.length() == 0) {
 					continue;
+				}
+				if (ID.matcher(t).find()) {
+					break; // another team right above: this group shares its title (League A + B)
 				}
 				if (isHeader(t)) {
 					h = k;

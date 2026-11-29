@@ -16,4 +16,5 @@ First published version. Based on PES Editor 6.1.1. The whole user interface is 
   - Boots shown as a boot, a chooser with every boot in the patch, and import from another patch.
   - Delete, export and import a player (`.pes6player`).
 - Kits button: mini-kits drawn like the kitserver does, choose a folder, import/replace/disable kits.
+- Two-page groups are shown as in the game's team selector: Europe page 1 / page 2 and League A / League B are separate groups (20 teams per page); League B can be emptied and refilled.
 - Change how many teams each league has: Team-Position table in PES6.exe (three copies validated, automatic backup); drag a club onto a league title.
