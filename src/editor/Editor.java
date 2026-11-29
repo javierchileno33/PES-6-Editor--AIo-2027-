@@ -225,14 +225,14 @@ public class Editor extends JFrame {
 		// Emblem, Logo and Stadium tabs removed: emblems are edited from Team.
 		tabbedPane.addTab("Team", null, teamPan, null);
 		tabbedPane.addTab("Transfer", null, tranPanel, null);
-		tabbedPane.addTab("League", null, leaguePan, null);
+		tabbedPane.addTab("League/Cup", null, leaguePan, null);
 		chantsPan = new ChantsPanel(of);
 		tabbedPane.addTab("Chants", null, chantsPan, null);
 		callPan = new CallnamesPanel(of);
 		tabbedPane.addTab("Callnames", null, callPan, null);
 		tabbedPane.addTab("PES / Shop", null, wenShop, null);
-		tabbedPane.addTab("Stat Adjust", null, globalPanel, null);
-		tabbedPane.addTab("OF2 Import", null, importPanel, null);
+		// Stat Adjust and OF2 Import tabs removed (0.0.9); the panels are still
+		// built because other code refreshes them.
 
 		settingsFile = new File("PFE_settings.dat");
 		chooser = new JFileChooser(loadSet());
@@ -623,12 +623,9 @@ public class Editor extends JFrame {
 		menu.add(newWinItem);
 		menu.addSeparator();
 		menu.add(openItem);
-		menu.add(open2Item);
 		menu.add(saveItem);
 		menu.add(saveAsItem);
 		menu.add(exitItem);
-		help.add(helpItem);
-		help.add(aboutItem);
 		JMenuItem gameDirItem = new JMenuItem("Folders of this patch (emblems, faces, leagues)...");
 		gameDirItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -694,7 +691,6 @@ public class Editor extends JFrame {
 		}
 		mb.add(menu);
 		mb.add(tool);
-		mb.add(help);
 		setJMenuBar(mb);
 		csvItem.setEnabled(false);
 		csvLoadItem.setEnabled(false);

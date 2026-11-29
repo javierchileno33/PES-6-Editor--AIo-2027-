@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.9 AIo (2026-11-29)
+- Removed the Stat Adjust and OF2 Import tabs, File > Open OF2... and the Help menu.
+- The League tab is now called League/Cup.
+
 ## 0.0.8 AIo (2026-11-29)
 - League tab matches what the game shows. The game uses a league or cup name from the option file only when its "edited" flag is on; otherwise it shows the patch's own name. Names without the flag are now shown in grey as "(patch's name)", taken from the Team tab league (cups #11-#17: "Cup of <league>"), instead of the English names of the original game.
 - Every league and cup shows its slot number (#0-#28) and where it is played (League mode, Cup menu, Master League).

@@ -39,6 +39,7 @@ xvfb-run -a -s "-screen 0 1600x1000x24" java -cp dist/PES.Editor.<ver>.AIo.jar:/
 | `G22`, `G24`, `G26` | Chants tab: per-song Play / Export / Import / Delete |
 | `G25`, `G26` | Callnames tab: sorting, Share callname, Bring sounds, Export/Import callname |
 | `G27` | Tools menu and Install core modules |
+| `G29` | Tab names and menus (File, Tools) after the clean-up |
 | `G28` | League tab: Leagues/Cups lists, rename, back to the game's name, logos (args: option file, prefix, game folder) |
 
 Some harnesses still have the maintainer's scratch paths (`/tmp/ex/e.adx` is any ADX file, `/tmp/other/dat/s_sound.afs` is another patch's commentary archive). Change them before running.
