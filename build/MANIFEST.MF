@@ -2,4 +2,4 @@ Manifest-Version: 1.0
 Main-Class: editor.Editor
 SplashScreen-Image: splash.png
 Implementation-Title: PES Editor AIo
-Implementation-Version: 0.0.1
+Implementation-Version: dev

@@ -123,7 +123,29 @@ public class Editor extends JFrame {
 
 	private File settingsFile;
 
-	static final String VERSION = "0.0.1";
+	static final String VERSION = readVersion();
+
+	/** Version written by the build (file VERSION of the project), or "dev". */
+	private static String readVersion() {
+		try {
+			java.io.InputStream in = Editor.class.getResourceAsStream("version.txt");
+			if (in != null) {
+				try {
+					byte[] b = new byte[32];
+					int n = in.read(b);
+					String v = n > 0 ? new String(b, 0, n, "US-ASCII").trim() : "";
+					if (v.length() > 0) {
+						return v;
+					}
+				} finally {
+					in.close();
+				}
+			}
+		} catch (java.io.IOException e) {
+			// fall through
+		}
+		return "dev";
+	}
 
 	static final String VERSION_NAME = "PES Editor " + VERSION + " AIo";
 

@@ -1,5 +1,22 @@
 # Changelog
 
+Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
+
+## 0.0.3 AIo (2026-11-29)
+- Chants: each song row is Play / Export... / Import... / Delete (export saves that song as ADX).
+- Callnames tab simplified: one table (ID, player, team, callname), sorted by name; any column sorts.
+- Callnames: Export callname... / Import callname... (ADX). An imported callname goes to the player's own recording when only he uses it and it is empty or imported, else to a free number.
+- Callnames: right click a player > Share callname: paste another player's ID and he gets the same callname.
+- Callnames: "(no sound here)" marks callnames whose recording is empty in this patch; Bring sounds... copies them from another patch's commentary archive.
+- Team (.pes6team) and player (.pes6player) packages carry their callname sounds.
+- Removed "Set by number", "Same as player" and the separate names list.
+
+## 0.0.2 AIo (2026-11-29)
+- Chants tab: each team's chant (PES6.exe table) with its five songs; play, import or delete each song; copy the chant of another team; import/save a whole chant as ADX; remove imported sounds.
+- Chants follow their club in slot swaps, league moves and team export/import.
+- First Callnames tab: players' callnames, listen, give by name or number.
+- Fix: warnings of club swaps were not shown in the league-move report.
+
 ## 0.0.1 AIo (2026-11-29)
 First published version. Based on PES Editor 6.1.1. The whole user interface is in English.
 
@@ -17,7 +34,4 @@ First published version. Based on PES Editor 6.1.1. The whole user interface is 
   - Delete, export and import a player (`.pes6player`).
 - Kits button: mini-kits drawn like the kitserver does, choose a folder, import/replace/disable kits.
 - Two-page groups are shown as in the game's team selector: Europe page 1 / page 2 and League A / League B are separate groups (20 teams per page); League B can be emptied and refilled.
-- Chants tab: each team's chant (PES6.exe table) with its five songs; per song Play / Export / Import / Delete; copy from another team, import/save ADX, remove imported sounds. Chants now follow clubs in swaps, league moves and team export/import.
-- Callnames tab: players sorted alphabetically with their ID; export/import a player's callname (ADX); right click > Share callname (to a player ID); listen; "Bring sounds..." copies recordings that are empty in this patch from another patch. Team and player packages carry callname sounds.
-- Fix: warnings of club swaps were not shown in the league-move report.
 - Change how many teams each league has: Team-Position table in PES6.exe (three copies validated, automatic backup); drag a club onto a league title.

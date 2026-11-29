@@ -8,8 +8,8 @@ Option file editor for **Pro Evolution Soccer 6** (PC), based on **PES Editor 6.
 
 ## Download and use
 1. You need **Java 8 or newer** (JRE).
-2. Download `PES.Editor.0.0.1.AIo.jar` from **Releases**.
-3. Double-click the jar (or run `java -jar PES.Editor.0.0.1.AIo.jar`) and open your `KONAMI-WIN32PES6OPT`.
+2. Download the newest `PES.Editor.<version>.AIo.jar` from **Releases** (each new jar adds 0.0.1 to the version: 0.0.1, 0.0.2, 0.0.3 ...).
+3. Double-click the jar (or run `java -jar PES.Editor.<version>.AIo.jar`) and open your `KONAMI-WIN32PES6OPT`.
 4. The first time, use **Tools > Folders of this patch** > **Auto search** so the editor finds the game folder, the kitserver GDB and the AFS files.
 
 Back up your option file and your game folder before experimenting. The editor makes timestamped backups (`.bak-<date>`) of everything it touches outside the option file, but an extra backup of your own never hurts.
@@ -74,7 +74,7 @@ You need a **JDK 8+**.
 ./build.sh        (Linux / macOS)
 build.bat         (Windows)
 ```
-The result is `dist/PES.Editor.0.0.1.AIo.jar`. The code is in `src/editor/` (package `editor`, Java 8, Swing); images and help are in `resources/`.
+The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.AIo.jar`. Pushing a tag with that version (for example `0.0.3`) makes GitHub build the jar and publish the release (`.github/workflows/release.yml`). The code is in `src/editor/` (package `editor`, Java 8, Swing); images and help are in `resources/`.
 
 ## Technical documentation (for whoever picks this up)
 `docs/` holds everything learned while building it (written in Spanish):
@@ -92,7 +92,7 @@ The result is `dist/PES.Editor.0.0.1.AIo.jar`. The code is in `src/editor/` (pac
 
 ## Credits
 - **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). GPL v3 license.
-- **0.0.1 AIo** (2026): javierchileno33 with **Claude** (Anthropic), who wrote the new code and the documentation.
+- **PES Editor AIo** (2026): javierchileno33 with **Claude** (Anthropic), who wrote the new code and the documentation.
 - Mini-kit coordinates taken from the **Kitserver 6** source code (Juce, Robbie): https://github.com/kitserver/kitserver6
 - The idea of the teams-per-league table in PES6.exe comes from Rechi's **PES6 Team-Position Editor** (2019).
 - Thanks to the PES 6 communities and to the makers of The Den Patch and PECH Patch.
