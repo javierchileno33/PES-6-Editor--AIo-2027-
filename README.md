@@ -51,14 +51,14 @@ Back up your option file and your game folder before experimenting. The editor m
 
 ### Chants tab
 - Every team with its chant (five crowd songs). Which chant a team uses is a table in PES6.exe; the sounds are in `0_sound.afs` or the language sound archive.
-- Listen to each song; on the same line, import another song (ADX) in its place or delete it (silence it, or take an imported one away). Give a team the chant of another team, import a whole chant (1 to 5 ADX files) or save a chant as ADX.
+- Listen to each song; on the same line, export it (ADX), import another song in its place or delete it (silence it, or take an imported one away). Give a team the chant of another team, import a whole chant (1 to 5 ADX files) or save a chant as ADX.
 - Imported sounds go in as afs2fs files (`kitserver\dat\<archive>\`), so the AFS archives are never rewritten; they can be taken away again.
 - Chants follow their club when clubs swap slots or move to another league, and travel inside exported teams (`.pes6team`).
 
 ### Callnames tab
 - Every player with his callname (the recording the commentator says). Filter by team, search, "without callname only".
 - Players sorted alphabetically (click a column to sort by ID, team or callname), with their ID.
-- Give a callname by name (Edit Mode list in `0_text.afs`), by number or copying another player's; listen to it; replace a recording with an ADX file.
+- Play a player's callname, **export** it as an ADX file or **import** an ADX as his callname (afs2fs file; it goes to a free number when his recording is shared or is one of the patch's own).
 - Right click a player > **Share callname**: paste the ID of another player and he gets the same callname.
 - Callnames whose recording is empty in this patch show "(no sound here)". **Bring sounds...** copies those recordings from another patch's commentary archive (afs2fs files).
 - Exported teams and players carry their callname sounds; on import they are put in where this patch has no sound at that number (or at a free number).

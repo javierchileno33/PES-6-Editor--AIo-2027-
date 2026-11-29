@@ -45,9 +45,10 @@ import javax.swing.table.AbstractTableModel;
  * Callnames tab: the name the commentator says for each player. A player
  * holds the number of a recording of the commentary archive (s_sound.afs,
  * e_sound.afs ...); the Edit Mode list in 0_text.afs gives those recordings
- * their names. Here a player gets a callname by name or by number, the
- * recordings can be heard, and a recording can be replaced by an ADX file
- * (put in as an afs2fs file).
+ * their names (shown when the list can be read). Here a callname can be
+ * heard, exported and imported as ADX (put in as an afs2fs file), shared
+ * with another player by ID, and the sounds a patch lacks brought from
+ * another patch.
  */
 public class CallnamesPanel extends JPanel {
 
@@ -59,12 +60,7 @@ public class CallnamesPanel extends JPanel {
 	private final JCheckBox withoutOnly = new JCheckBox("Without callname only");
 	private final PlayerModel model = new PlayerModel();
 	private final JTable table = new JTable(model);
-	private final JTextField nameSearch = new JTextField(10);
-	private final JCheckBox autoSearch = new JCheckBox("Search the player's name", true);
-	private final JList names = new JList();
-	private final JComboBox listBox = new JComboBox();
 	private final JLabel status = new JLabel(" ");
-	private final JLabel listInfo = new JLabel(" ");
 
 	private AfsArchive sound;
 	private CallnameList list;
@@ -111,28 +107,33 @@ public class CallnamesPanel extends JPanel {
 		sorter.setSortKeys(java.util.Arrays.asList(new javax.swing.RowSorter.SortKey(1,
 				javax.swing.SortOrder.ASCENDING)));
 		table.setRowSorter(sorter);
-		table.getColumnModel().getColumn(0).setPreferredWidth(42);
-		table.getColumnModel().getColumn(1).setPreferredWidth(120);
-		table.getColumnModel().getColumn(2).setPreferredWidth(95);
-		table.getColumnModel().getColumn(3).setPreferredWidth(130);
+		table.getColumnModel().getColumn(0).setPreferredWidth(50);
+		table.getColumnModel().getColumn(1).setPreferredWidth(220);
+		table.getColumnModel().getColumn(2).setPreferredWidth(190);
+		table.getColumnModel().getColumn(3).setPreferredWidth(300);
 		JScrollPane tsp = new JScrollPane(table);
-		tsp.setPreferredSize(new Dimension(390, 380));
+		tsp.setPreferredSize(new Dimension(760, 420));
 		left.add(tsp, BorderLayout.CENTER);
-		JPanel lb = new JPanel(new GridLayout(3, 2, 3, 3));
-		JButton playPlayer = new JButton("Play callname");
-		JButton clear = new JButton("Clear callname");
-		JButton byNumber = new JButton("Set by number...");
-		JButton copyFrom = new JButton("Same as player...");
+		JPanel lb = new JPanel(new GridLayout(2, 4, 3, 3));
+		JButton playPlayer = new JButton("Play");
+		JButton stop = new JButton("Stop");
+		JButton exportCall = new JButton("Export callname...");
+		JButton importCall = new JButton("Import callname...");
 		JButton share = new JButton("Share callname...");
+		JButton clear = new JButton("Clear callname");
 		JButton bring = new JButton("Bring sounds...");
+		exportCall.setToolTipText("Save the player's callname recording as an ADX file");
+		importCall.setToolTipText("Give the player a callname from an ADX file");
 		share.setToolTipText("Give this player's callname to another player, by his ID");
 		bring.setToolTipText("Callnames with no sound here: copy their recordings from another patch");
 		lb.add(playPlayer);
-		lb.add(clear);
-		lb.add(byNumber);
-		lb.add(copyFrom);
+		lb.add(stop);
+		lb.add(exportCall);
+		lb.add(importCall);
 		lb.add(share);
+		lb.add(clear);
 		lb.add(bring);
+		left.add(lb, BorderLayout.SOUTH);
 		share.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				share();
@@ -143,44 +144,24 @@ public class CallnamesPanel extends JPanel {
 				bringFromPatch();
 			}
 		});
-		left.add(lb, BorderLayout.SOUTH);
-
-		// ---- names
-		JPanel right = new JPanel(new BorderLayout(2, 2));
-		right.setBorder(BorderFactory.createTitledBorder("Callnames"));
-		JPanel rf = new JPanel(new GridLayout(2, 1));
-		JPanel rf1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
-		rf1.add(new JLabel("List"));
-		listBox.setPreferredSize(new Dimension(250, listBox.getPreferredSize().height));
-		rf1.add(listBox);
-		JPanel rf2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
-		rf2.add(new JLabel("Find"));
-		rf2.add(nameSearch);
-		rf2.add(autoSearch);
-		rf.add(rf1);
-		rf.add(rf2);
-		right.add(rf, BorderLayout.NORTH);
-		names.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		JScrollPane nsp = new JScrollPane(names);
-		nsp.setPreferredSize(new Dimension(330, 380));
-		right.add(nsp, BorderLayout.CENTER);
-		JPanel rb = new JPanel(new GridLayout(3, 2, 3, 3));
-		JButton playName = new JButton("Play");
-		JButton assign = new JButton("Give to player");
-		JButton importRec = new JButton("Replace recording (ADX)...");
-		JButton exportLists = new JButton("Save lists for help...");
-		JButton stop = new JButton("Stop");
-		rb.add(playName);
-		rb.add(assign);
-		rb.add(importRec);
-		rb.add(stop);
-		rb.add(exportLists);
-		rb.add(listInfo);
-		right.add(rb, BorderLayout.SOUTH);
+		exportCall.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				exportCallname();
+			}
+		});
+		importCall.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				importCallname();
+			}
+		});
+		stop.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				Adx.stopPlaying();
+			}
+		});
 
 		JPanel center = new JPanel(new BorderLayout(6, 0));
 		center.add(left, BorderLayout.CENTER);
-		center.add(right, BorderLayout.EAST);
 		add(center, BorderLayout.CENTER);
 		add(status, BorderLayout.SOUTH);
 		setPreferredSize(new Dimension(780, 560));
@@ -203,25 +184,6 @@ public class CallnamesPanel extends JPanel {
 				filterPlayers();
 			}
 		});
-		nameSearch.getDocument().addDocumentListener(new Changed() {
-			void changed() {
-				filterNames();
-			}
-		});
-		listBox.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				if (!loading) {
-					loadList(listBox.getSelectedIndex() >= 0 ? (Integer) listEntries.get(listBox.getSelectedIndex()) : -1);
-				}
-			}
-		});
-		table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-			public void valueChanged(ListSelectionEvent e) {
-				if (!e.getValueIsAdjusting()) {
-					playerPicked();
-				}
-			}
-		});
 		table.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
 				if (e.getClickCount() == 2 && !e.isPopupTrigger()) {
@@ -237,13 +199,6 @@ public class CallnamesPanel extends JPanel {
 				popup(e);
 			}
 		});
-		names.addMouseListener(new MouseAdapter() {
-			public void mouseClicked(MouseEvent e) {
-				if (e.getClickCount() == 2) {
-					assign();
-				}
-			}
-		});
 		playPlayer.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				playPlayer();
@@ -252,44 +207,6 @@ public class CallnamesPanel extends JPanel {
 		clear.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				setCallname(CallnameList.NONE);
-			}
-		});
-		byNumber.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				byNumber();
-			}
-		});
-		copyFrom.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				copyFrom();
-			}
-		});
-		playName.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				CallnameList.Entry en = (CallnameList.Entry) names.getSelectedValue();
-				if (en != null) {
-					play(en.sound);
-				}
-			}
-		});
-		assign.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				assign();
-			}
-		});
-		importRec.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				importRecording();
-			}
-		});
-		exportLists.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				exportLists();
-			}
-		});
-		stop.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				Adx.stopPlaying();
 			}
 		});
 		addHierarchyListener(new HierarchyListener() {
@@ -325,6 +242,7 @@ public class CallnamesPanel extends JPanel {
 	// ------------------------------------------------------------ loading
 
 	private final List<Integer> listEntries = new ArrayList<Integer>();
+	private int chosenList = -1;
 
 	/** Reads the option file's players and the patch's archives again. */
 	public void refresh() {
@@ -338,7 +256,6 @@ public class CallnamesPanel extends JPanel {
 			refreshPlayers();
 			// callname lists
 			listEntries.clear();
-			listBox.removeAllItems();
 			AfsArchive text = GameSounds.archive(of, 1);
 			int best = -1, bestScore = -1;
 			List<CallnameList> found = new ArrayList<CallnameList>();
@@ -364,15 +281,12 @@ public class CallnamesPanel extends JPanel {
 			}
 			for (CallnameList l : found) {
 				listEntries.add(l.afsEntry);
-				listBox.addItem("0_text.afs #" + l.afsEntry + "  (" + l.entries.size() + " names)");
 			}
-			if (best >= 0) {
-				listBox.setSelectedIndex(listEntries.indexOf(best));
-			}
+			chosenList = best;
 		} finally {
 			loading = false;
 		}
-		loadList(best(listEntries));
+		loadList(chosenList);
 		filterPlayers();
 	}
 
@@ -419,10 +333,6 @@ public class CallnamesPanel extends JPanel {
 		}
 	}
 
-	private int best(List<Integer> l) {
-		int i = listBox.getSelectedIndex();
-		return i >= 0 && i < l.size() ? l.get(i) : -1;
-	}
 
 	private boolean named(int id) {
 		try {
@@ -453,18 +363,7 @@ public class CallnamesPanel extends JPanel {
 		StringBuilder b = new StringBuilder();
 		b.append(sound != null && sound.ok() ? "Commentary: " + sound.file.getName() + " (" + sound.count()
 				+ " recordings)" : "Commentary archive (e_sound.afs, s_sound.afs ...) not found");
-		if (list != null && list.ok()) {
-			b.append("   ·   Names: 0_text.afs #").append(list.afsEntry);
-			listInfo.setText(list.entries.size() + " names");
-		} else {
-			AfsArchive text = GameSounds.archive(of, 1);
-			b.append("   ·   No names list could be read")
-					.append(text == null ? " (0_text.afs not found)" : "")
-					.append(": callnames are shown by number.");
-			listInfo.setText("no names list");
-		}
 		status.setText(b.toString());
-		filterNames();
 		model.fireTableDataChanged();
 	}
 
@@ -518,21 +417,6 @@ public class CallnamesPanel extends JPanel {
 		}
 	}
 
-	private void filterNames() {
-		List<CallnameList.Entry> l = new ArrayList<CallnameList.Entry>();
-		if (list != null && list.ok()) {
-			String q = fold(nameSearch.getText());
-			for (CallnameList.Entry e : list.entries) {
-				if (q.length() == 0 || fold(e.name).contains(q)) {
-					l.add(e);
-				}
-			}
-		}
-		names.setListData(l.toArray());
-		if (l.size() == 1) {
-			names.setSelectedIndex(0);
-		}
-	}
 
 	static String fold(String s) {
 		if (s == null) {
@@ -548,6 +432,20 @@ public class CallnamesPanel extends JPanel {
 		}
 		r = table.convertRowIndexToModel(r);
 		return r >= 0 && r < shown.size() ? shown.get(r) : -1;
+	}
+
+	/** Repaints the table keeping the selected player. */
+	private void redraw() {
+		int keep = selectedPlayer();
+		model.fireTableDataChanged();
+		int r = keep >= 0 ? shown.indexOf(keep) : -1;
+		if (r >= 0) {
+			int v = table.convertRowIndexToView(r);
+			if (v >= 0) {
+				table.setRowSelectionInterval(v, v);
+				table.scrollRectToVisible(table.getCellRect(v, 0, true));
+			}
+		}
 	}
 
 	private void popup(MouseEvent e) {
@@ -634,9 +532,121 @@ public class CallnamesPanel extends JPanel {
 			return;
 		}
 		CallnameList.set(of, to, v);
-		model.fireTableDataChanged();
+		redraw();
 		status.setText(toName + " (ID " + to + ") now has the callname of " + fromName + " (" + callnameText(v)
 				+ "). Remember to save the option file (File > Save).");
+	}
+
+	/** Saves the selected player's callname recording as an ADX file. */
+	private void exportCallname() {
+		int id = selectedPlayer();
+		if (id < 0) {
+			JOptionPane.showMessageDialog(this, "Choose a player first.");
+			return;
+		}
+		int v = CallnameList.get(of, id);
+		String name = new Player(of, id, 0).name;
+		byte[] b = CallnameSounds.recording(sound, v);
+		if (b == null) {
+			JOptionPane.showMessageDialog(this, v == CallnameList.NONE ? name + " has no callname."
+					: "The callname of " + name + " (#" + v + ") has no sound in this patch.", "Export callname",
+					JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		JFileChooser ch = new JFileChooser();
+		ch.setDialogTitle("Save the callname of " + name);
+		ch.setFileFilter(new FileNameExtensionFilter("ADX sound (*.adx)", "adx"));
+		ch.setSelectedFile(new File(TeamTransfer.ascii(name).replaceAll("[\\\\/:*?\"<>|]", "_") + " callname.adx"));
+		if (ch.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		File f = ch.getSelectedFile();
+		if (!f.getName().toLowerCase().endsWith(".adx")) {
+			f = new File(f.getParentFile(), f.getName() + ".adx");
+		}
+		if (f.exists() && JOptionPane.showConfirmDialog(this, f.getName() + " exists. Replace it?", "Export callname",
+				JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			OutputStream o = new FileOutputStream(f);
+			try {
+				o.write(b);
+			} finally {
+				o.close();
+			}
+			status.setText("Callname of " + name + " saved: " + f.getPath());
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Could not save:\n" + e.getMessage(), "Export callname",
+					JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/**
+	 * Gives the selected player a callname from an ADX file: it replaces his
+	 * own recording when nobody else uses it and it is not one of the
+	 * patch's (empty or already imported), else it goes to a free empty
+	 * number of the callname range.
+	 */
+	private void importCallname() {
+		int id = selectedPlayer();
+		if (id < 0) {
+			JOptionPane.showMessageDialog(this, "Choose a player first.");
+			return;
+		}
+		if (sound == null || !sound.ok()) {
+			JOptionPane.showMessageDialog(this, "The commentary archive of this patch was not found.");
+			return;
+		}
+		String name = new Player(of, id, 0).name;
+		JFileChooser ch = new JFileChooser();
+		ch.setDialogTitle("Callname for " + name + ": choose an ADX file");
+		ch.setFileFilter(new FileNameExtensionFilter("ADX sound (*.adx)", "adx"));
+		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		try {
+			byte[] b = GdbAssets.readAll(ch.getSelectedFile());
+			Adx h = Adx.header(b);
+			if (h == null) {
+				throw new IOException(ch.getSelectedFile().getName() + " is not an ADX sound");
+			}
+			int v = CallnameList.get(of, id);
+			int users = 0;
+			for (int p : allPlayers) {
+				if (CallnameList.get(of, p) == v) {
+					users++;
+				}
+			}
+			int target;
+			boolean own = v != CallnameList.NONE && v < sound.count() && users <= 1
+					&& (GameSounds.silent(sound.archiveSize(v)) || sound.overrideFile(v) != null);
+			if (own) {
+				target = v;
+			} else {
+				target = CallnameSounds.freeEntry(of, sound);
+				if (target < 0) {
+					throw new IOException("there is no free callname number left in " + sound.file.getName());
+				}
+			}
+			if (JOptionPane.showConfirmDialog(this, name + " gets the callname " + ch.getSelectedFile().getName()
+					+ " (" + h.describe() + ")\nas recording #" + target + " of " + sound.file.getName()
+					+ (own ? "" : " (a free number; other players keep theirs)") + ".\n"
+					+ "It goes in as an afs2fs file; the archive is not changed.", "Import callname",
+					JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+				return;
+			}
+			sound.install(target, b, ExeLeagues.stamp());
+			CallnameList.set(of, id, target);
+			GameSounds.forget();
+			sound = GameSounds.archive(of, 2);
+			redraw();
+			status.setText(name + " now has callname #" + target + " (" + ch.getSelectedFile().getName()
+					+ "). Remember to save the option file (File > Save).");
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Could not import the callname:\n" + e.getMessage(),
+					"Import callname", JOptionPane.ERROR_MESSAGE);
+		}
 	}
 
 	/** Copies, from another patch, the recordings of callnames that have no sound here. */
@@ -709,7 +719,7 @@ public class CallnamesPanel extends JPanel {
 		}
 		GameSounds.forget();
 		sound = GameSounds.archive(of, 2);
-		model.fireTableDataChanged();
+		redraw();
 		String r = cs.report();
 		JOptionPane.showMessageDialog(this, r.length() > 0 ? r + (cs.renumbered > 0
 				? "Save the option file (File > Save) to keep the new numbers." : "") : "Nothing was copied.",
@@ -717,23 +727,6 @@ public class CallnamesPanel extends JPanel {
 		status.setText(r.trim());
 	}
 
-	private void playerPicked() {
-		int id = selectedPlayer();
-		if (id < 0) {
-			return;
-		}
-		if (autoSearch.isSelected() && list != null && list.ok()) {
-			String n = new Player(of, id, 0).name.trim();
-			String last = n.contains(" ") ? n.substring(n.lastIndexOf(' ') + 1) : n;
-			int cur = CallnameList.get(of, id);
-			List<CallnameList.Entry> own = cur == CallnameList.NONE ? new ArrayList<CallnameList.Entry>() : list
-					.bySound(cur);
-			nameSearch.setText(own.isEmpty() ? last : own.get(0).name);
-			if (!own.isEmpty()) {
-				names.setSelectedValue(own.get(0), true);
-			}
-		}
-	}
 
 	/** Text for a callname number. */
 	private String callnameText(int v) {
@@ -831,145 +824,8 @@ public class CallnamesPanel extends JPanel {
 				+ ". Remember to save the option file (File > Save).");
 	}
 
-	private void assign() {
-		CallnameList.Entry e = (CallnameList.Entry) names.getSelectedValue();
-		if (e == null) {
-			JOptionPane.showMessageDialog(this, "Choose a callname in the list on the right.");
-			return;
-		}
-		setCallname(e.sound);
-	}
 
-	private void byNumber() {
-		if (selectedPlayer() < 0) {
-			JOptionPane.showMessageDialog(this, "Choose a player first.");
-			return;
-		}
-		String s = JOptionPane.showInputDialog(this, "Recording number of " + (sound != null ? sound.file.getName()
-				: "the commentary archive") + ":", Integer.toString(CallnameList.get(of, selectedPlayer())));
-		if (s == null) {
-			return;
-		}
-		try {
-			int v = Integer.parseInt(s.trim());
-			if (v < 0 || v > 0xFFFF || (sound != null && sound.ok() && v >= sound.count() && v != CallnameList.NONE)) {
-				throw new NumberFormatException();
-			}
-			setCallname(v);
-		} catch (NumberFormatException e) {
-			JOptionPane.showMessageDialog(this, "Not a recording number" + (sound != null && sound.ok() ? " (0 to "
-					+ (sound.count() - 1) + ")" : "") + ".", "Callname", JOptionPane.WARNING_MESSAGE);
-		}
-	}
 
-	private void copyFrom() {
-		if (selectedPlayer() < 0) {
-			JOptionPane.showMessageDialog(this, "Choose a player first.");
-			return;
-		}
-		String q = JOptionPane.showInputDialog(this, "Name of the player whose callname to use:");
-		if (q == null || fold(q).length() == 0) {
-			return;
-		}
-		List<String> labels = new ArrayList<String>();
-		List<Integer> vals = new ArrayList<Integer>();
-		for (int id : allPlayers) {
-			int v = CallnameList.get(of, id);
-			if (v != CallnameList.NONE && fold(new Player(of, id, 0).name).contains(fold(q))) {
-				String t = teamOf.get(id);
-				labels.add(new Player(of, id, 0).name + (t != null ? " (" + t + ")" : "") + "  ->  " + callnameText(v));
-				vals.add(v);
-			}
-		}
-		if (labels.isEmpty()) {
-			JOptionPane.showMessageDialog(this, "No player with a callname matches \"" + q + "\".");
-			return;
-		}
-		Object c = JOptionPane.showInputDialog(this, "Use the callname of:", "Same as player",
-				JOptionPane.QUESTION_MESSAGE, null, labels.toArray(), labels.get(0));
-		if (c != null) {
-			setCallname(vals.get(labels.indexOf(c)));
-		}
-	}
 
-	private void importRecording() {
-		CallnameList.Entry e = (CallnameList.Entry) names.getSelectedValue();
-		int v = e != null ? e.sound : selectedPlayer() >= 0 ? CallnameList.get(of, selectedPlayer()) : -1;
-		if (v < 0 || v == CallnameList.NONE) {
-			JOptionPane.showMessageDialog(this, "Choose a callname (or a player that has one) first.");
-			return;
-		}
-		if (sound == null || !sound.ok()) {
-			JOptionPane.showMessageDialog(this, "The commentary archive was not found.");
-			return;
-		}
-		JFileChooser ch = new JFileChooser();
-		ch.setDialogTitle("New recording for #" + v + (e != null ? " (" + e.name + ")" : ""));
-		ch.setFileFilter(new FileNameExtensionFilter("ADX sound (*.adx)", "adx"));
-		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-			return;
-		}
-		try {
-			byte[] b = GdbAssets.readAll(ch.getSelectedFile());
-			if (Adx.header(b) == null) {
-				throw new IOException(ch.getSelectedFile().getName() + " is not an ADX sound");
-			}
-			int users = 0;
-			for (int id : allPlayers) {
-				if (CallnameList.get(of, id) == v) {
-					users++;
-				}
-			}
-			if (JOptionPane.showConfirmDialog(this, "Recording #" + v + " of " + sound.file.getName()
-					+ " will be replaced by\n" + ch.getSelectedFile().getName() + " (" + Adx.header(b).describe()
-					+ ").\n" + users + " player(s) use it. It goes in as an afs2fs file; the archive is not changed.",
-					"Replace recording", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
-				return;
-			}
-			File f = sound.install(v, b, ExeLeagues.stamp());
-			GameSounds.forget();
-			sound = GameSounds.archive(of, 2);
-			model.fireTableDataChanged();
-			status.setText("Recording #" + v + " replaced: " + f.getPath());
-		} catch (IOException ex) {
-			JOptionPane.showMessageDialog(this, "Could not replace the recording:\n" + ex.getMessage(),
-					"Replace recording", JOptionPane.ERROR_MESSAGE);
-		}
-	}
 
-	/** Saves the raw callname lists, so someone can look at them when they do not read. */
-	private void exportLists() {
-		AfsArchive text = GameSounds.archive(of, 1);
-		if (text == null || !text.ok()) {
-			JOptionPane.showMessageDialog(this, "0_text.afs was not found in the dat folder of this patch.");
-			return;
-		}
-		JFileChooser ch = new JFileChooser();
-		ch.setDialogTitle("Folder to save the callname lists (0_text.afs #485 to #492)");
-		ch.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		if (ch.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-			return;
-		}
-		int n = 0;
-		StringBuilder rep = new StringBuilder();
-		for (int e = CallnameList.FIRST_ENTRY; e <= CallnameList.LAST_ENTRY; e++) {
-			try {
-				byte[] b = text.read(e);
-				OutputStream o = new FileOutputStream(new File(ch.getSelectedFile(), text.name(e)));
-				try {
-					o.write(b);
-				} finally {
-					o.close();
-				}
-				n++;
-				CallnameList l = CallnameList.read(text, e, sound == null ? 0 : sound.count());
-				rep.append(text.name(e)).append(": ").append(l.ok() ? l.entries.size() + " names" : l.problem)
-						.append('\n');
-			} catch (IOException ex) {
-				rep.append("#").append(e).append(": ").append(ex.getMessage()).append('\n');
-			}
-		}
-		JOptionPane.showMessageDialog(this, n + " files saved in " + ch.getSelectedFile().getPath() + "\n\n" + rep,
-				"Save lists", JOptionPane.INFORMATION_MESSAGE);
-	}
 }

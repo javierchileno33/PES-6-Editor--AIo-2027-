@@ -280,18 +280,22 @@ public class ChantsPanel extends JPanel {
 			partsBox.add(new JLabel("Song " + (i + 1)), c);
 			c.gridx = 1;
 			JButton play = new JButton("Play");
+			JButton exp = new JButton("Export...");
 			JButton imp = new JButton("Import...");
 			JButton del = new JButton("Delete");
-			for (JButton b : new JButton[] { play, imp, del }) {
+			exp.setToolTipText("Save this song as an ADX file");
+			for (JButton b : new JButton[] { play, exp, imp, del }) {
 				b.setMargin(new Insets(2, 6, 2, 6));
 			}
 			imp.setToolTipText("Replace this song with an ADX file");
 			partsBox.add(play, c);
 			c.gridx = 2;
-			partsBox.add(imp, c);
+			partsBox.add(exp, c);
 			c.gridx = 3;
-			partsBox.add(del, c);
+			partsBox.add(imp, c);
 			c.gridx = 4;
+			partsBox.add(del, c);
+			c.gridx = 5;
 			final int song = i;
 			imp.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent e) {
@@ -301,6 +305,11 @@ public class ChantsPanel extends JPanel {
 			del.addActionListener(new ActionListener() {
 				public void actionPerformed(ActionEvent e) {
 					deleteSong(song);
+				}
+			});
+			exp.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					exportSong(song);
 				}
 			});
 			boolean archiveOk = a != null && a.ok() && entry < a.count();
@@ -334,6 +343,7 @@ public class ChantsPanel extends JPanel {
 					what += "  [imported]";
 				}
 			}
+			exp.setEnabled(play.isEnabled());
 			if (archiveOk) {
 				boolean imported = a.overrideFile(entry) != null;
 				del.setEnabled(play.isEnabled() || imported);
@@ -357,7 +367,7 @@ public class ChantsPanel extends JPanel {
 		c.gridx = 1;
 		partsBox.add(stopBut, c);
 		c.gridy = ChantTable.PARTS + 1;
-		c.gridx = 5;
+		c.gridx = 6;
 		c.weightx = 1;
 		c.weighty = 1;
 		partsBox.add(new JLabel(""), c);
@@ -544,6 +554,47 @@ public class ChantsPanel extends JPanel {
 		byte[][] parts = Chants.read(of, cur);
 		Chants.install(of, table, id, parts, target, ExeLeagues.stamp());
 		return target;
+	}
+
+	private void exportSong(int song) {
+		int t = selectedTeam();
+		if (t < 0) {
+			return;
+		}
+		int r = table.get(PatchConfig.kitId(t));
+		AfsArchive a = GameSounds.archive(of, GameSounds.archiveOf(r));
+		try {
+			byte[] b = a.read(GameSounds.entryOf(r) + song);
+			if (Adx.header(b) == null) {
+				throw new IOException("that song is not an ADX sound");
+			}
+			JFileChooser ch = new JFileChooser();
+			ch.setDialogTitle("Save song " + (song + 1) + " of the chant of " + teamName(t));
+			ch.setFileFilter(new FileNameExtensionFilter("ADX sounds (*.adx)", "adx"));
+			ch.setSelectedFile(new File(TeamTransfer.ascii(teamName(t)).replaceAll("[\\\\/:*?\"<>|]", "_")
+					+ " chant " + (song + 1) + ".adx"));
+			if (ch.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+				return;
+			}
+			File f = ch.getSelectedFile();
+			if (!f.getName().toLowerCase().endsWith(".adx")) {
+				f = new File(f.getParentFile(), f.getName() + ".adx");
+			}
+			if (f.exists() && JOptionPane.showConfirmDialog(this, f.getName() + " exists. Replace it?",
+					"Export song", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+				return;
+			}
+			OutputStream o = new FileOutputStream(f);
+			try {
+				o.write(b);
+			} finally {
+				o.close();
+			}
+			status.setText("Song " + (song + 1) + " of " + teamName(t) + " saved: " + f.getPath());
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Could not save the song:\n" + e.getMessage(), "Export song",
+					JOptionPane.ERROR_MESSAGE);
+		}
 	}
 
 	private void replaceSong(int song) {

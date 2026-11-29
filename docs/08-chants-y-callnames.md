@@ -48,7 +48,7 @@ Ejemplo: 480 = `0_sound.afs` #480; 136352 = 2 << 16 | 5280 = `s_sound.afs` #5280
   - Si ahí hay otra voz, lo pone en una entrada vacía del rango que ningún jugador use y le cambia el número al jugador.
   - `.pes6team` lleva `callname/<k>.adx`; `.pes6player` lleva `callname.adx`.
   - El botón "Bring sounds..." lo hace con todos los jugadores, tomando las grabaciones del `?_sound.afs` de otro parche.
-- La pestaña Callnames:
-  - Asigna por nombre, por número o copiando de otro jugador, y escucha las grabaciones.
-  - Reemplaza una grabación con un ADX (afs2fs).
-  - Todavía no agrega nombres nuevos a la lista del Edit Mode.
+- La pestaña Callnames (una sola tabla: ID, jugador, equipo, callname):
+  - Escuchar, exportar el callname como ADX, importar un ADX como callname del jugador, compartir el callname con otro jugador (clic derecho, por ID), borrar el callname y traer sonidos de otro parche.
+  - Al importar: si la grabación del jugador es solo suya y está vacía o ya era importada, se reemplaza ahí; si no, va a un número libre del rango y se le cambia el número al jugador.
+  - La lista de nombres del Edit Mode no se muestra aparte. Solo se usa para poner el nombre junto al número cuando se puede leer, y todavía no se le agregan nombres.
