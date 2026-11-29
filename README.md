@@ -57,7 +57,11 @@ Back up your option file and your game folder before experimenting. The editor m
 
 ### Callnames tab
 - Every player with his callname (the recording the commentator says). Filter by team, search, "without callname only".
+- Players sorted alphabetically (click a column to sort by ID, team or callname), with their ID.
 - Give a callname by name (Edit Mode list in `0_text.afs`), by number or copying another player's; listen to it; replace a recording with an ADX file.
+- Right click a player > **Share callname**: paste the ID of another player and he gets the same callname.
+- Callnames whose recording is empty in this patch show "(no sound here)". **Bring sounds...** copies those recordings from another patch's commentary archive (afs2fs files).
+- Exported teams and players carry their callname sounds; on import they are put in where this patch has no sound at that number (or at a free number).
 
 ### Several patches at once
 - Each option file remembers its folders (game, emblems, GDB, texts) in `PES6_patches.properties`.

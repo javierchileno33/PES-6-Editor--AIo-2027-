@@ -42,6 +42,12 @@ Ejemplo: 480 = `0_sound.afs` #480; 136352 = 2 << 16 | 5280 = `s_sound.afs` #5280
   - Registros de 48 bytes desde el offset 8: nombre UTF-8 de 40 bytes y la grabación.
   - El editor detecta en qué campo está la grabación.
 - **Sin verificar con datos reales** (el `0_text.afs` de The Den pesa 500 MB): si la lista no se lee, el botón "Save lists for help..." guarda las 8 entradas para analizarlas.
+- En The Den, de las 3798 grabaciones del rango (#8156–#11953) solo 1064 tienen audio. Las demás son entradas vacías de 72 bytes: el juego las "dice" en silencio.
+- Los jugadores importados de otro parche traen el número de su callname, pero no el audio. `CallnameSounds`:
+  - Si en este parche la entrada está vacía, pone el audio ahí (archivo afs2fs).
+  - Si ahí hay otra voz, lo pone en una entrada vacía del rango que ningún jugador use y le cambia el número al jugador.
+  - `.pes6team` lleva `callname/<k>.adx`; `.pes6player` lleva `callname.adx`.
+  - El botón "Bring sounds..." lo hace con todos los jugadores, tomando las grabaciones del `?_sound.afs` de otro parche.
 - La pestaña Callnames:
   - Asigna por nombre, por número o copiando de otro jugador, y escucha las grabaciones.
   - Reemplaza una grabación con un ADX (afs2fs).

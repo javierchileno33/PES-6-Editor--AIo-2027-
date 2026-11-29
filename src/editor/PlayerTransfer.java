@@ -93,6 +93,11 @@ final class PlayerTransfer {
 		p.setProperty("exported", new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date()));
 		Map<String, byte[]> files = new LinkedHashMap<String, byte[]>();
 		files.put("player.bin", Arrays.copyOfRange(of.data, TeamTransfer.playerAdr(id), TeamTransfer.playerAdr(id) + 124));
+		byte[] call = CallnameSounds.recording(of, CallnameList.get(of, id));
+		if (call != null) {
+			files.put("callname.adx", call);
+			p.setProperty("callname", String.valueOf(CallnameList.get(of, id)));
+		}
 		int n = 0;
 		if (gdb.ok()) {
 			Set<String> stored = new HashSet<String>();
@@ -219,6 +224,16 @@ final class PlayerTransfer {
 			rep.append(pk.name()).append(" replaced player id ").append(id).append(".\n");
 		}
 		System.arraycopy(pk.record, 0, of.data, TeamTransfer.playerAdr(id), 124);
+		byte[] call = pk.data.get("callname.adx");
+		if (call != null && pk.props.getProperty("callname") != null) {
+			CallnameSounds cs = new CallnameSounds(new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()));
+			try {
+				cs.bring(of, id, call, Integer.parseInt(pk.props.getProperty("callname").trim()));
+				rep.append(cs.report());
+			} catch (Exception e) {
+				rep.append("Callname sound not added: ").append(e.getMessage()).append('\n');
+			}
+		}
 
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		if (gdb.ok()) {

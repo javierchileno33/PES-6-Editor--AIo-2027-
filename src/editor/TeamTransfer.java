@@ -169,7 +169,7 @@ public final class TeamTransfer {
 		files.put("of/slots.bin", Arrays.copyOfRange(of.data, slotAdr(s), slotAdr(s) + size * 2));
 		files.put("of/numbers.bin", Arrays.copyOfRange(of.data, numAdr(s), numAdr(s) + size));
 
-		int players = 0, assets = 0;
+		int players = 0, assets = 0, callnames = 0;
 		Set<String> stored = new HashSet<String>();
 		for (int k = 0; k < size; k++) {
 			int id = u16(of.data, slotAdr(s) + k * 2);
@@ -180,6 +180,12 @@ public final class TeamTransfer {
 			p.setProperty("player." + k + ".id", String.valueOf(id));
 			p.setProperty("player." + k + ".name", new Player(of, id, 0).name);
 			files.put("players/" + k + ".bin", Arrays.copyOfRange(of.data, playerAdr(id), playerAdr(id) + 124));
+			byte[] call = CallnameSounds.recording(of, CallnameList.get(of, id));
+			if (call != null) {
+				files.put("callname/" + k + ".adx", call);
+				p.setProperty("player." + k + ".callname", String.valueOf(CallnameList.get(of, id)));
+				callnames++;
+			}
 			if (!gdb.ok()) {
 				continue;
 			}
@@ -259,6 +265,7 @@ public final class TeamTransfer {
 				+ " players, " + assets + " face/hair/boots/skin files, " + kitFiles
 				+ " kit files" + (files.containsKey("emblem.png") ? ", emblem" : "")
 				+ (chantParts > 0 ? ", chant (" + chantParts + " sounds)" : "")
+				+ (callnames > 0 ? ", " + callnames + " callname sounds" : "")
 				+ (gdb.ok() ? "" : "\n\n(No GDB set up: only the option file data was exported.)");
 	}
 
@@ -430,6 +437,11 @@ public final class TeamTransfer {
 		try {
 			String report = apply(of, li, pk, alloc, cbGdb.isSelected(), cbKit.isSelected(),
 					cbEmb.isSelected(), cbStad.isSelected(), chooser);
+			String calls = importCallnames(of, li, pk);
+			if (calls.length() > 0) {
+				int k = report.lastIndexOf("\nRemember");
+				report = k >= 0 ? report.substring(0, k) + calls + report.substring(k) : report + "\n" + calls;
+			}
 			if (cbChant.isSelected()) {
 				String c = Chants.importPackage(parent, of, li, pk);
 				int k = report.lastIndexOf("\nRemember");
@@ -443,6 +455,32 @@ public final class TeamTransfer {
 					JOptionPane.ERROR_MESSAGE);
 			return true;
 		}
+	}
+
+	/**
+	 * Callname sounds of the imported players: put in where this patch has
+	 * no sound at their number (or at a free number). Players are in the
+	 * squad slot they had in the package.
+	 */
+	static String importCallnames(OptionFile of, int li, Package pk) {
+		CallnameSounds cs = new CallnameSounds(ExeLeagues.stamp());
+		int s = squadIndex(li);
+		try {
+			for (int k = 0; k < squadSize(li); k++) {
+				byte[] adx = pk.file("callname/" + k + ".adx");
+				String v = pk.props.getProperty("player." + k + ".callname");
+				if (adx == null || v == null) {
+					continue;
+				}
+				int id = u16(of.data, slotAdr(s) + k * 2);
+				if (validId(id)) {
+					cs.bring(of, id, adx, Integer.parseInt(v.trim()));
+				}
+			}
+		} catch (Exception e) {
+			return "Callname sounds: " + e.getMessage() + "\n";
+		}
+		return cs.report();
 	}
 
 	/** The player ids chosen for the imported players. */

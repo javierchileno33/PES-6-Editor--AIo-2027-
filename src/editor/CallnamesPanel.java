@@ -93,19 +93,56 @@ public class CallnamesPanel extends JPanel {
 		lf.add(lf2);
 		left.add(lf, BorderLayout.NORTH);
 		table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		table.setAutoCreateRowSorter(false);
+		sorter = new javax.swing.table.TableRowSorter<PlayerModel>(model);
+		sorter.setComparator(0, new java.util.Comparator<Integer>() {
+			public int compare(Integer a, Integer b) {
+				return a.compareTo(b);
+			}
+		});
+		java.util.Comparator<String> byText = new java.util.Comparator<String>() {
+			public int compare(String a, String b) {
+				int c = fold(a).compareTo(fold(b));
+				return c != 0 ? c : a.compareTo(b);
+			}
+		};
+		sorter.setComparator(1, byText);
+		sorter.setComparator(2, byText);
+		sorter.setComparator(3, byText);
+		sorter.setSortKeys(java.util.Arrays.asList(new javax.swing.RowSorter.SortKey(1,
+				javax.swing.SortOrder.ASCENDING)));
+		table.setRowSorter(sorter);
+		table.getColumnModel().getColumn(0).setPreferredWidth(42);
+		table.getColumnModel().getColumn(1).setPreferredWidth(120);
+		table.getColumnModel().getColumn(2).setPreferredWidth(95);
+		table.getColumnModel().getColumn(3).setPreferredWidth(130);
 		JScrollPane tsp = new JScrollPane(table);
 		tsp.setPreferredSize(new Dimension(390, 380));
 		left.add(tsp, BorderLayout.CENTER);
-		JPanel lb = new JPanel(new GridLayout(2, 2, 3, 3));
+		JPanel lb = new JPanel(new GridLayout(3, 2, 3, 3));
 		JButton playPlayer = new JButton("Play callname");
 		JButton clear = new JButton("Clear callname");
 		JButton byNumber = new JButton("Set by number...");
 		JButton copyFrom = new JButton("Same as player...");
+		JButton share = new JButton("Share callname...");
+		JButton bring = new JButton("Bring sounds...");
+		share.setToolTipText("Give this player's callname to another player, by his ID");
+		bring.setToolTipText("Callnames with no sound here: copy their recordings from another patch");
 		lb.add(playPlayer);
 		lb.add(clear);
 		lb.add(byNumber);
 		lb.add(copyFrom);
+		lb.add(share);
+		lb.add(bring);
+		share.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				share();
+			}
+		});
+		bring.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				bringFromPatch();
+			}
+		});
 		left.add(lb, BorderLayout.SOUTH);
 
 		// ---- names
@@ -187,9 +224,17 @@ public class CallnamesPanel extends JPanel {
 		});
 		table.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
-				if (e.getClickCount() == 2) {
+				if (e.getClickCount() == 2 && !e.isPopupTrigger()) {
 					playPlayer();
 				}
+			}
+
+			public void mousePressed(MouseEvent e) {
+				popup(e);
+			}
+
+			public void mouseReleased(MouseEvent e) {
+				popup(e);
 			}
 		});
 		names.addMouseListener(new MouseAdapter() {
@@ -426,6 +471,7 @@ public class CallnamesPanel extends JPanel {
 	// ------------------------------------------------------------ filters
 
 	private final List<Integer> shown = new ArrayList<Integer>();
+	private javax.swing.table.TableRowSorter<PlayerModel> sorter;
 
 	private void filterPlayers() {
 		Integer keep = selectedPlayer() >= 0 ? Integer.valueOf(selectedPlayer()) : null;
@@ -445,8 +491,30 @@ public class CallnamesPanel extends JPanel {
 		}
 		model.fireTableDataChanged();
 		if (keep != null && shown.contains(keep)) {
-			int r = shown.indexOf(keep);
-			table.setRowSelectionInterval(r, r);
+			int r = table.convertRowIndexToView(shown.indexOf(keep));
+			if (r >= 0) {
+				table.setRowSelectionInterval(r, r);
+				table.scrollRectToVisible(table.getCellRect(r, 0, true));
+			}
+		}
+		silentCount();
+	}
+
+	/** Tells how many players of the list have a callname without sound here. */
+	private void silentCount() {
+		if (sound == null || !sound.ok()) {
+			return;
+		}
+		int n = 0;
+		for (int id : shown) {
+			int v = CallnameList.get(of, id);
+			if (v != CallnameList.NONE && !CallnameSounds.audible(of, v)) {
+				n++;
+			}
+		}
+		if (n > 0) {
+			status.setText(n + " of these players have a callname with no sound in " + sound.file.getName()
+					+ ". \"Bring sounds...\" can copy them from another patch.");
 		}
 	}
 
@@ -475,7 +543,178 @@ public class CallnamesPanel extends JPanel {
 
 	private int selectedPlayer() {
 		int r = table.getSelectedRow();
+		if (r < 0) {
+			return -1;
+		}
+		r = table.convertRowIndexToModel(r);
 		return r >= 0 && r < shown.size() ? shown.get(r) : -1;
+	}
+
+	private void popup(MouseEvent e) {
+		if (!e.isPopupTrigger()) {
+			return;
+		}
+		int r = table.rowAtPoint(e.getPoint());
+		if (r < 0) {
+			return;
+		}
+		table.setRowSelectionInterval(r, r);
+		int id = selectedPlayer();
+		boolean has = id >= 0 && CallnameList.get(of, id) != CallnameList.NONE;
+		javax.swing.JPopupMenu m = new javax.swing.JPopupMenu();
+		javax.swing.JMenuItem sh = new javax.swing.JMenuItem("Share callname (give it to player ID)...");
+		javax.swing.JMenuItem pl = new javax.swing.JMenuItem("Play callname");
+		javax.swing.JMenuItem cl = new javax.swing.JMenuItem("Clear callname");
+		sh.setEnabled(has);
+		pl.setEnabled(has);
+		cl.setEnabled(has);
+		sh.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent ev) {
+				share();
+			}
+		});
+		pl.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent ev) {
+				playPlayer();
+			}
+		});
+		cl.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent ev) {
+				setCallname(CallnameList.NONE);
+			}
+		});
+		m.add(sh);
+		m.add(pl);
+		m.addSeparator();
+		m.add(cl);
+		m.show(table, e.getX(), e.getY());
+	}
+
+	/** Gives the selected player's callname to the player with the ID typed in. */
+	private void share() {
+		int from = selectedPlayer();
+		if (from < 0) {
+			JOptionPane.showMessageDialog(this, "Choose the player whose callname you want to share.");
+			return;
+		}
+		int v = CallnameList.get(of, from);
+		if (v == CallnameList.NONE) {
+			JOptionPane.showMessageDialog(this, new Player(of, from, 0).name + " has no callname to share.");
+			return;
+		}
+		String fromName = new Player(of, from, 0).name;
+		String s = JOptionPane.showInputDialog(this, "<html>Callname of <b>" + KitsDialog.esc(fromName) + "</b> ("
+				+ KitsDialog.esc(callnameText(v)) + ").<br>Paste the ID of the player who gets it:</html>",
+				"Share callname", JOptionPane.QUESTION_MESSAGE);
+		if (s == null || s.trim().length() == 0) {
+			return;
+		}
+		int to;
+		try {
+			to = Integer.parseInt(s.trim());
+		} catch (NumberFormatException e) {
+			JOptionPane.showMessageDialog(this, "\"" + s.trim() + "\" is not a player ID.", "Share callname",
+					JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (!TeamTransfer.validId(to) || !named(to)) {
+			JOptionPane.showMessageDialog(this, "There is no player with ID " + to + ".", "Share callname",
+					JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (to == from) {
+			return;
+		}
+		String toName = new Player(of, to, 0).name;
+		int old = CallnameList.get(of, to);
+		if (JOptionPane.showConfirmDialog(this, "Give " + toName + " (ID " + to + ")" + (teamOf.get(to) != null ? ", "
+				+ teamOf.get(to) : "") + "\nthe callname of " + fromName + ": " + callnameText(v) + "?\n\n"
+				+ "(" + toName + " has now: " + callnameText(old) + ")", "Share callname",
+				JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		CallnameList.set(of, to, v);
+		model.fireTableDataChanged();
+		status.setText(toName + " (ID " + to + ") now has the callname of " + fromName + " (" + callnameText(v)
+				+ "). Remember to save the option file (File > Save).");
+	}
+
+	/** Copies, from another patch, the recordings of callnames that have no sound here. */
+	private void bringFromPatch() {
+		if (sound == null || !sound.ok()) {
+			JOptionPane.showMessageDialog(this, "The commentary archive of this patch was not found.");
+			return;
+		}
+		List<Integer> silent = new ArrayList<Integer>();
+		for (int id : allPlayers) {
+			int v = CallnameList.get(of, id);
+			if (v != CallnameList.NONE && !CallnameSounds.audible(of, v)) {
+				silent.add(id);
+			}
+		}
+		if (silent.isEmpty()) {
+			JOptionPane.showMessageDialog(this, "Every callname in use has a sound in " + sound.file.getName() + ".");
+			return;
+		}
+		JFileChooser ch = new JFileChooser();
+		ch.setDialogTitle("Commentary archive of the other patch (its dat\\" + sound.file.getName() + ")");
+		ch.setFileFilter(new FileNameExtensionFilter("Commentary archive (?_sound.afs)", "afs"));
+		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		File f = ch.getSelectedFile();
+		if (f.getAbsoluteFile().equals(sound.file.getAbsoluteFile())) {
+			JOptionPane.showMessageDialog(this, "That is the archive of this patch: choose the one of the other patch.");
+			return;
+		}
+		AfsArchive other = CallnameSounds.openOther(f);
+		if (!other.ok()) {
+			JOptionPane.showMessageDialog(this, other.error(), "Bring sounds", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		int found = 0;
+		java.util.Set<Integer> nums = new java.util.HashSet<Integer>();
+		for (int id : silent) {
+			int v = CallnameList.get(of, id);
+			if (CallnameSounds.recording(other, v) != null) {
+				found++;
+				nums.add(v);
+			}
+		}
+		if (found == 0) {
+			JOptionPane.showMessageDialog(this, silent.size() + " players have a callname with no sound here, but "
+					+ f.getName() + " has no sound for those numbers either.", "Bring sounds",
+					JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		if (JOptionPane.showConfirmDialog(this, silent.size() + " players have a callname with no sound in "
+				+ sound.file.getName() + ".\n" + f.getPath() + " has the sound for " + found + " of them ("
+				+ nums.size() + " recordings).\n\nCopy them into this patch? They go in as afs2fs files "
+				+ "(kitserver\\dat\\" + sound.file.getName() + "\\); the archive is not changed.", "Bring sounds",
+				JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		CallnameSounds cs = new CallnameSounds(ExeLeagues.stamp());
+		try {
+			for (int id : silent) {
+				int v = CallnameList.get(of, id);
+				byte[] b = CallnameSounds.recording(other, v);
+				if (b != null) {
+					cs.bring(of, id, b, v);
+				}
+			}
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Stopped: " + e.getMessage(), "Bring sounds",
+					JOptionPane.ERROR_MESSAGE);
+		}
+		GameSounds.forget();
+		sound = GameSounds.archive(of, 2);
+		model.fireTableDataChanged();
+		String r = cs.report();
+		JOptionPane.showMessageDialog(this, r.length() > 0 ? r + (cs.renumbered > 0
+				? "Save the option file (File > Save) to keep the new numbers." : "") : "Nothing was copied.",
+				"Bring sounds", JOptionPane.INFORMATION_MESSAGE);
+		status.setText(r.trim());
 	}
 
 	private void playerPicked() {
@@ -510,14 +749,14 @@ public class CallnamesPanel extends JPanel {
 		}
 		b.append(b.length() > 0 ? "  " : "").append('#').append(v);
 		if (sound != null && sound.ok() && (v >= sound.count() || GameSounds.silent(sound.size(v)))) {
-			b.append("  (no sound)");
+			b.append("  (no sound here)");
 		}
 		return b.toString();
 	}
 
 	private class PlayerModel extends AbstractTableModel {
 		private static final long serialVersionUID = 1L;
-		private final String[] cols = { "Player", "Team", "Callname" };
+		private final String[] cols = { "ID", "Player", "Team", "Callname" };
 
 		public int getRowCount() {
 			return shown.size();
@@ -531,12 +770,19 @@ public class CallnamesPanel extends JPanel {
 			return cols[c];
 		}
 
+		public Class<?> getColumnClass(int c) {
+			return c == 0 ? Integer.class : String.class;
+		}
+
 		public Object getValueAt(int r, int c) {
 			int id = shown.get(r);
 			if (c == 0) {
-				return new Player(of, id, 0).name;
+				return Integer.valueOf(id);
 			}
 			if (c == 1) {
+				return new Player(of, id, 0).name;
+			}
+			if (c == 2) {
 				String t = teamOf.get(id);
 				return t == null ? "" : t;
 			}
@@ -576,9 +822,11 @@ public class CallnamesPanel extends JPanel {
 			JOptionPane.showMessageDialog(this, "Choose a player first.");
 			return;
 		}
-		int r = table.getSelectedRow();
 		CallnameList.set(of, id, v);
-		model.fireTableRowsUpdated(r, r);
+		int r = shown.indexOf(id);
+		if (r >= 0) {
+			model.fireTableRowsUpdated(r, r);
+		}
 		status.setText(new Player(of, id, 0).name + ": callname " + callnameText(v)
 				+ ". Remember to save the option file (File > Save).");
 	}
