@@ -74,7 +74,7 @@ You need a **JDK 8+**.
 ./build.sh        (Linux / macOS)
 build.bat         (Windows)
 ```
-The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.AIo.jar`. Pushing a tag with that version (for example `0.0.3`) makes GitHub build the jar and publish the release (`.github/workflows/release.yml`). The code is in `src/editor/` (package `editor`, Java 8, Swing); images and help are in `resources/`.
+The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.AIo.jar`. To publish it: GitHub > **Actions** > **Release** > **Run workflow** builds the jar and creates the release for that version (`.github/workflows/release.yml`; pushing a tag equal to the version does the same). The code is in `src/editor/` (package `editor`, Java 8, Swing); images and help are in `resources/`.
 
 ## Technical documentation (for whoever picks this up)
 `docs/` holds everything learned while building it (written in Spanish):

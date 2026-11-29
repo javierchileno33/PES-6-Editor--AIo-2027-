@@ -1,8 +1,10 @@
-# Builds the jar and publishes a GitHub release when a version tag is pushed
-# (0.0.3 or v0.0.3). The tag must match the file VERSION.
+# Builds the jar and publishes a GitHub release for the version in the
+# file VERSION. Start it from the Actions tab ("Release" > "Run workflow"),
+# or push a tag equal to VERSION (0.0.3 or v0.0.3).
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - '[0-9]*'
@@ -22,14 +24,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check the tag against VERSION
+      - name: Version
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           VER="$(tr -d ' \r\n' < VERSION)"
-          if [ "$TAG" != "$VER" ]; then
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$VER" ]; then
             echo "Tag $GITHUB_REF_NAME does not match VERSION ($VER)"; exit 1
           fi
+          TAG="$VER"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"; fi
           echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Build
         run: sh build.sh
@@ -46,6 +50,8 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
           name: PES Editor ${{ env.VER }} AIo
           body_path: notes.md
           files: dist/PES.Editor.${{ env.VER }}.AIo.jar
