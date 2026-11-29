@@ -1,0 +1,45 @@
+# Tests
+
+There is no unit-test framework: the editor is checked with small programs.
+
+## Probes (`probes/editor/*.java`, package `editor`)
+Command-line checks that call the editor classes directly. Build the jar first, then compile and run a probe against it:
+
+```
+./build.sh
+javac -cp dist/PES.Editor.<ver>.AIo.jar -d /tmp/probes tests/probes/editor/C.java
+java  -cp dist/PES.Editor.<ver>.AIo.jar:/tmp/probes editor.C <option file>
+```
+
+Run them from a folder holding a `PES6_patches.properties` that points the option file at a **copy** of a game folder (`<option file path>|game=<game folder>`), because several probes write to PES6.exe, `map.txt` and `kitserver/dat`.
+
+| Probe | Checks |
+|---|---|
+| `A` | AFS entry -> `Adx.decode`; compare with `ffmpeg -i e.adx -f s16le` (it must be identical) |
+| `C` | chant table read, `TeamSwap` moves chants, `Chants.freeRef`, `install`, `restore` |
+| `M`, `M2` | `LeagueMove` across League A/B pages; chants follow every club |
+| `B` | `CallnameSounds.bring` (same number / free number) |
+| `K2`, `HK` | `KitserverInstall` with the built-in files; `hook` gives the same bytes as kitserver's `setup.exe` |
+| `V`, `F` | face/hair `.bin` mesh sanity and a render of face + hair (`HeadRender`) |
+| `T`, `R` | face types of players with GDB faces; byte diff of one player record between two option files |
+
+## GUI harnesses (`gui/*.java`, default package)
+They start the editor under `xvfb-run`, open an option file through the file chooser, then click by reflection and save screenshots.
+`G6` has the helpers (field access, find button or chooser, wait for dialog, screenshot).
+
+```
+javac -cp dist/PES.Editor.<ver>.AIo.jar -d /tmp/gui tests/gui/*.java
+xvfb-run -a -s "-screen 0 1600x1000x24" java -cp dist/PES.Editor.<ver>.AIo.jar:/tmp/gui G22 <option file> 98
+```
+
+| Harness | Covers |
+|---|---|
+| `G20` | Team tab, Squad window, Kits window |
+| `G21` | League pages in the Team tab (page 1 / page 2) |
+| `G22`, `G24`, `G26` | Chants tab: per-song Play / Export / Import / Delete |
+| `G25`, `G26` | Callnames tab: sorting, Share callname, Bring sounds, Export/Import callname |
+| `G27` | Tools menu and Install core modules |
+
+Some harnesses still have the maintainer's scratch paths (`/tmp/ex/e.adx` is any ADX file, `/tmp/other/dat/s_sound.afs` is another patch's commentary archive). Change them before running.
+
+Game files are **not** in this repository. Use your own copies of a PES 6 install and patch, never the originals.

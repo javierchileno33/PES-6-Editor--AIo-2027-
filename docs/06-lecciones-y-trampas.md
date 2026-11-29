@@ -20,3 +20,11 @@
 - Los escudos "por defecto" van ligados al cupo: antes de mover un club de cupo, hay que pasar su escudo al OF.
 - Algunos pelos traen vértices basura (|coordenada| > 120) y algunas caras traen el cuello en la malla: ignorarlos al encuadrar.
 - En scripts, nunca `rm -rf $VAR` sin `"${VAR:?}"`.
+- `build.sh` oculta la salida del primer intento de compilación: para ver los errores, compilar directamente con `javac`.
+- En Swing, `fireTableDataChanged()` borra la selección de la tabla: guardarla y volver a seleccionar (`CallnamesPanel.redraw`).
+- Un panel nuevo más ancho que los otros agranda toda la ventana (que no se puede redimensionar): fijar su tamaño preferido en unos 780 x 560.
+- Muchas entradas de los AFS de sonido son ADX "vacíos" de 72 bytes. Un callname o chant que apunta ahí no suena.
+- Para cambiar sonidos o textos del juego, no reescribir AFS de cientos de MB: poner el archivo con afs2fs (`kitserver/dat/<archivo>.afs/unknow_NNNNN.ext`).
+- Los bytes que cambia `setup.exe` de kitserver salen de comparar el exe antes y después: así el editor puede hacer lo mismo sin adivinar.
+- Desde la sesión del agente no se pudieron crear tags ni releases en GitHub (403). El workflow "Release" lo lanza el mantenedor con "Run workflow".
+- No descompilar herramientas cerradas de otros (PES Editor Deluxe): los formatos se sacan de los datos y se documentan.
