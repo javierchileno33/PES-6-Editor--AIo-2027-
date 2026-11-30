@@ -664,6 +664,18 @@ public class Editor extends JFrame {
 			}
 		});
 		tool.add(gameDirItem);
+		JMenuItem sortItem = new JMenuItem("Sort all club leagues A-Z...");
+		sortItem.setToolTipText("Puts the clubs of every league in alphabetical order, in the game too (they swap slots)");
+		sortItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				teamPan.sortAllLeagues();
+			}
+		});
+		tool.add(sortItem);
 		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
 		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");
 		coreItem.addActionListener(new ActionListener() {

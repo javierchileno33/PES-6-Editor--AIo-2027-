@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.21 AIo (2026-11-30)
+- Sort A-Z: right click on a league title in the Team tab > "Sort the teams A-Z (in the game too)", or Tools > "Sort all club leagues A-Z..." for every league (each page on its own). The clubs swap slots, so the game shows the new order; name, emblem, colours, stadium, kits, squad, tactics, kitserver kits (and anthems, logos, stadiums) and chants go with each club. Spanish alphabetical order, accents and capitals do not count. PES6.exe and the map.txt files are backed up.
+  - A game emblem belongs to the slot, so it is copied into the option file to travel with its club: the window says how many of the free emblem places it uses, and refuses if there are not enough or if the game emblems cannot be read (Tools > Folders of this patch).
+
 ## 0.0.20 AIo (2026-11-30)
 - Kits window: new "Export kit(s)..." button. Exports the selected kit or all the kits of the team, as a .zip or as a folder. Parts taken from other folders (shirt/shorts/socks.folder) that do not go in the export, and the mask, are copied in, so the export works on its own; it can be brought into any patch with "Import kit(s)...".
 - Squad and tactics: new "Clean look..." button, for after importing a team or a player from another patch. It opens the squad with multiple selection (Ctrl+A all, Ctrl+click one more, Shift+click a range; the player selected in the squad comes preselected) and takes away, for the chosen players:

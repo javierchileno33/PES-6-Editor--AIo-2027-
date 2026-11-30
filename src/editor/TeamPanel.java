@@ -616,6 +616,18 @@ public class TeamPanel extends JPanel implements ActionListener,
 			list.setSelectedIndex(row);
 			final int i = teamAt(row);
 			if (i < 0) {
+				final LeagueGroups.Group hg = groupAt(row);
+				if (LeagueSort.sortable(hg)) {
+					javax.swing.JPopupMenu hm = new javax.swing.JPopupMenu();
+					javax.swing.JMenuItem so = new javax.swing.JMenuItem("Sort the teams A-Z (in the game too)...");
+					so.addActionListener(new ActionListener() {
+						public void actionPerformed(ActionEvent a) {
+							sortLeague(hg);
+						}
+					});
+					hm.add(so);
+					hm.show(list, e.getX(), e.getY());
+				}
 				return;
 			}
 			final String title = teamTitle(i);
@@ -921,6 +933,184 @@ public class TeamPanel extends JPanel implements ActionListener,
 			javax.swing.JOptionPane.showMessageDialog(this, "Failed:\n" + ex.getMessage()
 					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", "Move to another league",
 					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	// ------------------------------------------------------------ A-Z
+
+	/** Group (as now) with the given key, or null. */
+	private LeagueGroups.Group groupByKey(String key) {
+		for (LeagueGroups.Group g : LeagueGroups.all(of)) {
+			if (g.key.equals(key)) {
+				return g;
+			}
+		}
+		return null;
+	}
+
+	/** Puts the clubs of one league in alphabetical order (they swap slots). */
+	void sortLeague(LeagueGroups.Group g) {
+		final String title = "Sort A-Z";
+		java.util.List<int[]> sw = LeagueSort.plan(of, g);
+		String gname = nameOfGroup(g.key);
+		if (sw.isEmpty()) {
+			javax.swing.JOptionPane.showMessageDialog(this, gname + " is already in alphabetical order.", title,
+					javax.swing.JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		int need = LeagueSort.emblemsNeeded(of, sw), free = Emblems.getFree128(of);
+		if (need > free) {
+			javax.swing.JOptionPane.showMessageDialog(this, "This needs " + need + " emblem places in the option file "
+					+ "(a game emblem belongs to the slot, so it is copied into the option file to travel with its club) "
+					+ "and there are " + free + " left.\nDelete emblems you do not use and try again.", title,
+					javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		java.util.List<String> bad = LeagueSort.unreadableEmblems(of, sw);
+		if (!bad.isEmpty()) {
+			javax.swing.JOptionPane.showMessageDialog(this, "The editor cannot read the game emblem of " + bad.size()
+					+ (bad.size() == 1 ? " club" : " clubs") + " (" + String.join(", ", bad.subList(0, Math.min(5, bad.size())))
+					+ (bad.size() > 5 ? "..." : "") + ").\nA game emblem belongs to the slot, so after sorting the clubs "
+					+ "would show each other's emblems.\n\nSet up Tools > Folders of this patch (emblems: 0_text.afs) "
+					+ "and try again.", title, javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		java.util.List<String> names = LeagueSort.sortedNames(of, g);
+		StringBuilder q = new StringBuilder("<html><b>Put the " + names.size() + " teams of " + esc(gname)
+				+ " in alphabetical order?</b><br><br><table cellpadding=0><tr><td valign=top>");
+		int half = (names.size() + 1) / 2;
+		for (int k = 0; k < names.size(); k++) {
+			if (k == half) {
+				q.append("</td><td>&nbsp;&nbsp;&nbsp;&nbsp;</td><td valign=top>");
+			}
+			q.append(k + 1).append(". ").append(esc(names.get(k))).append("<br>");
+		}
+		q.append("</td></tr></table><br>");
+		if (need > 0) {
+			q.append("Uses ").append(need).append(" of the ").append(free).append(" free emblem places of the option file ")
+					.append("(a game emblem belongs to the slot,<br>so it is copied into the option file to travel with its club).<br><br>");
+		}
+		q.append("The clubs swap slots (").append(sw.size()).append(sw.size() == 1 ? " swap" : " swaps")
+				.append("), so the game shows them in this order too.<br>Name, emblem, kits, squad, tactics, kitserver kits ")
+				.append("and chants go with each club.<br><br>PES6.exe and the map.txt files are backed up. <b>Close the game</b> ")
+				.append("before accepting.<br>Then save the option file (File &gt; Save).</html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), title, javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String rep = LeagueSort.apply(of, sw);
+			afterSort();
+			javax.swing.JOptionPane.showMessageDialog(this, gname + " is in alphabetical order.\n\n" + rep
+					+ "\nRemember to save the option file (File > Save).", title, javax.swing.JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			afterSort();
+			javax.swing.JOptionPane.showMessageDialog(this, "Failed:\n" + ex.getMessage()
+					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", title,
+					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/** All the club leagues (each page on its own) in alphabetical order. */
+	void sortAllLeagues() {
+		final String title = "Sort all leagues A-Z";
+		java.util.List<String> keys = new java.util.ArrayList<String>();
+		java.util.List<String> lines = new java.util.ArrayList<String>();
+		int swaps = 0;
+		java.util.Set<Integer> moved = new java.util.HashSet<Integer>();
+		for (LeagueGroups.Group g : LeagueGroups.all(of)) {
+			if (!LeagueSort.sortable(g)) {
+				continue;
+			}
+			java.util.List<int[]> sw = LeagueSort.plan(of, g);
+			if (sw.isEmpty()) {
+				continue;
+			}
+			keys.add(g.key);
+			lines.add(nameOfGroup(g.key) + " (" + sw.size() + (sw.size() == 1 ? " swap)" : " swaps)"));
+			swaps += sw.size();
+			for (int[] x : sw) {
+				moved.add(Integer.valueOf(x[0]));
+				moved.add(Integer.valueOf(x[1]));
+			}
+		}
+		if (keys.isEmpty()) {
+			javax.swing.JOptionPane.showMessageDialog(this, "All the leagues are already in alphabetical order.", title,
+					javax.swing.JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		java.util.List<int[]> allSw = new java.util.ArrayList<int[]>();
+		for (Integer c : moved) {
+			allSw.add(new int[] { c.intValue(), c.intValue() });
+		}
+		java.util.List<String> bad = LeagueSort.unreadableEmblems(of, allSw);
+		if (!bad.isEmpty()) {
+			javax.swing.JOptionPane.showMessageDialog(this, "The editor cannot read the game emblem of " + bad.size()
+					+ (bad.size() == 1 ? " club" : " clubs") + ".\nA game emblem belongs to the slot, so after sorting the "
+					+ "clubs would show each other's emblems.\n\nSet up Tools > Folders of this patch (emblems: 0_text.afs) "
+					+ "and try again.", title, javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		int need = 0;
+		for (Integer c : moved) {
+			if (Clubs.getEmblem(of, c.intValue()) < Clubs.firstFlag) {
+				need++;
+			}
+		}
+		int free = Emblems.getFree128(of);
+		if (need > free) {
+			javax.swing.JOptionPane.showMessageDialog(this, "This needs " + need + " emblem places in the option file "
+					+ "and there are " + free + " left.\nSort the leagues one by one (right click on a league title) "
+					+ "or delete emblems you do not use.", title, javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		StringBuilder q = new StringBuilder("<html><b>Put every club league in alphabetical order?</b><br><br>");
+		for (String l : lines) {
+			q.append("&bull; ").append(esc(l)).append("<br>");
+		}
+		if (need > 0) {
+			q.append("<br>Uses ").append(need).append(" of the ").append(free).append(" free emblem places of the option file.<br>");
+		}
+		q.append("<br>Each page of a league is sorted on its own. The clubs swap slots, so the game shows the new order;<br>")
+				.append("name, emblem, kits, squad, tactics, kitserver kits and chants go with each club.<br><br>")
+				.append("PES6.exe and the map.txt files are backed up. <b>Close the game</b> before accepting.<br>")
+				.append("Then save the option file (File &gt; Save).</html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), title, javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		StringBuilder rep = new StringBuilder();
+		try {
+			for (String k : keys) {
+				LeagueGroups.Group g = groupByKey(k);
+				java.util.List<int[]> sw = LeagueSort.plan(of, g);
+				if (!sw.isEmpty()) {
+					String r = LeagueSort.apply(of, sw);
+					for (String line : r.split("\n")) {
+						if (line.startsWith("Warning") && rep.indexOf(line) < 0) {
+							rep.append(line).append('\n');
+						}
+					}
+				}
+			}
+			afterSort();
+			javax.swing.JOptionPane.showMessageDialog(this, keys.size() + (keys.size() == 1 ? " league" : " leagues")
+					+ " sorted (" + swaps + " swaps).\nKits, chants and the rest moved with the clubs; backups were made.\n"
+					+ rep + "\nRemember to save the option file (File > Save).", title,
+					javax.swing.JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			afterSort();
+			javax.swing.JOptionPane.showMessageDialog(this, "Failed:\n" + ex.getMessage()
+					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", title,
+					javax.swing.JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void afterSort() {
+		refresh();
+		tran.refresh();
+		if (flagPan != null) {
+			flagPan.refresh();
 		}
 	}
 
