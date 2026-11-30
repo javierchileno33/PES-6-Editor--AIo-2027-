@@ -106,10 +106,8 @@ public class LeagueEditPanel extends JPanel {
 			st.append("League logos not found: ").append(tx.error())
 					.append(".\nCheck Tools > Folders of this patch > Auto search.");
 		} else {
-			List<String> comp = present(tx, g.compTextures());
-			if (!comp.isEmpty()) {
-				logos.add(box("League logo", comp, tx));
-			}
+			// the competition logo is edited in the League/Cup tab; here only the
+			// team selector buttons of this group
 			for (int i = 0; i < g.menu.length; i++) {
 				List<String> m = new ArrayList<String>();
 				m.add(g.menu[i]);
@@ -121,7 +119,10 @@ public class LeagueEditPanel extends JPanel {
 			st.append("Logos are read from and saved to ").append(tx.file().getAbsolutePath())
 					.append(" (or its afs2fs loose file if the patch uses one). A .bak backup is made before changing them.");
 			if (logos.getComponentCount() == 0) {
-				st.append("\nThis group has no logos of its own in the game.");
+				st.append("\nThis group has no team selector button of its own in the game.");
+			}
+			if (g.leagueSlot >= 0) {
+				st.append("\nThe league logo is in the League/Cup tab (#").append(g.leagueSlot).append(").");
 			}
 		}
 		status.setText(st.toString());

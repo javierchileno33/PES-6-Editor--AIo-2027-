@@ -85,9 +85,10 @@ public class LeaguePanel extends JPanel {
 			public Component getListCellRendererComponent(JList l, Object v, int i, boolean s, boolean f) {
 				int n = ((Integer) v).intValue();
 				String custom = custom(n);
-				String text = "#" + n + "   " + (custom != null ? custom : hint(n) + "  (patch's name)");
+				String text = "#" + n + "   " + (custom != null ? custom : hint(n))
+						+ (unused(n) ? "  (not in the game)" : custom != null ? "" : "  (patch's name)");
 				JLabel c = (JLabel) super.getListCellRendererComponent(l, text, i, s, f);
-				if (custom == null && !s) {
+				if ((custom == null || unused(n)) && !s) {
 					c.setForeground(Color.GRAY);
 				}
 				return c;
@@ -225,6 +226,11 @@ public class LeaguePanel extends JPanel {
 		return n < 27 ? d + " Cup" : d;
 	}
 
+	/** Slots the game never shows: the German league (#3) and its cup (#14). */
+	static boolean unused(int n) {
+		return n == 3 || n == FIRST_CUP + 3;
+	}
+
 	/** What the game probably shows when the slot has no name of its own. */
 	String hint(int n) {
 		if (n < FIRST_CUP) {
@@ -241,6 +247,10 @@ public class LeaguePanel extends JPanel {
 
 	/** Where the competition is played (checked in game with The Den, slots 18-23 and 28). */
 	static String where(int n) {
+		if (unused(n)) {
+			return "not used. PES 6 has no German league: the game keeps the name and the logos of this slot, "
+					+ "but no menu shows it";
+		}
 		if (n < FIRST_CUP) {
 			return n < 7 ? "League mode" : "Master League";
 		}
@@ -271,7 +281,7 @@ public class LeaguePanel extends JPanel {
 		String c = custom(n);
 		String tt = teamTab(n);
 		title.setText("#" + n + "  " + (c != null ? c : hint(n)));
-		StringBuilder i = new StringBuilder("<html>").append(n < FIRST_CUP ? "League" : "Cup").append(" slot #")
+		StringBuilder i = new StringBuilder("<html><div style='width:380px'>").append(n < FIRST_CUP ? "League" : "Cup").append(" slot #")
 				.append(n).append(" (in the original game: ").append(KitsDialog.esc(defaultName(n))).append(")");
 		i.append("<br>In the game: ").append(where(n));
 		if (tt != null) {
@@ -279,7 +289,7 @@ public class LeaguePanel extends JPanel {
 		}
 		i.append("<br>").append(c != null ? "The game shows the name written here."
 				: "Not set in the option file: the game shows the patch's own name.");
-		info.setText(i.append("</html>").toString());
+		info.setText(i.append("</div></html>").toString());
 		nameField.setText(c != null ? c : hint(n));
 		resetName.setEnabled(c != null);
 		// logos

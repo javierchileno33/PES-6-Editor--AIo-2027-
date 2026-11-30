@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.13 AIo (2026-11-29)
+- Team tab: a league title no longer shows the league logo (it is edited in the League/Cup tab); it keeps the team selector button.
+- League/Cup: the German league (#3) and its cup (#14) are marked "not in the game". PES 6 has no German league: the option file keeps a name for it and the game files keep its logos (The Den put the Fantasy League logo there), but no menu shows it.
+
 ## 0.0.12 AIo (2026-11-29)
 - Edit player (from Squad and tactics): new "Name and shirt" row to change the player's name (up to 15 letters), what his shirt says (up to 15 characters; accents removed, the game only has A-Z, dot, space and _) and his shirt number in that team (1-99, not repeated in the squad). Renaming keeps his callname (PES Editor used to clear it).
 - Squad and tactics: the role list of a starter is split into Defence, Midfield and Attack, and every acronym shows its full name on mouse over (also the selected role). The position checkboxes of Edit player show their full names too.
