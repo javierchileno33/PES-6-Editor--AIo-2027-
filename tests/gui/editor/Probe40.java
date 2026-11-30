@@ -1,0 +1,2 @@
+package editor;
+public class Probe40 { public static String look(OptionFile of, java.util.List<Integer> ids){ StringBuilder b=new StringBuilder(); for(int id: ids) b.append(id).append(":h").append(Stats.getValue(of,id,Stats.height)).append("w").append(Stats.getValue(of,id,Stats.weight)).append("sk").append(Stats.getValue(of,id,Stats.skin)).append("ft").append(Stats.getValue(of,id,Stats.faceType)).append("hr").append(Stats.getValue(of,id,Stats.hair)).append(' '); return b.toString(); } }

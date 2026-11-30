@@ -62,6 +62,7 @@ public class TeamSquadDialog extends JDialog {
 	private final JButton deleteButton = new JButton("Delete player");
 	private final JButton exportButton = new JButton("Export player...");
 	private final JButton importButton = new JButton("Import player...");
+	private final JButton cleanButton = new JButton("Clean look...");
 
 	public TeamSquadDialog(Frame owner, OptionFile opf, PlayerDialog pd) {
 		super(owner, "Squad and tactics", true);
@@ -132,12 +133,20 @@ public class TeamSquadDialog extends JDialog {
 		});
 		deleteButton.setEnabled(false);
 		exportButton.setEnabled(false);
-		JPanel editRow = new JPanel(new java.awt.GridLayout(2, 2, 4, 4));
+		cleanButton.setToolTipText("Takes away the face, hair and tattoos of the chosen players (use it after importing "
+				+ "a team or a player)");
+		cleanButton.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent a) {
+				cleanLook();
+			}
+		});
+		JPanel editRow = new JPanel(new java.awt.GridLayout(3, 2, 4, 4));
 		editRow.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 		editRow.add(editButton);
 		editRow.add(deleteButton);
 		editRow.add(exportButton);
 		editRow.add(importButton);
+		editRow.add(cleanButton);
 
 		JPanel card = new JPanel(new BorderLayout(0, 4));
 		card.setBorder(BorderFactory.createTitledBorder("Player"));
@@ -221,6 +230,32 @@ public class TeamSquadDialog extends JDialog {
 			return (Player) o;
 		}
 		return null;
+	}
+
+	/** Clean look for players of this squad (the selected one comes preselected). */
+	private void cleanLook() {
+		java.util.List<Player> ps = new java.util.ArrayList<Player>();
+		int pre = -1;
+		int sel = formPan.squadList.getSelectedIndex();
+		for (int k = 0; k < formPan.squadList.getModel().getSize(); k++) {
+			Object o = formPan.squadList.getModel().getElementAt(k);
+			if (o instanceof Player && ((Player) o).index > 0) {
+				if (k == sel) {
+					pre = ps.size();
+				}
+				ps.add((Player) o);
+			}
+		}
+		if (ps.isEmpty()) {
+			return;
+		}
+		if (CleanLook.show(this, of, ps, pre >= 0 ? new int[] { pre } : null, teamTitle)) {
+			formPan.refresh(formIndex);
+			if (sel >= 0 && sel < formPan.squadList.getModel().getSize()) {
+				formPan.squadList.setSelectedIndex(sel);
+			}
+			showPlayer();
+		}
 	}
 
 	private void editSelected() {

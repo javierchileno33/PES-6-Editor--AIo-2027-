@@ -191,6 +191,13 @@ final class KitsDialog extends JDialog {
 				toggle();
 			}
 		});
+		JButton exp = new JButton("Export kit(s)...");
+		exp.setToolTipText("Copies this kit or all the kits of the team to a folder or a .zip, ready to import in another patch");
+		exp.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				doExport();
+			}
+		});
 		JButton open = new JButton("Open folder");
 		open.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -213,6 +220,7 @@ final class KitsDialog extends JDialog {
 		});
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
 		buttons.add(imp);
+		buttons.add(exp);
 		buttons.add(replaceBut);
 		buttons.add(toggleBut);
 		buttons.add(open);
@@ -850,6 +858,211 @@ final class KitsDialog extends JDialog {
 		}
 		KitsDialog.forget(dir);
 		return n;
+	}
+
+	// ------------------------------------------------------------ export
+
+	private static File lastExportDir;
+
+	/** Copies the selected kit or all the active kits to a folder or a .zip (self-contained). */
+	private void doExport() {
+		List<Kit> all = new ArrayList<Kit>();
+		for (Kit k : kits(teamDir)) {
+			if (!k.off) {
+				all.add(k);
+			}
+		}
+		if (all.isEmpty()) {
+			JOptionPane.showMessageDialog(this, "This team has no kits to export.", "Export kits",
+					JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		Kit sel = list.getSelectedValue();
+		javax.swing.JRadioButton one = new javax.swing.JRadioButton(sel == null || sel.off ? "Only the selected kit"
+				: "Only this kit: " + sel.toString());
+		javax.swing.JRadioButton every = new javax.swing.JRadioButton("All the kits of the team (" + all.size() + ")");
+		javax.swing.ButtonGroup bg = new javax.swing.ButtonGroup();
+		bg.add(one);
+		bg.add(every);
+		one.setEnabled(sel != null && !sel.off);
+		(one.isEnabled() ? one : every).setSelected(true);
+		javax.swing.JRadioButton toZip = new javax.swing.JRadioButton("As a .zip file", true);
+		javax.swing.JRadioButton toDir = new javax.swing.JRadioButton("As a folder");
+		javax.swing.ButtonGroup bg2 = new javax.swing.ButtonGroup();
+		bg2.add(toZip);
+		bg2.add(toDir);
+		JPanel p = new JPanel(new java.awt.GridLayout(0, 1, 2, 2));
+		p.add(new JLabel("What to export:"));
+		p.add(one);
+		p.add(every);
+		p.add(new JLabel(" "));
+		p.add(toZip);
+		p.add(toDir);
+		p.add(new JLabel("<html><font color='#666666'>Parts taken from other folders and the mask are copied in, "
+				+ "so the export works on its own<br>(import it with Import kit(s)... in any patch).</font></html>"));
+		if (JOptionPane.showConfirmDialog(this, p, "Export kits - " + team, JOptionPane.OK_CANCEL_OPTION,
+				JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		List<Kit> what = new ArrayList<Kit>();
+		if (one.isSelected()) {
+			what.add(sel);
+		} else {
+			what.addAll(all);
+		}
+		String base = TeamTransfer.ascii(team).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+		if (one.isSelected()) {
+			base += " " + sel.key();
+		}
+		JFileChooser fc = new JFileChooser(lastExportDir);
+		fc.setDialogTitle("Where to save the kits");
+		if (toZip.isSelected()) {
+			fc.setSelectedFile(new File(fc.getCurrentDirectory(), base + ".zip"));
+			fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Zip file (*.zip)", "zip"));
+		} else {
+			fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+		}
+		if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		File target = fc.getSelectedFile();
+		lastExportDir = toZip.isSelected() ? target.getParentFile() : target;
+		try {
+			File tmp = null;
+			File out;
+			if (toZip.isSelected()) {
+				if (!target.getName().toLowerCase().endsWith(".zip")) {
+					target = new File(target.getParentFile(), target.getName() + ".zip");
+				}
+				if (target.exists() && JOptionPane.showConfirmDialog(this, target.getName() + " exists. Replace it?",
+						"Export kits", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+					return;
+				}
+				tmp = java.nio.file.Files.createTempDirectory("kits").toFile();
+				out = new File(tmp, base);
+			} else {
+				out = new File(target, base);
+				for (int n = 2; out.exists(); n++) {
+					out = new File(target, base + " (" + n + ")");
+				}
+			}
+			int count = exportTo(what, out, one.isSelected());
+			String where;
+			if (tmp != null) {
+				zip(out, target);
+				deleteTree(tmp);
+				where = target.getPath();
+			} else {
+				where = out.getPath();
+			}
+			JOptionPane.showMessageDialog(this, count + (count == 1 ? " kit exported to:\n" : " kits exported to:\n")
+					+ where, "Export kits", JOptionPane.INFORMATION_MESSAGE);
+		} catch (IOException ex) {
+			JOptionPane.showMessageDialog(this, "Could not export: " + ex.getMessage(), "Export kits",
+					JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/**
+	 * Copies kits into out: one kit = out is the kit folder; several = out is
+	 * a team folder with pa, pb, ga... Parts that come from folders that are
+	 * not exported, and the mask, are copied in. Returns the number of kits.
+	 */
+	int exportTo(List<Kit> what, File out, boolean single) throws IOException {
+		java.util.Set<File> inside = new java.util.HashSet<File>();
+		if (!single) {
+			for (Kit k : what) {
+				inside.add(k.dir.getCanonicalFile());
+			}
+		}
+		for (Kit k : what) {
+			File dest = single ? out : new File(out, k.name);
+			copyTree(k.dir, dest, 0);
+			File cfgFile = GdbAssets.childFile(dest, "config.txt");
+			List<String> drop = new ArrayList<String>();
+			for (String part : new String[] { "shirt", "shorts", "socks" }) {
+				String other = k.cfg.get(part + ".folder");
+				if (other == null || other.trim().length() == 0) {
+					continue;
+				}
+				File pd = KitRender.partDir(k.dir, k.cfg, part);
+				if (pd.equals(k.dir) || inside.contains(pd.getCanonicalFile())) {
+					continue; // same kit, or another kit that goes in the export too
+				}
+				File tex = KitRender.partFile(pd, part);
+				if (tex != null) {
+					String ext = tex.getName().substring(tex.getName().lastIndexOf('.'));
+					copy(tex, new File(dest, part + ext.toLowerCase()));
+				}
+				drop.add(part + ".folder");
+			}
+			if (cfgFile != null && !drop.isEmpty()) {
+				commentOut(cfgFile, drop);
+			}
+			String mask = k.cfg.get("mask");
+			if (mask != null && mask.length() > 0 && GdbAssets.childFile(dest, mask) == null) {
+				File m = GdbAssets.childFile(k.dir.getParentFile(), mask);
+				if (m == null) {
+					File masks = gdb.categoryDir("uni") == null ? null
+							: GdbAssets.child(gdb.categoryDir("uni"), "masks");
+					m = masks == null ? null : GdbAssets.childFile(masks, mask);
+				}
+				if (m == null) {
+					File sm = findMasks(k.dir);
+					m = sm == null ? null : GdbAssets.childFile(sm, mask);
+				}
+				if (m != null) {
+					copy(m, new File(dest, m.getName()));
+				}
+			}
+		}
+		return what.size();
+	}
+
+	private static void zip(File dir, File zipFile) throws IOException {
+		java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(zipFile));
+		try {
+			zipAdd(z, dir, dir.getName() + "/");
+		} finally {
+			z.close();
+		}
+	}
+
+	private static void zipAdd(java.util.zip.ZipOutputStream z, File f, String name) throws IOException {
+		if (f.isDirectory()) {
+			z.putNextEntry(new java.util.zip.ZipEntry(name));
+			z.closeEntry();
+			File[] l = f.listFiles();
+			if (l != null) {
+				Arrays.sort(l);
+				for (File c : l) {
+					zipAdd(z, c, name + c.getName() + (c.isDirectory() ? "/" : ""));
+				}
+			}
+			return;
+		}
+		z.putNextEntry(new java.util.zip.ZipEntry(name));
+		InputStream in = new FileInputStream(f);
+		try {
+			byte[] b = new byte[65536];
+			int n;
+			while ((n = in.read(b)) > 0) {
+				z.write(b, 0, n);
+			}
+		} finally {
+			in.close();
+		}
+		z.closeEntry();
+	}
+
+	private static void deleteTree(File f) {
+		File[] l = f.listFiles();
+		if (l != null) {
+			for (File c : l) {
+				deleteTree(c);
+			}
+		}
+		f.delete();
 	}
 
 	// ------------------------------------------------------------ files

@@ -861,6 +861,12 @@ public final class TeamTransfer {
 	 */
 	static void editMap(GdbAssets gdb, String cat, Set<Integer> ids, int inPlaceId, List<String> add,
 			String stamp) throws IOException {
+		editMap(gdb, cat, ids, inPlaceId, add, stamp, "replaced on import");
+	}
+
+	/** Comments out the lines of ids (with "# note stamp") and adds lines; map.txt is backed up first. */
+	static void editMap(GdbAssets gdb, String cat, Set<Integer> ids, int inPlaceId, List<String> add,
+			String stamp, String note) throws IOException {
 		File cd = gdb.categoryDir(cat);
 		if (cd == null) {
 			cd = new File(gdb.dir(), cat);
@@ -888,7 +894,7 @@ public final class TeamTransfer {
 					continue;
 				}
 				if (ids.contains(id)) {
-					lines.set(i, "#" + lines.get(i) + "   # replaced on import " + stamp);
+					lines.set(i, "#" + lines.get(i) + "   # " + note + " " + stamp);
 					changed = true;
 					if (id == inPlaceId && insertAt < 0) {
 						insertAt = i + 1;

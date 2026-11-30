@@ -39,6 +39,8 @@ xvfb-run -a -s "-screen 0 1600x1000x24" java -cp dist/PES.Editor.<ver>.AIo.jar:/
 | `G22`, `G24`, `G26` | Chants tab: per-song Play / Export / Import / Delete |
 | `G25`, `G26` | Callnames tab: sorting, Share callname, Bring sounds, Export/Import callname |
 | `G27` | Tools menu and Install core modules |
+| `G40` | Clean look on a whole squad with Ctrl+A (needs a writable GDB copy and `gui/editor/Probe40.java`); height/weight/skin unchanged, map lines commented out (args: option file, game folder, team list index) |
+| `G41` | Kits window > Export kit(s): all kits as .zip, one kit as a folder (args: option file, club index, output folder) |
 | `G39` | Team tab > Load emblem with a white-background PNG: asks, removes the background, emblem corner transparent and white inside kept (args: option file, png, club index) |
 | `G37` | League/Cup Teams box for all 29 slots (args: option file, Den game folder) |
 | `G34` | Squad and tactics: role list with categories and tooltips; Edit player name, shirt, number (refuses a repeated number) (args: option file, club index) |

@@ -2,6 +2,13 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.20 AIo (2026-11-30)
+- Kits window: new "Export kit(s)..." button. Exports the selected kit or all the kits of the team, as a .zip or as a folder. Parts taken from other folders (shirt/shorts/socks.folder) that do not go in the export, and the mask, are copied in, so the export works on its own; it can be brought into any patch with "Import kit(s)...".
+- Squad and tactics: new "Clean look..." button, for after importing a team or a player from another patch. It opens the squad with multiple selection (Ctrl+A all, Ctrl+click one more, Shift+click a range; the player selected in the squad comes preselected) and takes away, for the chosen players:
+  - face and hair: their lines in GDB faces/map.txt and hair/map.txt are commented out, and in the option file a preset face becomes a "build" face and a special hair (id 1026 and up) the standard hair 0;
+  - tattoos: their line in GDB skins/map.txt is commented out (gloves on that same line go too, and the report says how many).
+  - Height, weight, skin colour and abilities are not touched. The map.txt files are backed up (map.txt.bak-<date>) and no file is deleted. Each row shows what the player has (face, hair, tattoos from the GDB, special face or hair) or "(plain)".
+
 ## 0.0.19 AIo (2026-11-30)
 - Loading an image without transparency (a PNG or JPG with a white or other plain background) as a club emblem (Team tab > Load emblem) or as a league/cup logo or menu button now asks whether to remove that background, showing the image before and after. The background is the colour of most of the image's border; only the part connected to the border is removed, so the same colour inside the crest stays, and the outline gets a soft edge. Images that already have a transparent part are loaded as they are.
 
