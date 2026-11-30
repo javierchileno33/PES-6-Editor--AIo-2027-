@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.27 AIo (2026-11-30)
+- Squad and tactics: moved "Clean look..." below the player list alongside a new **"Assign generic looks..."** button.
+- **"Assign generic looks..."**: preselects all players in the squad without a GDB face (multi-select with Ctrl+click / Shift+click) and assigns each one a unique, authentic PES 6 internal "build" face (head, brows, eyes, nose, cheeks, mouth, jaw), standard hair, facial hair and regional skin tone matching their nationality / geographic region (drawn from real internal build-face donors of the same nationality or region in the option file, with built-in PES 6 fallbacks). Optional "Keep each player's current skin colour" checkbox; height, weight, physique, boots, abilities, nationality and age are never touched.
+
 ## 0.0.26 AIo (2026-11-30)
 - GDB face/hair browser: remembers whether you last used an external GDB ("Other GDB...") and automatically opens straight into that last GDB next time you open the window, until you click "This patch's GDB" to switch back.
 

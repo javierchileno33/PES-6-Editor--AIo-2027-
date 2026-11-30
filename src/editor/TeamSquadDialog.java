@@ -63,6 +63,7 @@ public class TeamSquadDialog extends JDialog {
 	private final JButton exportButton = new JButton("Export player...");
 	private final JButton importButton = new JButton("Import player...");
 	private final JButton cleanButton = new JButton("Clean look...");
+	private final JButton genericButton = new JButton("Assign generic looks...");
 
 	public TeamSquadDialog(Frame owner, OptionFile opf, PlayerDialog pd) {
 		super(owner, "Squad and tactics", true);
@@ -140,13 +141,23 @@ public class TeamSquadDialog extends JDialog {
 				cleanLook();
 			}
 		});
-		JPanel editRow = new JPanel(new java.awt.GridLayout(3, 2, 4, 4));
+		genericButton.setToolTipText("Assigns regional PES 6 internal build faces, hair and skin tones "
+				+ "based on each player's nationality (players without a GDB face preselected)");
+		genericButton.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent a) {
+				assignGenericLooks();
+			}
+		});
+		formPan.squadBottom.setBorder(BorderFactory.createEmptyBorder(4, 2, 2, 2));
+		formPan.squadBottom.add(cleanButton);
+		formPan.squadBottom.add(genericButton);
+
+		JPanel editRow = new JPanel(new java.awt.GridLayout(2, 2, 4, 4));
 		editRow.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 		editRow.add(editButton);
 		editRow.add(deleteButton);
 		editRow.add(exportButton);
 		editRow.add(importButton);
-		editRow.add(cleanButton);
 
 		JPanel card = new JPanel(new BorderLayout(0, 4));
 		card.setBorder(BorderFactory.createTitledBorder("Player"));
@@ -250,6 +261,28 @@ public class TeamSquadDialog extends JDialog {
 			return;
 		}
 		if (CleanLook.show(this, of, ps, pre >= 0 ? new int[] { pre } : null, teamTitle)) {
+			formPan.refresh(formIndex);
+			if (sel >= 0 && sel < formPan.squadList.getModel().getSize()) {
+				formPan.squadList.setSelectedIndex(sel);
+			}
+			showPlayer();
+		}
+	}
+
+	/** Assigns regional PES 6 internal build looks to players without a GDB face. */
+	private void assignGenericLooks() {
+		java.util.List<Player> ps = new java.util.ArrayList<Player>();
+		int sel = formPan.squadList.getSelectedIndex();
+		for (int k = 0; k < formPan.squadList.getModel().getSize(); k++) {
+			Object o = formPan.squadList.getModel().getElementAt(k);
+			if (o instanceof Player && ((Player) o).index > 0) {
+				ps.add((Player) o);
+			}
+		}
+		if (ps.isEmpty()) {
+			return;
+		}
+		if (GenericLook.show(this, of, ps, teamTitle)) {
 			formPan.refresh(formIndex);
 			if (sel >= 0 && sel < formPan.squadList.getModel().getSize()) {
 				formPan.squadList.setSelectedIndex(sel);

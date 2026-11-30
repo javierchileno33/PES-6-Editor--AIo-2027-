@@ -66,6 +66,8 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 
 	SquadList squadList;
 
+	JPanel squadBottom = new JPanel(new GridLayout(1, 0, 4, 0));
+
 	PositionList posList;
 
 	JobList sFK;
@@ -548,6 +550,7 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 		panel2.add(panel, BorderLayout.EAST);
 		panel3.add(panel2, BorderLayout.CENTER);
 		panel3.add(formBox, BorderLayout.NORTH);
+		panel3.add(squadBottom, BorderLayout.SOUTH);
 		
 		JPanel setPanel = new JPanel();
 		setPanel.add(adPanel);
