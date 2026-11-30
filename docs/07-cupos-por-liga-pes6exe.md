@@ -63,3 +63,8 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
 - `LeagueGroups` toma las regiones de selecciones del exe.
 - `NationalRegions`: solo el primer o último equipo de una región pasa a la vecina (se corre el límite; máximo 20 por página; una región no puede quedar vacía). Las extras 57–63 se asignan a la Eurocopa (par 21) o a la Copa América (par 23) como rango consecutivo, sin solaparse.
 - Probado con `tests/gui/G33.java` sobre una copia del exe de The Den: ida y vuelta deja el exe idéntico.
+
+## Qué equipos juega cada liga (verificado en el juego con The Den, 2026-11-29)
+- Liga #0 del OF (International League; en The Den "Torneo Clausura"): solo los clubes del grupo **League A** (par 13). The Den tiene 30 clubes argentinos en dos páginas (League A + League B) y el modo Liga deja elegir solo 20: la página 2 no juega.
+- Ligas #1, #2, #4, #5, #6: grupos Premier League, Ligue 1, Serie A, Eredivisie, Primera División (pares 8–12). El código en VA `0xB0B04D` asocia esos pares a las casillas de nombre [1, 2, 4, 5, 6].
+- Copa Africana: la juegan las 8 selecciones de la región África (rango principal).

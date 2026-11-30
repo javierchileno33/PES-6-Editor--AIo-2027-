@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.15 AIo (2026-11-29)
+- League/Cup, Teams box, with what was checked in the game (The Den):
+  - League #0 (International League / Torneo Clausura) takes only the first page (PES6.exe group League A): 20 teams. The clubs of the second page (League B) do not play it.
+  - The African Cup is played by all the teams of the Africa region (8 in The Den).
+
 ## 0.0.14 AIo (2026-11-29)
 - League/Cup: new "Teams" box for every league and cup: where its teams come from and how many there are.
   - Leagues: the Team tab league(s) and the PES6.exe group behind it, with the number of clubs and their team ids.

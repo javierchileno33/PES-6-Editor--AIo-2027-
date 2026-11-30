@@ -242,11 +242,6 @@ public class LeaguePanel extends JPanel {
 		for (int k = 0; k < all.length; k++) {
 			if (!all[k].national && all[k].leagueSlot == n) {
 				l.add(all[k]);
-				// League A has a second menu page (League B) right after it
-				if (k + 1 < all.length && "int2".equals(all[k + 1].key) && "int".equals(all[k].key)
-						&& !all[k + 1].empty()) {
-					l.add(all[k + 1]);
-				}
 			}
 		}
 		return l;
@@ -277,17 +272,25 @@ public class LeaguePanel extends JPanel {
 				b.append(b.length() > 0 ? "<br>" : "").append("&bull; <b>").append(KitsDialog.esc(
 						LeagueGroups.name(of, g))).append("</b> (Team tab): ").append(sz).append(" clubs, ")
 						.append(g.empty() ? "no slots" : range(g.from + 64, g.to + 64));
-				if ("int2".equals(g.key)) {
-					b.append(" (second page; not checked in the game whether it plays this league)");
-				}
+
 				int p = g.exePair();
 				if (p >= 0 && !"int2".equals(g.key)) {
 					b.append(" (PES6.exe group ").append(ExeLeagues.EXE_NAMES[p]).append(")");
 				}
 			}
 			String head = "<b>" + total + " teams</b>. They are the clubs of:<br>";
-			return head + b + "<br>Each page of the team selector holds up to 20. To change them, move clubs in "
-					+ "the Team tab.";
+			if (n == 0) {
+				// League A has a second menu page (League B); checked with The Den: only page 1 plays
+				for (LeagueGroups.Group g : LeagueGroups.all(of)) {
+					if ("int2".equals(g.key) && !g.empty()) {
+						b.append("<br>The ").append(g.size()).append(" clubs of the second page (")
+								.append(KitsDialog.esc(LeagueGroups.name(of, g)))
+								.append(") do not play it: the game takes only the first page (checked in game).");
+					}
+				}
+			}
+			return head + b + "<br>A league has at most 20 teams (one page of the team selector). To change them, "
+					+ "move clubs in the Team tab.";
 		}
 		int l = n - FIRST_CUP;
 		if (l < 7) {
@@ -311,7 +314,8 @@ public class LeaguePanel extends JPanel {
 		case 19:
 			return regionTeams(e, new int[] { 0, 1 }, ExeLeagues.CUP_EXTRA_EUR);
 		case 20:
-			return regionTeams(e, new int[] { 2 }, -1) + "<br>Extra slots (57-63) never play this cup.";
+			return regionTeams(e, new int[] { 2 }, -1) + "<br>Extra slots (57-63) never play this cup. "
+					+ "Checked in game with The Den: all the teams of the region play.";
 		case 21:
 			return regionTeams(e, new int[] { 3 }, ExeLeagues.CUP_EXTRA_AME);
 		case 22:
