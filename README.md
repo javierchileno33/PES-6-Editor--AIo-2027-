@@ -26,7 +26,7 @@ Back up your option file and your game folder before experimenting. The editor m
   - Swap slot with another club.
   - **Move to another league (changing league sizes)**.
   - Export team / Import team here.
-- **Drag a club onto another club** to swap their slots. **Drag a club onto a league title** to move it into that league: that league gets one more team and the old one gets one less (the PES6.exe table is changed, with a backup).
+- **Drag a club above or below another club** (horizontal line) to move its position (shifting intermediate clubs by one slot so the game shows that exact order; dragging between clubs of another league moves it into that league at that exact position). **Drag onto a club** to swap their slots. **Drag onto a league title** to move it into that league (the PES6.exe table is changed, with a backup).
 - **Kits... button** (below the stadium):
   - Lists every kitserver kit of the team (`pa`, `pb`, extra kits, variants, goalkeepers), with the **mini-kit drawn the same way as on the game's strip selection screen**.
   - Choose another kit folder of the patch.

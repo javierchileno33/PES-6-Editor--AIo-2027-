@@ -50,6 +50,15 @@ final class LeagueMove {
 	}
 
 	static Plan plan(OptionFile of, int club, LeagueGroups.Group target) {
+		return plan(of, club, target, -1);
+	}
+
+	/**
+	 * Plans moving club into target league. When targetPos &gt;= 0, also shifts
+	 * the club inside target so it lands at 0-based position targetPos (keeping
+	 * the relative order of target's existing clubs).
+	 */
+	static Plan plan(OptionFile of, int club, LeagueGroups.Group target, int targetPos) {
 		Plan p = new Plan();
 		ExeLeagues ex = ExeLeagues.read(ExeLeagues.exeOf(of));
 		if (!ex.ok()) {
@@ -137,6 +146,23 @@ final class LeagueMove {
 				to[i]++;
 			}
 			to[ti]++;
+		}
+		if (targetPos >= 0) {
+			int dest = from[ti] + targetPos;
+			if (dest < from[ti]) {
+				dest = from[ti];
+			}
+			if (dest > to[ti]) {
+				dest = to[ti];
+			}
+			while (cur < dest) {
+				p.swaps.add(new int[] { cur, cur + 1 });
+				cur++;
+			}
+			while (cur > dest) {
+				p.swaps.add(new int[] { cur, cur - 1 });
+				cur--;
+			}
 		}
 		p.finalSlot = cur;
 		p.values = ex.club.clone();

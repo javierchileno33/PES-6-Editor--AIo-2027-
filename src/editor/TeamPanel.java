@@ -234,16 +234,17 @@ public class TeamPanel extends JPanel implements ActionListener,
 				}
 				if (r != null && r.contains(e.getPoint()) && ok && i >= 0) {
 					String g = PatchConfig.get(of).group(of, i);
-					String t = (g.length() > 0 ? g + " - " : "") + "drag onto another club to swap slots, or onto a league title to move it; right click: more options";
+					String t = (g.length() > 0 ? g + " - " : "")
+							+ "drag above/below a club to move position, onto a club to swap, or onto a league title to change league; right click: more options";
 					return base == null ? t : t + " | " + base;
 				}
 				return base;
 			}
 		};
 		javax.swing.ToolTipManager.sharedInstance().registerComponent(list);
-		// drag a club onto another club (of another league) to exchange their slots
+		// drag a club between clubs to move its position, onto a club to swap, or onto a league title to change league
 		list.setDragEnabled(true);
-		list.setDropMode(javax.swing.DropMode.ON);
+		list.setDropMode(javax.swing.DropMode.ON_OR_INSERT);
 		list.setTransferHandler(new javax.swing.TransferHandler() {
 			public int getSourceActions(javax.swing.JComponent c) {
 				return MOVE;
@@ -262,6 +263,20 @@ public class TeamPanel extends JPanel implements ActionListener,
 					return false;
 				}
 				JList.DropLocation dl = (JList.DropLocation) sup.getDropLocation();
+				if (dl.isInsert()) {
+					InsertTarget it = insertTarget(dl.getIndex());
+					if (it == null) {
+						return false;
+					}
+					int a = selectedTeam();
+					if (a >= 0 && a < Clubs.total && it.group.contains(a)) {
+						int posA = a - it.group.from;
+						if (it.pos == posA || it.pos == posA + 1) {
+							return false;
+						}
+					}
+					return true;
+				}
 				int t = teamAt(dl.getIndex());
 				LeagueGroups.Group g = groupAt(dl.getIndex());
 				return (t >= 0 && t < Clubs.total) || (g != null && !g.national);
@@ -278,7 +293,34 @@ public class TeamPanel extends JPanel implements ActionListener,
 						return false; // from another window / option file
 					}
 					final int a = Integer.parseInt(v.substring(dragTag().length()));
-					final int dropRow = ((JList.DropLocation) sup.getDropLocation()).getIndex();
+					JList.DropLocation dl = (JList.DropLocation) sup.getDropLocation();
+					if (dl.isInsert()) {
+						final InsertTarget it = insertTarget(dl.getIndex());
+						if (it == null) {
+							return false;
+						}
+						final LeagueGroups.Group src = LeagueGroups.of(of, a);
+						if (src != null && src.key.equals(it.group.key)) {
+							int posA = a - src.from;
+							if (it.pos == posA || it.pos == posA + 1) {
+								return false;
+							}
+							final int dest = it.pos < posA ? src.from + it.pos : src.from + it.pos - 1;
+							javax.swing.SwingUtilities.invokeLater(new Runnable() {
+								public void run() {
+									askReorder(a, dest, src);
+								}
+							});
+							return true;
+						}
+						javax.swing.SwingUtilities.invokeLater(new Runnable() {
+							public void run() {
+								askLeagueMove(a, it.group, it.pos);
+							}
+						});
+						return true;
+					}
+					final int dropRow = dl.getIndex();
 					final LeagueGroups.Group dropGroup = groupAt(dropRow);
 					if (dropGroup != null) {
 						javax.swing.SwingUtilities.invokeLater(new Runnable() {
@@ -869,16 +911,26 @@ public class TeamPanel extends JPanel implements ActionListener,
 
 	/** Confirms and moves club a into league g, changing the league sizes in PES6.exe. */
 	void askLeagueMove(int a, LeagueGroups.Group g) {
+		askLeagueMove(a, g, -1);
+	}
+
+	/**
+	 * Confirms and moves club a into league g, optionally placing it at 0-based
+	 * position targetPos inside g (shifting g's existing clubs as needed).
+	 */
+	void askLeagueMove(int a, LeagueGroups.Group g, int targetPos) {
 		if (a < 0 || a >= Clubs.total || g == null) {
 			return;
 		}
-		LeagueMove.Plan plan = LeagueMove.plan(of, a, g);
+		LeagueMove.Plan plan = LeagueMove.plan(of, a, g, targetPos);
 		if (plan.problem != null) {
 			javax.swing.JOptionPane.showMessageDialog(this, plan.problem, "Move to another league",
 					javax.swing.JOptionPane.WARNING_MESSAGE);
 			return;
 		}
-		StringBuilder q = new StringBuilder("<html><b>Move " + esc(team[a]) + " to " + esc(nameOfGroup(g.key)) + "?</b><br><br>");
+		String posNote = targetPos >= 0 ? " (position #" + (targetPos + 1) + ")" : "";
+		StringBuilder q = new StringBuilder("<html><b>Move " + esc(team[a]) + " to " + esc(nameOfGroup(g.key))
+				+ posNote + "?</b><br><br>");
 		q.append("Teams per league (changed in PES6.exe):<br><table cellpadding=1>");
 		for (int i = 0; i < plan.before.size(); i++) {
 			LeagueGroups.Group b = plan.before.get(i), n = plan.after.get(i);
@@ -888,7 +940,10 @@ public class TeamPanel extends JPanel implements ActionListener,
 					.append("</td></tr>");
 		}
 		q.append("</table><br>");
-		if (plan.swaps.size() > 0) {
+		if (plan.swaps.size() > 6) {
+			q.append("So that every league keeps its teams and order, ").append(plan.swaps.size())
+					.append(" slot shifts are made.<br><br>");
+		} else if (plan.swaps.size() > 0) {
 			q.append("So that every league keeps its teams, these slots are swapped:<br>");
 			for (int[] s : plan.swaps) {
 				q.append("&nbsp;&bull; ").append(esc(team[s[0]])).append(" &harr; ").append(esc(team[s[1]])).append("<br>");
@@ -1157,6 +1212,109 @@ public class TeamPanel extends JPanel implements ActionListener,
 		if (javax.swing.JOptionPane.showConfirmDialog(this, p, "Swap clubs", javax.swing.JOptionPane.OK_CANCEL_OPTION,
 				javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION && box.getSelectedIndex() >= 0) {
 			askSwap(a, ids.get(box.getSelectedIndex()).intValue());
+		}
+	}
+
+	private static final class InsertTarget {
+		final LeagueGroups.Group group;
+		final int pos; // 0-based position inside group (0 .. group.size())
+
+		InsertTarget(LeagueGroups.Group group, int pos) {
+			this.group = group;
+			this.pos = pos;
+		}
+	}
+
+	/** Resolves a JList insert row (between two rows) to a club group and 0-based position inside it, or null. */
+	private InsertTarget insertTarget(int insertRow) {
+		if (insertRow <= 0 || insertRow > rows.size()) {
+			return null;
+		}
+		Object prev = rows.get(insertRow - 1);
+		if (prev instanceof LeagueGroups.Group) {
+			LeagueGroups.Group g = (LeagueGroups.Group) prev;
+			return g.national ? null : new InsertTarget(g, 0);
+		}
+		if (prev instanceof Integer) {
+			int prevTeam = ((Integer) prev).intValue();
+			if (prevTeam < 0 || prevTeam >= Clubs.total) {
+				return null;
+			}
+			for (int r = insertRow - 2; r >= 0; r--) {
+				Object o = rows.get(r);
+				if (o instanceof LeagueGroups.Group) {
+					LeagueGroups.Group g = (LeagueGroups.Group) o;
+					return g.national ? null : new InsertTarget(g, (prevTeam - g.from) + 1);
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Confirms and moves club a to slot dest inside its league, shifting the clubs in between. */
+	void askReorder(int a, int dest, LeagueGroups.Group g) {
+		final String title = "Move club position";
+		String err = TeamSwap.check(a, dest);
+		if (err != null) {
+			javax.swing.JOptionPane.showMessageDialog(this, err, title, javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		java.util.List<int[]> sw = TeamSwap.movePlan(a, dest);
+		if (sw.isEmpty()) {
+			return;
+		}
+		int need = LeagueSort.emblemsNeeded(of, sw), free = Emblems.getFree128(of);
+		if (need > free) {
+			javax.swing.JOptionPane.showMessageDialog(this, "This needs " + need + " emblem places in the option file "
+					+ "(a game emblem belongs to the slot, so it is copied into the option file to travel with its club) "
+					+ "and there are " + free + " left.\nDelete emblems you do not use and try again.", title,
+					javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		java.util.List<String> bad = LeagueSort.unreadableEmblems(of, sw);
+		if (!bad.isEmpty()) {
+			javax.swing.JOptionPane.showMessageDialog(this, "The editor cannot read the game emblem of " + bad.size()
+					+ (bad.size() == 1 ? " club" : " clubs") + " ("
+					+ String.join(", ", bad.subList(0, Math.min(5, bad.size()))) + (bad.size() > 5 ? "..." : "")
+					+ ").\nA game emblem belongs to the slot, so after moving the clubs would show each other's emblems.\n\n"
+					+ "Set up Tools > Folders of this patch (emblems: 0_text.afs) and try again.", title,
+					javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		String gname = nameOfGroup(g.key);
+		int rank = (dest - g.from) + 1;
+		String where;
+		if (dest < a) {
+			where = "above " + esc(team[dest]);
+		} else {
+			where = "below " + esc(team[dest]);
+		}
+		StringBuilder q = new StringBuilder("<html><b>Move " + esc(team[a]) + " to #" + rank + " in " + esc(gname)
+				+ " (" + where + ")?</b><br><br>");
+		int shifted = Math.abs(dest - a);
+		q.append(shifted).append(shifted == 1 ? " club shifts" : " clubs shift")
+				.append(" by one slot so the game shows this exact order too.<br>")
+				.append("Name, emblem, colours, stadium, kits, tactics, squad, kitserver kits and chants move with each club.<br><br>");
+		if (need > 0) {
+			q.append("Uses ").append(need).append(" of the ").append(free)
+					.append(" free emblem places of the option file.<br><br>");
+		}
+		q.append("PES6.exe and the map.txt files are backed up. <b>Close the game</b> before accepting.<br>")
+				.append("Then save the option file (File &gt; Save).</html>");
+		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), title, javax.swing.JOptionPane.OK_CANCEL_OPTION,
+				javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String rep = TeamSwap.move(of, a, dest);
+			afterSort();
+			selectTeam(dest);
+			javax.swing.JOptionPane.showMessageDialog(this, rep, title, javax.swing.JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			afterSort();
+			javax.swing.JOptionPane.showMessageDialog(this, "Could not move the club:\n" + ex.getMessage()
+					+ "\n\n(Is the game running? PES6.exe cannot be changed while it runs.)", title,
+					javax.swing.JOptionPane.ERROR_MESSAGE);
 		}
 	}
 

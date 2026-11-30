@@ -102,6 +102,69 @@ public final class TeamSwap {
 		return rep.toString();
 	}
 
+	/**
+	 * Adjacent swaps that move club 'from' to slot 'to', shifting every club in
+	 * between by one slot so their relative order stays intact.
+	 */
+	static List<int[]> movePlan(int from, int to) {
+		List<int[]> swaps = new ArrayList<int[]>();
+		if (from < to) {
+			for (int k = from; k < to; k++) {
+				swaps.add(new int[] { k, k + 1 });
+			}
+		} else if (from > to) {
+			for (int k = from; k > to; k--) {
+				swaps.add(new int[] { k, k - 1 });
+			}
+		}
+		return swaps;
+	}
+
+	/**
+	 * Moves club 'from' to slot 'to' by shifting the clubs in between by one
+	 * slot (using a single set of backups). Returns a short report.
+	 */
+	static String move(OptionFile of, int from, int to) throws IOException {
+		String err = check(from, to);
+		if (err != null) {
+			throw new IOException(err);
+		}
+		List<int[]> swaps = movePlan(from, to);
+		String stamp = ExeLeagues.stamp();
+		String name = Clubs.getName(of, from);
+		StringBuilder warn = new StringBuilder();
+		boolean chants = false, kits = false;
+		for (int[] s : swaps) {
+			String r = swap(of, s[0], s[1], stamp);
+			for (String line : r.split("\n")) {
+				if (line.startsWith("Warning") && warn.indexOf(line) < 0) {
+					warn.append(line).append('\n');
+				}
+				if (line.startsWith("Chants moved")) {
+					chants = true;
+				}
+				if (line.startsWith("Kitserver")) {
+					kits = true;
+				}
+			}
+		}
+		LeagueGroups.forget();
+		StringBuilder rep = new StringBuilder();
+		rep.append(name).append(" moved (").append(swaps.size())
+				.append(swaps.size() == 1 ? " slot shift" : " slot shifts")
+				.append("): name, emblem, colours, stadium, kits, tactics and squad moved with each club.\n");
+		if (kits) {
+			rep.append("Kitserver kits (and anthems, logos, stadiums) moved too (backup map.txt.bak-")
+					.append(stamp).append(").\n");
+		}
+		if (chants) {
+			rep.append("Chants moved with the clubs (PES6.exe, backup PES6.exe.bak-").append(stamp).append(").\n");
+		}
+		rep.append(warn);
+		rep.append("Remember to save the option file (File > Save).");
+		return rep.toString();
+	}
+
 	private static String fixEmblem(OptionFile of, int club) {
 		int f = Clubs.getEmblem(of, club);
 		if (f >= Clubs.firstFlag) {

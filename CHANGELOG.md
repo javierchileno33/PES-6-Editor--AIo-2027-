@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.22 AIo (2026-11-30)
+- Drag a club above or below another club in the Team tab to move its position without re-sorting the whole league (a horizontal line marks where it will land). The clubs in between shift by one slot so the game shows the exact same order; name, emblem, colours, stadium, kits, tactics, squad, kitserver kits (and anthems, logos, stadiums) and chants move with each club. Dropping between clubs of another league moves the club into that league at that exact position (updating PES6.exe league sizes). Dropping directly onto a club still swaps the two slots. PES6.exe and map.txt files are backed up first.
+
 ## 0.0.21 AIo (2026-11-30)
 - Sort A-Z: right click on a league title in the Team tab > "Sort the teams A-Z (in the game too)", or Tools > "Sort all club leagues A-Z..." for every league (each page on its own). The clubs swap slots, so the game shows the new order; name, emblem, colours, stadium, kits, squad, tactics, kitserver kits (and anthems, logos, stadiums) and chants go with each club. Spanish alphabetical order, accents and capitals do not count. PES6.exe and the map.txt files are backed up.
   - A game emblem belongs to the slot, so it is copied into the option file to travel with its club: the window says how many of the free emblem places it uses, and refuses if there are not enough or if the game emblems cannot be read (Tools > Folders of this patch).
