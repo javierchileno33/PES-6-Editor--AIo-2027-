@@ -13,7 +13,7 @@ public class G38 extends G6 {
     for(int n=0;n<29;n++) System.out.println("#"+n+": "+((String)call(lp,"teams",n)).replaceAll("<br>","\n      ").replaceAll("<[^>]+>","").replace("&bull;","*"));
     final JList L=(JList)f(lp,"leagues"), C=(JList)f(lp,"cups");
     SwingUtilities.invokeAndWait(()->L.setSelectedIndex(5)); Thread.sleep(800); shot(ed,"g38_l0.png");
-    SwingUtilities.invokeAndWait(()->C.setSelectedIndex(1)); Thread.sleep(800); shot(ed,"g38_c21.png");
+    final JList LCx=(JList)f(lp,"leagueCups"); SwingUtilities.invokeAndWait(()->LCx.setSelectedIndex(1)); Thread.sleep(800); shot(ed,"g38_c21.png");
     System.out.println("window="+ed.getWidth()+"x"+ed.getHeight());
     System.exit(0);
   }}

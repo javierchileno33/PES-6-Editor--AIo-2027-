@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.18 AIo (2026-11-29)
+- League/Cup: three lists instead of two. "Leagues" (#0-#10), "League cups" (#11-#17, the cup of each league, played in League mode) and "Cups" (#18-#28, competitions of their own: Cup menu and Master League).
+
 ## 0.0.17 AIo (2026-11-29)
 - League/Cup audit (PES6.exe read through, checked against the game with The Den):
   - The editor now reads the patch's own name of every league and cup from the game's text archive (string table 0x66 in s_text/e_text.afs; PES6.exe keeps the text id of each slot at VA 0xC96DEC). Slots without a name in the option file show exactly what the game shows (The Den: "Premier League", "Serie A Enilive", "FIFA World Cup Qatar 2022", "UEFA EURO"...), instead of the Team tab title or the original English name.

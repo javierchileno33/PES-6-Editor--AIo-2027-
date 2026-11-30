@@ -11,12 +11,12 @@ public class G28 extends G6 {
     { Object pc=editor.PatchConfig.class.getDeclaredMethod("get",editor.OptionFile.class); java.lang.reflect.Method gm=(java.lang.reflect.Method)pc; gm.setAccessible(true); Object cfg=gm.invoke(null,(editor.OptionFile)f(lp,"of")); Object t=call(cfg,"texts"); System.out.println("texts file="+call(t,"file")+" ok="+call(t,"ok")+" gameDir="+f(cfg,"gameDir")+" txt="+f(cfg,"textOverride")); }
     System.out.println("window="+ed.getWidth()+"x"+ed.getHeight());
     shot(ed,a[1]+"_none.png");
-    final JList L=(JList)f(lp,"leagues"), C=(JList)f(lp,"cups"); SwingUtilities.invokeAndWait(()->{ try{ ((editor.LeaguePanel)lp).refresh(); }catch(Throwable t){ t.printStackTrace(); } }); System.out.println("ofdata="+(((editor.OptionFile)f(lp,"of")).data!=null)+" pre="+L.getModel().getSize());
-    System.out.println("leagues="+L.getModel().getSize()+" cups="+C.getModel().getSize());
+    final JList L=(JList)f(lp,"leagues"), LC=(JList)f(lp,"leagueCups"), C=(JList)f(lp,"cups"); SwingUtilities.invokeAndWait(()->{ try{ ((editor.LeaguePanel)lp).refresh(); }catch(Throwable t){ t.printStackTrace(); } }); System.out.println("ofdata="+(((editor.OptionFile)f(lp,"of")).data!=null)+" pre="+L.getModel().getSize());
+    System.out.println("leagues="+L.getModel().getSize()+" leagueCups="+LC.getModel().getSize()+" cups="+C.getModel().getSize());
     for(int i=0;i<L.getModel().getSize();i++){ int n=(Integer)L.getModel().getElementAt(i); System.out.println(" L"+n+" custom="+call(lp,"custom",n)); }
-    for(int i=0;i<C.getModel().getSize();i++){ int n=(Integer)C.getModel().getElementAt(i); System.out.println(" C"+n+" custom="+call(lp,"custom",n)); }
+    for(JList X: new JList[]{LC,C}) for(int i=0;i<X.getModel().getSize();i++){ int n=(Integer)X.getModel().getElementAt(i); System.out.println(" C"+n+" custom="+call(lp,"custom",n)); }
     SwingUtilities.invokeAndWait(()->L.setSelectedIndex(4)); Thread.sleep(800); shot(ed,a[1]+"_serieA.png");
-    SwingUtilities.invokeAndWait(()->C.setSelectedIndex(0)); Thread.sleep(800); shot(ed,a[1]+"_cup11.png");
+    SwingUtilities.invokeAndWait(()->LC.setSelectedIndex(0)); Thread.sleep(800); shot(ed,a[1]+"_cup11.png");
     System.out.println("leagueSel after cup click="+L.getSelectedIndex());
     // rename cup 11, then reset
     final JTextField nf=(JTextField)f(lp,"nameField"); final AbstractButton sv=(AbstractButton)f(lp,"saveName"), rs=(AbstractButton)f(lp,"resetName");
@@ -25,14 +25,14 @@ public class G28 extends G6 {
     shot(ed,a[1]+"_renamed.png");
     SwingUtilities.invokeAndWait(()->rs.doClick()); Thread.sleep(400);
     System.out.println("after reset C11="+call(lp,"custom",11));
-    SwingUtilities.invokeAndWait(()->C.setSelectedIndex(17)); Thread.sleep(800); shot(ed,a[1]+"_euro.png");
+    SwingUtilities.invokeAndWait(()->C.setSelectedIndex(10)); Thread.sleep(800); shot(ed,a[1]+"_euro.png");
     // league rename + reset to default
     SwingUtilities.invokeAndWait(()->{ L.setSelectedIndex(5); nf.setText("Eredivisie X"); sv.doClick(); }); Thread.sleep(300);
     System.out.println("L5="+call(lp,"custom",5));
     SwingUtilities.invokeAndWait(()->rs.doClick()); Thread.sleep(300);
     System.out.println("L5 reset="+call(lp,"custom",5));
     // too long
-    SwingUtilities.invokeAndWait(()->{ C.setSelectedIndex(2); nf.setText("ñññññññññññññññññññññññññññññññññññññ"); }); 
+    SwingUtilities.invokeAndWait(()->{ LC.setSelectedIndex(2); nf.setText("ñññññññññññññññññññññññññññññññññññññ"); }); 
     SwingUtilities.invokeLater(()->sv.doClick()); Dialog d=waitDialog("League name"); System.out.println("too long dialog="+(d!=null)); if(d!=null){ final AbstractButton ok=btn(d,"OK"); SwingUtilities.invokeAndWait(()->ok.doClick()); }
     System.exit(0);
   }  static void collect(Container c, java.util.List<JTextField> l){ for(Component k: c.getComponents()){ if(k instanceof JTextField) l.add((JTextField)k); else if(k instanceof Container) collect((Container)k,l);} }

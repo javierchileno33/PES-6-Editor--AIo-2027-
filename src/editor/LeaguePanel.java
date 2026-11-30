@@ -44,7 +44,7 @@ public class LeaguePanel extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
-	/** Option file slots 0..10 are leagues, 11..28 cups. */
+	/** Option file slots 0..10 are leagues, 11..17 the cups of those leagues, 18..28 cups of their own. */
 	static final int FIRST_CUP = 11;
 
 	/** Names the game itself puts in the league slots (a clean PES 6 option file). */
@@ -63,7 +63,12 @@ public class LeaguePanel extends JPanel {
 
 	private final OptionFile of;
 	private final JList leagues = new JList();
+	/** Cups of the leagues (#11-#17), played in League mode. */
+	private final JList leagueCups = new JList();
+	/** Cups of their own (#18-#28): Cup menu and Master League. */
 	private final JList cups = new JList();
+	private final JList[] lists = { leagues, leagueCups, cups };
+	static final int FIRST_OWN_CUP = 18;
 	private final JLabel title = new JLabel(" ");
 	private final JLabel info = new JLabel(" ");
 	private final JLabel teams = new JLabel(" ");
@@ -96,38 +101,39 @@ public class LeaguePanel extends JPanel {
 				return c;
 			}
 		};
-		for (JList l : new JList[] { leagues, cups }) {
+		for (final JList l : lists) {
 			l.setCellRenderer(r);
 			l.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+			l.setFixedCellHeight(15);
+			l.addListSelectionListener(new ListSelectionListener() {
+				public void valueChanged(ListSelectionEvent e) {
+					if (!e.getValueIsAdjusting() && !loading && l.getSelectedIndex() >= 0) {
+						loading = true;
+						for (JList o : lists) {
+							if (o != l) {
+								o.clearSelection();
+							}
+						}
+						loading = false;
+						show(((Integer) l.getSelectedValue()).intValue());
+					}
+				}
+			});
 		}
-		leagues.addListSelectionListener(new ListSelectionListener() {
-			public void valueChanged(ListSelectionEvent e) {
-				if (!e.getValueIsAdjusting() && !loading && leagues.getSelectedIndex() >= 0) {
-					loading = true;
-					cups.clearSelection();
-					loading = false;
-					show(((Integer) leagues.getSelectedValue()).intValue());
-				}
-			}
-		});
-		cups.addListSelectionListener(new ListSelectionListener() {
-			public void valueChanged(ListSelectionEvent e) {
-				if (!e.getValueIsAdjusting() && !loading && cups.getSelectedIndex() >= 0) {
-					loading = true;
-					leagues.clearSelection();
-					loading = false;
-					show(((Integer) cups.getSelectedValue()).intValue());
-				}
-			}
-		});
-		JPanel left = new JPanel(new BorderLayout(0, 6));
+		JPanel left = new JPanel(new BorderLayout(0, 4));
 		JScrollPane ls = new JScrollPane(leagues);
 		ls.setBorder(BorderFactory.createTitledBorder("Leagues"));
-		ls.setPreferredSize(new Dimension(290, 222));
+		ls.setPreferredSize(new Dimension(290, 207));
+		JScrollPane lcs = new JScrollPane(leagueCups);
+		lcs.setBorder(BorderFactory.createTitledBorder("League cups (cup of each league)"));
+		lcs.setPreferredSize(new Dimension(290, 147));
 		JScrollPane cs = new JScrollPane(cups);
-		cs.setBorder(BorderFactory.createTitledBorder("Cups"));
+		cs.setBorder(BorderFactory.createTitledBorder("Cups (their own competitions)"));
+		JPanel lower = new JPanel(new BorderLayout(0, 4));
+		lower.add(lcs, BorderLayout.NORTH);
+		lower.add(cs, BorderLayout.CENTER);
 		left.add(ls, BorderLayout.NORTH);
-		left.add(cs, BorderLayout.CENTER);
+		left.add(lower, BorderLayout.CENTER);
 		left.setPreferredSize(new Dimension(290, 540));
 		add(left, BorderLayout.WEST);
 
@@ -176,19 +182,22 @@ public class LeaguePanel extends JPanel {
 	}
 
 	public void refresh() {
-		Object l = leagues.getSelectedValue(), c = cups.getSelectedValue();
+		Object[] sel = new Object[lists.length];
+		for (int k = 0; k < lists.length; k++) {
+			sel[k] = lists[k].getSelectedValue();
+		}
 		loading = true;
-		List<Integer> a = new ArrayList<Integer>(), b = new ArrayList<Integer>();
+		List<Integer> a = new ArrayList<Integer>(), b = new ArrayList<Integer>(), c = new ArrayList<Integer>();
 		for (int i = 0; i < Leagues.total; i++) {
-			(i < FIRST_CUP ? a : b).add(Integer.valueOf(i));
+			(i < FIRST_CUP ? a : i < FIRST_OWN_CUP ? b : c).add(Integer.valueOf(i));
 		}
 		leagues.setListData(a.toArray());
-		cups.setListData(b.toArray());
-		if (l != null) {
-			leagues.setSelectedValue(l, true);
-		}
-		if (c != null) {
-			cups.setSelectedValue(c, true);
+		leagueCups.setListData(b.toArray());
+		cups.setListData(c.toArray());
+		for (int k = 0; k < lists.length; k++) {
+			if (sel[k] != null) {
+				lists[k].setSelectedValue(sel[k], true);
+			}
 		}
 		loading = false;
 		show(slot);
@@ -517,8 +526,9 @@ public class LeaguePanel extends JPanel {
 	}
 
 	private void repaintLists() {
-		leagues.repaint();
-		cups.repaint();
+		for (JList l : lists) {
+			l.repaint();
+		}
 	}
 
 	// ------------------------------------------------------------ logos
