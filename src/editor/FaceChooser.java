@@ -195,6 +195,7 @@ final class FaceChooser extends JDialog {
 			public void actionPerformed(ActionEvent e) {
 				externalCatDir = null;
 				externalOtherDir = null;
+				saveUseExt(false);
 				scan();
 				refilter();
 			}
@@ -278,6 +279,16 @@ final class FaceChooser extends JDialog {
 		getContentPane().add(prevWrap, BorderLayout.EAST);
 		getContentPane().add(bot, BorderLayout.SOUTH);
 
+		if (useExtPref()) {
+			File prev = lastExtDir();
+			if (prev != null) {
+				File[] res = resolveExternalDirs(prev, cat, otherCat);
+				if (res != null && res[0] != null && res[0].isDirectory()) {
+					externalCatDir = res[0];
+					externalOtherDir = res[1];
+				}
+			}
+		}
 		scan();
 		refilter();
 		pack();
@@ -321,6 +332,7 @@ final class FaceChooser extends JDialog {
 			return;
 		}
 		saveExtDir(picked);
+		saveUseExt(true);
 		externalCatDir = resolved[0];
 		externalOtherDir = resolved[1];
 		scan();
@@ -357,7 +369,7 @@ final class FaceChooser extends JDialog {
 
 	private static final String PREFS = "PES6_teams.properties";
 
-	private static File lastExtDir() {
+	private static Properties loadPrefs() {
 		Properties p = new Properties();
 		File f = new File(PREFS);
 		if (f.isFile()) {
@@ -372,31 +384,12 @@ final class FaceChooser extends JDialog {
 				// ignore
 			}
 		}
-		String d = p.getProperty("facechooser.extgdb");
-		return d != null && new File(d).isDirectory() ? new File(d) : null;
+		return p;
 	}
 
-	private static void saveExtDir(File dir) {
-		if (dir == null) {
-			return;
-		}
-		Properties p = new Properties();
-		File f = new File(PREFS);
-		if (f.isFile()) {
-			try {
-				FileInputStream in = new FileInputStream(f);
-				try {
-					p.load(in);
-				} finally {
-					in.close();
-				}
-			} catch (IOException e) {
-				// ignore
-			}
-		}
-		p.setProperty("facechooser.extgdb", dir.getAbsolutePath());
+	private static void savePrefs(Properties p) {
 		try {
-			FileOutputStream out = new FileOutputStream(f);
+			FileOutputStream out = new FileOutputStream(new File(PREFS));
 			try {
 				p.store(out, null);
 			} finally {
@@ -405,6 +398,30 @@ final class FaceChooser extends JDialog {
 		} catch (IOException e) {
 			// ignore
 		}
+	}
+
+	private static File lastExtDir() {
+		String d = loadPrefs().getProperty("facechooser.extgdb");
+		return d != null && new File(d).isDirectory() ? new File(d) : null;
+	}
+
+	private static void saveExtDir(File dir) {
+		if (dir == null) {
+			return;
+		}
+		Properties p = loadPrefs();
+		p.setProperty("facechooser.extgdb", dir.getAbsolutePath());
+		savePrefs(p);
+	}
+
+	private static boolean useExtPref() {
+		return "true".equalsIgnoreCase(loadPrefs().getProperty("facechooser.useext"));
+	}
+
+	private static void saveUseExt(boolean useExt) {
+		Properties p = loadPrefs();
+		p.setProperty("facechooser.useext", useExt ? "true" : "false");
+		savePrefs(p);
 	}
 
 	private void scan() {

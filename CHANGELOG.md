@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.26 AIo (2026-11-30)
+- GDB face/hair browser: remembers whether you last used an external GDB ("Other GDB...") and automatically opens straight into that last GDB next time you open the window, until you click "This patch's GDB" to switch back.
+
 ## 0.0.25 AIo (2026-11-30)
 - GDB face/hair browser: new "Other GDB..." button (and "This patch's GDB" to switch back) so you can scan another patch's game folder, GDB folder, or any facepack folder with the same name-proximity recommendations and 3D preview (including matching hair/face from that external GDB). Clicking "Copy to this GDB & assign" copies the selected `.bin` + HD `.png` (and matching hair/face if checked) into the open patch's `GDB\faces\Imported\<Team>\` / `GDB\hair\Imported\<Team>\` and assigns them in `map.txt` (with backup).
 
