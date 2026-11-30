@@ -290,17 +290,18 @@ public class TeamSquadDialog extends JDialog {
 	}
 
 	/**
-	 * Face / hair box: double click (or right click > Importar) to pick a .bin
-	 * from a download or another patch, or drop the file from Explorer.
+	 * Face / hair box: double click opens the GDB browser with name-proximity
+	 * recommendations (plus import from file); you can also drop a .bin/.png
+	 * from Explorer or right click for more options.
 	 */
 	private void assetEditing(final javax.swing.JComponent pic, final String cat) {
 		final String what = FaceImport.label(cat);
-		pic.setToolTipText("Drag to rotate · double click: import " + what
-				+ " (BIN required / HD PNG) · you can also drop the file here · right click: more options");
+		pic.setToolTipText("Drag to rotate · double click: browse GDB " + what
+				+ " (recommended by name) or import · you can also drop a file here · right click: more options");
 		pic.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
 				if (e.getButton() == MouseEvent.BUTTON1 && e.getClickCount() == 2) {
-					importAsset(cat, null);
+					browseAsset(cat);
 				}
 			}
 
@@ -318,7 +319,14 @@ public class TeamSquadDialog extends JDialog {
 				}
 				final Player p = selected();
 				JPopupMenu m = new JPopupMenu();
-				JMenuItem imp = new JMenuItem("Import " + what + "...");
+				JMenuItem br = new JMenuItem("Browse GDB " + what + " (recommended by name)...");
+				br.addActionListener(new ActionListener() {
+					public void actionPerformed(ActionEvent a) {
+						browseAsset(cat);
+					}
+				});
+				m.add(br);
+				JMenuItem imp = new JMenuItem("Import " + what + " from file (BIN / PNG)...");
 				imp.addActionListener(new ActionListener() {
 					public void actionPerformed(ActionEvent a) {
 						importAsset(cat, null);
@@ -426,6 +434,13 @@ public class TeamSquadDialog extends JDialog {
 				}
 			}
 		});
+	}
+
+	private void browseAsset(String cat) {
+		Player p = selected();
+		if (p != null && FaceChooser.open(this, of, p.index, p.name, teamTitle, cat)) {
+			showPlayer();
+		}
 	}
 
 	private void pickBoots() {

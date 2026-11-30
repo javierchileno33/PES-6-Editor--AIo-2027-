@@ -35,11 +35,10 @@ Back up your option file and your game folder before experimenting. The editor m
 ### Squad and tactics window
 - Formation and strategy (from the original editor) plus a **player card**.
 - **3D face and hair**: the `.bin` model is drawn with its HD texture; drag with the mouse to rotate.
-- **Double-click the face or the hair** for three options:
-  - **Import BIN (required)**: the 3D model plus its base texture.
-  - **Import PNG** (optional, HD).
-  - **Import BIN + PNG**.
-  You can also drop the file on it. Files are copied to `GDB\faces|hair\Imported\<Team>\` and assigned in `map.txt`.
+- **Double-click the face or the hair** to open the **GDB face/hair browser**:
+  - Scans every `.bin` in `GDB\faces` / `GDB\hair` and recommends the closest matches to the player's name at the top (with match %, folder filter, search, and live rotatable 3D preview with matching hair).
+  - Assigns directly in `map.txt` (optionally with its matching hair/face) without duplicating files already in the GDB.
+  - Includes **Import BIN / PNG from file...** for external files (or drop a file directly on the box).
 - **Boots**:
   - Side view of the boot with its sole (not the flat texture).
   - Double-click: chooser with thumbnails of **all** the boots in the patch, brand filter and search.

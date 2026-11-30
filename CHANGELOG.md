@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.24 AIo (2026-11-30)
+- GDB face and hair browser with name-proximity recommendations: double-click (or right-click > "Browse GDB face/hair (recommended by name)...") on the face or hair box in Squad and tactics to scan every `.bin` model in `GDB/faces` (or `GDB/hair`). The closest matches to the player's name (accent-insensitive, surname + first initial + fuzzy typo matching) are highlighted and ranked at the top with a percentage badge. Includes live rotatable 3D preview (face + matching hair together when available), search, folder filter, "Unused only" filter, one-click assignment (with optional matching hair/face) without duplicating GDB files, and an "Import BIN / PNG from file..." button for external files.
+
 ## 0.0.23 AIo (2026-11-30)
 - Unlimited club moves, swaps and A-Z sorting without using Option File emblem slots: when the patch has Kitserver afs2fs, moving/swapping/sorting clubs now swaps their default game emblems directly inside `0_text.afs` entries #535 (small) and #536 (large) as afs2fs files (`kitserver/dat/0_text.afs/...`), leaving `0_text.afs` untouched and backing up any previous override. Uses 0 Option File emblem slots and preserves original emblem quality; the editor preview reloads the afs2fs emblems right away. Patches without Kitserver still fall back to the Option File emblem bank.
 
