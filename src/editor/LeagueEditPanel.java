@@ -94,7 +94,9 @@ public class LeagueEditPanel extends JPanel {
 		nameField.setEnabled(canRename);
 		saveName.setEnabled(canRename);
 		if (g.leagueSlot >= 0) {
-			gameNameLabel.setText("Name in the game League mode: " + (inGame != null ? inGame : "(the game default)"));
+			String own = GameStrings.leagueText(of, g.leagueSlot);
+			gameNameLabel.setText("Name in the game League mode: " + (inGame != null ? inGame
+					: own != null ? own + " (the patch's own text)" : "(the game default)"));
 		} else {
 			gameNameLabel.setText(g.national ? "Region names are set by the game."
 					: "This group has no league of its own in the game: the name only changes in the kitserver/editor.");

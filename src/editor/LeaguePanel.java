@@ -54,11 +54,12 @@ public class LeaguePanel extends JPanel {
 
 	/** Logo textures (s_text/e_text.afs) of each slot; null = none known. */
 	static final String[] LOGO = { "int_leag", "eng_leag", "fra_leag", "ger_leag", "ita_leag", "net_leag",
-			"spa_leag", null, null, null, null,
-			// cups
+			"spa_leag", "ml_wefa_a", "ml_wefa_b", "ml_wefa_c", "ml_wefa_d",
+			// cups (26 = Master League European cup, 27 = European Championship:
+			// The Den draws the Europa League and Champions League logos there)
 			"int_leag_cup", "eng_leag_cup", "fra_leag_cup", "ger_leag_cup", "ita_leag_cup", "net_leag_cup",
 			"spa_leag_cup", "inter_cup", "euro_cup", "afr_cup", "ame_cup", "asia_cup", "konami_cup", "ml_cup_d2",
-			"ml_cup_d1", null, null, "reebok_cup" };
+			"ml_cup_d1", "ml_cup", "ml_champ", "reebok_cup" };
 
 	private final OptionFile of;
 	private final JList leagues = new JList();
@@ -258,7 +259,7 @@ public class LeaguePanel extends JPanel {
 		}
 		if (n < FIRST_CUP) {
 			if (n >= 7) {
-				return "Not checked in the game (used by the Master League).";
+				return "Master League (leagues A-D): how their teams are chosen is not checked in the game.";
 			}
 			if (n == 0) {
 				return "<b>You choose them in the game: up to 20 teams</b> (checked with The Den). This is the "
@@ -323,13 +324,15 @@ public class LeaguePanel extends JPanel {
 			return "You choose them in the game: the Konami Cup is the cup of your own, and the game asks for "
 					+ "national teams, clubs or both.";
 		case 24:
-			return "Master League: the clubs of Division 2.";
+			return "Master League: the clubs of Division 2 (the league itself is named by the game's text"
+					+ leagueTextNote(0x97 + 1) + ").";
 		case 25:
-			return "Master League: the clubs of Division 1.";
+			return "Master League: the clubs of Division 1 (the league itself is named by the game's text"
+					+ leagueTextNote(0x97) + ").";
 		case 28:
 			return "You choose them in the game among all the clubs and national teams (checked with The Den).";
 		default:
-			return "Master League (not checked in the game).";
+			return "Master League: European cup (how its teams are chosen is not checked in the game).";
 		}
 	}
 
@@ -361,6 +364,18 @@ public class LeaguePanel extends JPanel {
 				+ "To change them: Team tab, right click on a national team.";
 	}
 
+	/** ", \"text\"" for string 0x6600nn of the patch, or "" if it cannot be read. */
+	private String leagueTextNote(int nn) {
+		try {
+			java.util.Map<Integer, String> t = GameStrings.table(PatchConfig.get(of).texts().file(),
+					PatchConfig.afs2fsRoots(PatchConfig.get(of).gameDir()), 0x66);
+			String v = t.get(Integer.valueOf(nn));
+			return v == null ? "" : ", \"" + KitsDialog.esc(v) + "\"";
+		} catch (Exception e) {
+			return "";
+		}
+	}
+
 	/** Slots the game never shows: the German league (#3) and its cup (#14). */
 	static boolean unused(int n) {
 		return n == 3 || n == FIRST_CUP + 3;
@@ -368,6 +383,10 @@ public class LeaguePanel extends JPanel {
 
 	/** What the game probably shows when the slot has no name of its own. */
 	String hint(int n) {
+		String g = of.data == null ? null : GameStrings.leagueText(of, n);
+		if (g != null) {
+			return g; // what the game really shows (the patch's text)
+		}
 		if (n < FIRST_CUP) {
 			String tt = teamTab(n);
 			return tt != null ? tt : defaultName(n);
@@ -383,11 +402,11 @@ public class LeaguePanel extends JPanel {
 	/** Where the competition is played (checked in game with The Den, slots 18-23 and 28). */
 	static String where(int n) {
 		if (unused(n)) {
-			return "not used. PES 6 has no German league: the game keeps the name and the logos of this slot, "
-					+ "but no menu shows it";
+			return "not used. PES 6 has no German league: PES6.exe still knows it, with a name and logos, "
+					+ "but no menu offers it";
 		}
 		if (n < FIRST_CUP) {
-			return n < 7 ? "League mode" : "Master League";
+			return n < 7 ? "League mode" : "Master League (leagues A-D)";
 		}
 		if (n < FIRST_CUP + 7) {
 			return "League mode, the cup of league #" + (n - FIRST_CUP);
@@ -395,7 +414,8 @@ public class LeaguePanel extends JPanel {
 		if (n <= 23 || n == 28) {
 			return "Cup menu";
 		}
-		return "Master League";
+		return n == 24 ? "Master League, Division 2 cup" : n == 25 ? "Master League, Division 1 cup"
+				: "Master League, European cup";
 	}
 
 	private void show(int n) {
@@ -421,8 +441,11 @@ public class LeaguePanel extends JPanel {
 				.append(n).append(" (in the original game: ").append(KitsDialog.esc(defaultName(n))).append(")");
 		i.append("<br>In the game: ").append(where(n));
 		teams.setText("<html><div style='width:350px'>" + teams(n) + "</div></html>");
+		String gt = GameStrings.leagueText(of, n);
 		i.append("<br>").append(c != null ? "The game shows the name written here."
-				: "Not set in the option file: the game shows the patch's own name.");
+				: gt != null ? "Not set in the option file: the game shows its own text, \"" + KitsDialog.esc(gt)
+						+ "\" (" + KitsDialog.esc(PatchConfig.get(of).texts().file().getName()) + ")."
+						: "Not set in the option file: the game shows the patch's own name.");
 		info.setText(i.append("</div></html>").toString());
 		nameField.setText(c != null ? c : hint(n));
 		resetName.setEnabled(c != null);
@@ -485,7 +508,9 @@ public class LeaguePanel extends JPanel {
 		if (slot < 0) {
 			return;
 		}
-		Leagues.setBoth(of, slot, slot < FIRST_CUP ? LEAGUE_DEFAULT[slot] : "", false);
+		// like the game's own reset (VA 0x861690): its text in the slot, flag off
+		String gt = GameStrings.leagueText(of, slot);
+		Leagues.setBoth(of, slot, gt != null ? gt : slot < FIRST_CUP ? LEAGUE_DEFAULT[slot] : "", false);
 		status.setText("Slot #" + slot + ": the game will show the patch's own name. Remember File > Save.");
 		repaintLists();
 		show(slot);

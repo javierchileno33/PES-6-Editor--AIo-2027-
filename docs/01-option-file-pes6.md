@@ -103,3 +103,11 @@ Selecciones: Europa 0–31, África 32–39, América 40–51, Asia 52–56, cl�
   - #24/#25 Liga Master D2/D1; #26/#27 copas europeas de la Liga Master (sin verificar).
 - Los logos `emb_*` en s_text.afs coinciden con esa numeración.
 - `Leagues.importData` copiaba desde `nameAdr` y se llevaba 21 bytes de después del bloque; ahora copia los registros completos desde 11838.
+
+## Nombres que muestra el juego (auditoría 2026-11-29)
+- Función VA `0x861640(casilla, 1)`: registro = base + casilla × 0x54; si el byte `+0x53` (flag) es 0 devuelve el texto del juego cuyo id está en la tabla de VA `0xC96DEC` (8 bytes por casilla, archivo `0x896DEC`); si es 1, el nombre largo (`+0x15`).
+- Ids por casilla: #0 `0x660000`, #1–#6 `0x660069`–`0x66006E`, #7–#10 `0x660065`–`0x660068`, #11 `0x660094`, #12–#14 `0x660086`–`0x660088`, #15 `0x660083`, #16 `0x660085`, #17 `0x660084`, #18–#21 `0x660001`–`0x660004`, #22 `0x660034`, #23 `0x660007`, #24 `0x66008E`, #25 `0x66008D`, #26 `0x660045`, #27 `0x660046`, #28 `0x660006`.
+- Tabla de textos 0x66 = entrada 2 de s_text.afs en The Den (bloque comprimido 0x00010600; formato en `GameStrings.java`). The Den: #0 "Torneo Mercado Libre Apertura", #5 "Combinado del Mundo", #11 "Copa Confederaciones", #18 "FIFA World Cup Qatar 2022", #26 "UEFA Europa League", #27/#28 "UEFA Champions League". Títulos fijos del selector: League A/B `0x660095`/`0x660096`, League C `0x6600AC`; ligas de la Liga Master `0x660097` (D1) y `0x660098` (D2).
+- Códigos de competición (función VA `0x6C6A1A`, tabla `0x6C6D08`): 0 Mundial, 1 Euro, 2 África, 3 América, 4 Asia, 5–8 Konami Cup, 9–10 variantes de Mundial/Euro, 11–14 International League, 15–17 Serie A, 18–19 Premier, 20–21 Primera, 22–23 Alemania (ningún menú la ofrece), 24–25 Ligue 1, 26–27 Eredivisie, 58 Product Placement Cup. En modo Liga (VA `0x74E67F`) esos códigos dan la copa de la liga: #11 International, #15 Italia, #12 Inglaterra, #17 España, #14 Alemania, #13 Francia, #16 Holanda.
+- Otra lista (VA `0xA03E00`, récords/historial): 0 → #28, 1–6 → #18–#23, 7–12 → ligas #0, #1, #2, #4, #5, #6, 13/15 → ligas de la Liga Master (textos fijos), 14 → #24, 16 → #25, 17–18 → #26, #27.
+- Ligas A–D (#7–#10): las usa la Liga Master (VA `0x73AB70` y `0xB33120`, según un byte del equipo, 0–3 → A–D). Sus logos: `emb_ml_wefa_a..d`.

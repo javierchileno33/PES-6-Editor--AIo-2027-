@@ -2,6 +2,14 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.17 AIo (2026-11-29)
+- League/Cup audit (PES6.exe read through, checked against the game with The Den):
+  - The editor now reads the patch's own name of every league and cup from the game's text archive (string table 0x66 in s_text/e_text.afs; PES6.exe keeps the text id of each slot at VA 0xC96DEC). Slots without a name in the option file show exactly what the game shows (The Den: "Premier League", "Serie A Enilive", "FIFA World Cup Qatar 2022", "UEFA EURO"...), instead of the Team tab title or the original English name.
+  - "Use the patch's own name" writes that text back with the flag off, like the game does.
+  - Logos of the Master League slots: leagues A-D (#7-#10) = emb_ml_wefa_a..d, European cups #26 = emb_ml_cup, #27 = emb_ml_champ (The Den: Europa League and Champions League).
+  - Where each slot is used, from PES6.exe: competition codes 0-10 cups, 11-14 International League, 15-27 the five leagues (and the German one, 22-23, which no menu offers), 58 Product Placement Cup; the league cups #11-#17 are the cups of those leagues in League mode; #24/#25 the Master League D2/D1 cups (the Master League leagues are named by game texts, not by the option file); #26/#27 its European cups.
+  - Team tab, league title: shows the patch's own League mode name when the option file has none.
+
 ## 0.0.16 AIo (2026-11-29)
 - League #0 corrected. It is the International League of PES 6, a league of your own: in the game you choose up to 20 teams (national teams, clubs or both) from the whole team selector. It is not the League A page, so 0.0.15 was wrong. Checked in PES6.exe (League mode, option 5 calls the team selector with national teams / clubs / both) and in game with The Den (Torneo Clausura, 20 teams).
 - The League A group of the Team tab is no longer tied to league #0: renaming it changes only its kitserver title, not the International League name.
