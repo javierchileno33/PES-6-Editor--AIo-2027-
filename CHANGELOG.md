@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.16 AIo (2026-11-29)
+- League #0 corrected. It is the International League of PES 6, a league of your own: in the game you choose up to 20 teams (national teams, clubs or both) from the whole team selector. It is not the League A page, so 0.0.15 was wrong. Checked in PES6.exe (League mode, option 5 calls the team selector with national teams / clubs / both) and in game with The Den (Torneo Clausura, 20 teams).
+- The League A group of the Team tab is no longer tied to league #0: renaming it changes only its kitserver title, not the International League name.
+- League/Cup, Teams box: the World Cup (#18) and the Product Placement Cup (#28) are chosen in the game (national teams only / everyone), and the Konami Cup (#23) asks for national teams, clubs or both. Checked in PES6.exe (Cup mode menu) and in game.
+
 ## 0.0.15 AIo (2026-11-29)
 - League/Cup, Teams box, with what was checked in the game (The Den):
   - League #0 (International League / Torneo Clausura) takes only the first page (PES6.exe group League A): 20 teams. The clubs of the second page (League B) do not play it.

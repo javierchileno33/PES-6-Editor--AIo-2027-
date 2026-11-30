@@ -260,6 +260,12 @@ public class LeaguePanel extends JPanel {
 			if (n >= 7) {
 				return "Not checked in the game (used by the Master League).";
 			}
+			if (n == 0) {
+				return "<b>You choose them in the game: up to 20 teams</b> (checked with The Den). This is the "
+						+ "International League of PES 6, a league of your own: the game asks for national teams, clubs "
+						+ "or both, and you pick them from the whole team selector. No group of "
+						+ "the Team tab is tied to it.";
+			}
 			List<LeagueGroups.Group> gs = leagueGroups(n);
 			if (gs.isEmpty()) {
 				return "No club group of PES6.exe uses this league.";
@@ -279,20 +285,13 @@ public class LeaguePanel extends JPanel {
 				}
 			}
 			String head = "<b>" + total + " teams</b>. They are the clubs of:<br>";
-			if (n == 0) {
-				// League A has a second menu page (League B); checked with The Den: only page 1 plays
-				for (LeagueGroups.Group g : LeagueGroups.all(of)) {
-					if ("int2".equals(g.key) && !g.empty()) {
-						b.append("<br>The ").append(g.size()).append(" clubs of the second page (")
-								.append(KitsDialog.esc(LeagueGroups.name(of, g)))
-								.append(") do not play it: the game takes only the first page (checked in game).");
-					}
-				}
-			}
 			return head + b + "<br>A league has at most 20 teams (one page of the team selector). To change them, "
 					+ "move clubs in the Team tab.";
 		}
 		int l = n - FIRST_CUP;
+		if (l == 0) {
+			return "The teams you chose for league #0 (the International League, a league of your own).";
+		}
 		if (l < 7) {
 			String c = custom(l);
 			int total = 0;
@@ -309,8 +308,8 @@ public class LeaguePanel extends JPanel {
 		}
 		switch (n) {
 		case 18:
-			return "National teams of all regions: " + (e.natLast(4) - e.natFirst(0) + 1)
-					+ " in the regions (slots 0-56) plus the unlocked extra slots 57-63.";
+			return "You choose them in the game among all the national teams: " + (e.natLast(4) - e.natFirst(0) + 1)
+					+ " in the regions (team ids 0-56) plus the unlocked extra slots 57-63 (checked with The Den).";
 		case 19:
 			return regionTeams(e, new int[] { 0, 1 }, ExeLeagues.CUP_EXTRA_EUR);
 		case 20:
@@ -321,14 +320,14 @@ public class LeaguePanel extends JPanel {
 		case 22:
 			return regionTeams(e, new int[] { 4 }, -1) + "<br>Extra slots (57-63) never play this cup.";
 		case 23:
-			return "In the original game the Konami Cup is the custom cup: its teams are chosen in the game "
-					+ "(not checked with this patch).";
+			return "You choose them in the game: the Konami Cup is the cup of your own, and the game asks for "
+					+ "national teams, clubs or both.";
 		case 24:
 			return "Master League: the clubs of Division 2.";
 		case 25:
 			return "Master League: the clubs of Division 1.";
 		case 28:
-			return "You choose them in the game: clubs and national teams from everywhere (checked with The Den).";
+			return "You choose them in the game among all the clubs and national teams (checked with The Den).";
 		default:
 			return "Master League (not checked in the game).";
 		}

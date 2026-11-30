@@ -147,7 +147,10 @@ public final class LeagueGroups {
 					new String[] { "Team menu button" }, "Dutch league"),
 			new Group("spa", 78, 97, false, 6, "spa", new String[] { "mn_ts_spa_l" },
 					new String[] { "Team menu button" }, "Spanish league"),
-			new Group("int", 98, 117, false, 0, "int", new String[] { "mn_ts_etc01_l" },
+			// League A page: its title is a fixed game text, not the option file's
+			// league #0 (the International League, a custom league: checked in
+			// PES6.exe at VA 0x9E2A99 and in game)
+			new Group("int", 98, 117, false, -1, "int", new String[] { "mn_ts_etc01_l" },
 					new String[] { "Menu button (page 1)" }, "Other European teams"),
 			new Group("int2", 118, 127, false, -1, "int", new String[] { "mn_ts_etc02_l" },
 					new String[] { "Menu button (page 2)" }, "Other European teams"),

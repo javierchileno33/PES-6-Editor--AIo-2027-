@@ -64,7 +64,9 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
 - `NationalRegions`: solo el primer o último equipo de una región pasa a la vecina (se corre el límite; máximo 20 por página; una región no puede quedar vacía). Las extras 57–63 se asignan a la Eurocopa (par 21) o a la Copa América (par 23) como rango consecutivo, sin solaparse.
 - Probado con `tests/gui/G33.java` sobre una copia del exe de The Den: ida y vuelta deja el exe idéntico.
 
-## Qué equipos juega cada liga (verificado en el juego con The Den, 2026-11-29)
-- Liga #0 del OF (International League; en The Den "Torneo Clausura"): solo los clubes del grupo **League A** (par 13). The Den tiene 30 clubes argentinos en dos páginas (League A + League B) y el modo Liga deja elegir solo 20: la página 2 no juega.
-- Ligas #1, #2, #4, #5, #6: grupos Premier League, Ligue 1, Serie A, Eredivisie, Primera División (pares 8–12). El código en VA `0xB0B04D` asocia esos pares a las casillas de nombre [1, 2, 4, 5, 6].
-- Copa Africana: la juegan las 8 selecciones de la región África (rango principal).
+## Qué equipos juega cada liga y copa (PES6.exe + juego con The Den, 2026-11-29)
+- Función VA `0x9E25B0`: arma la lista de equipos elegibles según el modo (`[0x3BE12C9] == 2` → copa).
+  - **Modo Liga** (tabla de saltos en `0x9E2EE4`): opciones 0–4 = Serie A, Eredivisie, Primera, Ligue 1, Premier (pares 10, 11, 12, 9, 8; nombres del OF #4, #5, #6, #2, #1). Opción 5 = **International League** (OF #0): sub-menú (VA `0x9E2A99`) selecciones / clubes / ambos, que llama al selector completo `0xB0AD80(lista, selecciones, extras, clubes)`. Es una liga a elección del jugador: **hasta 20 equipos** (comprobado en el juego). El grupo League A no tiene nada que ver con la liga #0.
+  - **Modo Copa** (tabla en `0x9E2EC8`): 0 = todos (#28 Product Placement Cup; The Den: Champions), 1 = solo selecciones (#18 International Cup; The Den: Mundial), 2–5 = Europa, África, América, Asia (listas fijas por región), 6 = Konami Cup (#23) con sub-menú selecciones / clubes / ambos.
+- `0xB0AD80` (selector de equipos): páginas de selecciones (tabla B + extras del código en `0x392C6B`) si el 2.º argumento es 1; páginas de clubes si el 4.º es 1. Las 5 primeras páginas de clubes muestran el nombre de las ligas #1, #2, #4, #5, #6 del OF; League A/B/C muestran textos fijos (`0x660095`, `0x660096`, `0x6600AC`).
+- Copa Africana: la juegan las 8 selecciones de la región África (comprobado).
