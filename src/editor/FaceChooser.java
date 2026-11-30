@@ -13,6 +13,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.text.Normalizer;
 import java.text.SimpleDateFormat;
@@ -24,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -34,6 +37,7 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -98,12 +102,16 @@ final class FaceChooser extends JDialog {
 	private final List<Entry> all = new ArrayList<Entry>();
 	private Map<String, Integer> usage = new HashMap<String, Integer>();
 	private String currentMapped;
+	private File externalCatDir; // non-null when browsing another patch's GDB / folder
+	private File externalOtherDir; // matching hair/faces folder in that external GDB, if any
 
 	private final DefaultListModel<Entry> model = new DefaultListModel<Entry>();
 	private final JList<Entry> list = new JList<Entry>(model);
 	private final JTextField search = new JTextField(16);
 	private final JComboBox<String> folderBox = new JComboBox<String>();
 	private final JCheckBox recFirst = new JCheckBox("Recommended first", true);
+	private final JLabel sourceLabel = new JLabel(" ");
+	private final JButton backGdbBut = new JButton("This patch's GDB");
 	private final JLabel count = new JLabel(" ");
 
 	private final HeadRender.View preview = new HeadRender.View(230, 230, 12);
@@ -174,12 +182,43 @@ final class FaceChooser extends JDialog {
 			}
 		});
 
+		JButton otherGdbBut = new JButton("Other GDB...");
+		otherGdbBut.setToolTipText("Scan faces/hair from another patch's GDB (or any folder) and copy them into this patch's GDB");
+		otherGdbBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				pickExternalGdb();
+			}
+		});
+		backGdbBut.setToolTipText("Return to this patch's own GDB");
+		backGdbBut.setEnabled(false);
+		backGdbBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				externalCatDir = null;
+				externalOtherDir = null;
+				scan();
+				refilter();
+			}
+		});
+
+		JPanel srcBar = new JPanel(new BorderLayout(6, 0));
+		srcBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 8));
+		sourceLabel.setFont(sourceLabel.getFont().deriveFont(11f));
+		srcBar.add(sourceLabel, BorderLayout.CENTER);
+		JPanel srcBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+		srcBtns.add(otherGdbBut);
+		srcBtns.add(backGdbBut);
+		srcBar.add(srcBtns, BorderLayout.EAST);
+
 		JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
 		top.add(new JLabel("Search:"));
 		top.add(search);
 		top.add(new JLabel("Folder:"));
 		top.add(folderBox);
 		top.add(recFirst);
+
+		JPanel north = new JPanel(new BorderLayout());
+		north.add(srcBar, BorderLayout.NORTH);
+		north.add(top, BorderLayout.SOUTH);
 
 		JScrollPane sp = new JScrollPane(list);
 		sp.setPreferredSize(new Dimension(470, 420));
@@ -234,7 +273,7 @@ final class FaceChooser extends JDialog {
 		bot.add(btns, BorderLayout.EAST);
 
 		getContentPane().setLayout(new BorderLayout(4, 4));
-		getContentPane().add(top, BorderLayout.NORTH);
+		getContentPane().add(north, BorderLayout.NORTH);
 		getContentPane().add(sp, BorderLayout.CENTER);
 		getContentPane().add(prevWrap, BorderLayout.EAST);
 		getContentPane().add(bot, BorderLayout.SOUTH);
@@ -263,13 +302,128 @@ final class FaceChooser extends JDialog {
 
 	// ------------------------------------------------------------ GDB scan
 
+	private boolean isExternal() {
+		return externalCatDir != null;
+	}
+
+	private void pickExternalGdb() {
+		JFileChooser fc = new JFileChooser(lastExtDir());
+		fc.setDialogTitle("Choose another patch's game folder, GDB folder, or " + cat + " folder");
+		fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+		if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION || fc.getSelectedFile() == null) {
+			return;
+		}
+		File picked = fc.getSelectedFile();
+		File[] resolved = resolveExternalDirs(picked, cat, otherCat);
+		if (resolved == null || resolved[0] == null || !resolved[0].isDirectory()) {
+			JOptionPane.showMessageDialog(this, "Could not find a valid folder at:\n" + picked.getPath(),
+					"Other GDB", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		saveExtDir(picked);
+		externalCatDir = resolved[0];
+		externalOtherDir = resolved[1];
+		scan();
+		refilter();
+	}
+
+	/**
+	 * Resolves a user-picked folder (game folder, kitserver folder, GDB folder,
+	 * or a faces/hair folder directly) to [catDir, otherCatDir].
+	 */
+	static File[] resolveExternalDirs(File picked, String cat, String otherCat) {
+		if (picked == null || !picked.isDirectory()) {
+			return null;
+		}
+		// 1. Game folder -> kitserver/GDB/<cat>
+		File ks = GdbAssets.child(picked, "kitserver");
+		File gdbDir = ks != null ? GdbAssets.child(ks, "GDB") : GdbAssets.child(picked, "GDB");
+		if (gdbDir != null) {
+			File c = GdbAssets.child(gdbDir, cat);
+			if (c != null) {
+				return new File[] { c, GdbAssets.child(gdbDir, otherCat) };
+			}
+		}
+		// 2. GDB folder directly -> <cat>
+		File direct = GdbAssets.child(picked, cat);
+		if (direct != null) {
+			return new File[] { direct, GdbAssets.child(picked, otherCat) };
+		}
+		// 3. faces/hair folder or arbitrary facepack folder
+		File parent = picked.getParentFile();
+		File sib = parent != null ? GdbAssets.child(parent, otherCat) : null;
+		return new File[] { picked, sib };
+	}
+
+	private static final String PREFS = "PES6_teams.properties";
+
+	private static File lastExtDir() {
+		Properties p = new Properties();
+		File f = new File(PREFS);
+		if (f.isFile()) {
+			try {
+				FileInputStream in = new FileInputStream(f);
+				try {
+					p.load(in);
+				} finally {
+					in.close();
+				}
+			} catch (IOException e) {
+				// ignore
+			}
+		}
+		String d = p.getProperty("facechooser.extgdb");
+		return d != null && new File(d).isDirectory() ? new File(d) : null;
+	}
+
+	private static void saveExtDir(File dir) {
+		if (dir == null) {
+			return;
+		}
+		Properties p = new Properties();
+		File f = new File(PREFS);
+		if (f.isFile()) {
+			try {
+				FileInputStream in = new FileInputStream(f);
+				try {
+					p.load(in);
+				} finally {
+					in.close();
+				}
+			} catch (IOException e) {
+				// ignore
+			}
+		}
+		p.setProperty("facechooser.extgdb", dir.getAbsolutePath());
+		try {
+			FileOutputStream out = new FileOutputStream(f);
+			try {
+				p.store(out, null);
+			} finally {
+				out.close();
+			}
+		} catch (IOException e) {
+			// ignore
+		}
+	}
+
 	private void scan() {
 		all.clear();
-		usage = gdb.usage(cat);
-		currentMapped = gdb.mapped(cat, playerId);
-		File dir = gdb.categoryDir(cat);
+		boolean ext = isExternal();
+		usage = ext ? new HashMap<String, Integer>() : gdb.usage(cat);
+		currentMapped = ext ? null : gdb.mapped(cat, playerId);
+		File dir = ext ? externalCatDir : gdb.categoryDir(cat);
 		if (dir != null && dir.isDirectory()) {
 			walk(dir, "");
+		}
+		backGdbBut.setEnabled(ext);
+		assignBut.setText(ext ? "Copy to this GDB & assign" : "Assign to player");
+		if (ext) {
+			sourceLabel.setText("<html><b>External GDB:</b> " + esc(dir.getAbsolutePath())
+					+ " <font color='#0055aa'>(will copy into this patch's GDB)</font></html>");
+		} else {
+			sourceLabel.setText("<html><b>Source:</b> This patch's GDB ("
+					+ esc(dir == null ? "-" : dir.getAbsolutePath()) + ")</html>");
 		}
 		TreeSet<String> folders = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
 		int recCount = 0;
@@ -283,7 +437,7 @@ final class FaceChooser extends JDialog {
 		folderBox.removeAllItems();
 		folderBox.addItem("All folders (" + all.size() + ")");
 		folderBox.addItem("Recommended for " + player + " (" + recCount + ")");
-		folderBox.addItem("Unused only");
+		folderBox.addItem(ext ? "All folders (external)" : "Unused only");
 		for (String f : folders) {
 			folderBox.addItem(f);
 		}
@@ -324,7 +478,7 @@ final class FaceChooser extends JDialog {
 			if (mode == 1 && e.score < MIN_REC_SCORE) {
 				continue;
 			}
-			if (mode == 2 && usageCount(e) > 0) {
+			if (mode == 2 && !isExternal() && usageCount(e) > 0) {
 				continue;
 			}
 			if (selFolder != null && !e.folder.equals(selFolder)) {
@@ -393,15 +547,14 @@ final class FaceChooser extends JDialog {
 		return n == null ? 0 : n.intValue();
 	}
 
-	/** Matching hair (for a face) or face (for a hair) in the same GDB, or null. */
+	/** Matching hair (for a face) or face (for a hair) in the active source GDB, or null. */
 	private File partnerFile(Entry e) {
-		File otherDir = gdb.categoryDir(otherCat);
-		if (otherDir == null) {
-			return null;
-		}
-		File direct = GdbAssets.childFile(otherDir, e.rel);
-		if (direct != null && direct.isFile()) {
-			return direct;
+		File otherDir = isExternal() ? externalOtherDir : gdb.categoryDir(otherCat);
+		if (otherDir != null) {
+			File direct = GdbAssets.childFile(otherDir, e.rel);
+			if (direct != null && direct.isFile()) {
+				return direct;
+			}
 		}
 		return FaceImport.partner(e.file, cat);
 	}
@@ -430,15 +583,18 @@ final class FaceChooser extends JDialog {
 		}
 
 		int u = usageCount(e);
-		String curMark = currentMapped != null && GdbAssets.norm(currentMapped).equals(GdbAssets.norm(e.rel))
+		String curMark = !isExternal() && currentMapped != null && GdbAssets.norm(currentMapped).equals(GdbAssets.norm(e.rel))
 				? "  <font color='#007000'><b>(current)</b></font>" : "";
 		String matchTag = e.score >= MIN_REC_SCORE
 				? "<font color='#007000'><b>" + e.score + "% name match</b></font><br>" : "";
+		String tail = isExternal()
+				? "external GDB &middot; copies to this patch"
+				: (u == 0 ? "unused" : "used by " + u);
 		info.setText("<html><center><b>" + esc(e.baseName) + "</b>" + curMark + "<br>"
 				+ matchTag
 				+ esc(e.folder) + " &middot; " + (png != null ? "HD PNG" : "BIN only") + "<br>"
 				+ (part != null ? "Matching " + FaceImport.label(otherCat) + " found" : "No matching " + FaceImport.label(otherCat))
-				+ " &middot; " + (u == 0 ? "unused" : "used by " + u)
+				+ " &middot; " + tail
 				+ "</center></html>");
 	}
 

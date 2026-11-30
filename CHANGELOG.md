@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.25 AIo (2026-11-30)
+- GDB face/hair browser: new "Other GDB..." button (and "This patch's GDB" to switch back) so you can scan another patch's game folder, GDB folder, or any facepack folder with the same name-proximity recommendations and 3D preview (including matching hair/face from that external GDB). Clicking "Copy to this GDB & assign" copies the selected `.bin` + HD `.png` (and matching hair/face if checked) into the open patch's `GDB\faces\Imported\<Team>\` / `GDB\hair\Imported\<Team>\` and assigns them in `map.txt` (with backup).
+
 ## 0.0.24 AIo (2026-11-30)
 - GDB face and hair browser with name-proximity recommendations: double-click (or right-click > "Browse GDB face/hair (recommended by name)...") on the face or hair box in Squad and tactics to scan every `.bin` model in `GDB/faces` (or `GDB/hair`). The closest matches to the player's name (accent-insensitive, surname + first initial + fuzzy typo matching) are highlighted and ranked at the top with a percentage badge. Includes live rotatable 3D preview (face + matching hair together when available), search, folder filter, "Unused only" filter, one-click assignment (with optional matching hair/face) without duplicating GDB files, and an "Import BIN / PNG from file..." button for external files.
 
