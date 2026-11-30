@@ -65,6 +65,14 @@ javac --release 8 -encoding UTF-8 -nowarn -d /tmp/chk src/editor/*.java   # show
 5. **"Descargador de equipos"**: download real squads (FotMob) into `.pes6team`. The plan is in `docs/05-descargador-plantillas-plan.md`.
 6. Not tested on Windows by the AI: Tools > Restart as administrator; Chants: editing one song of a chant shared by several teams.
 
+## Several agents at once (maintainer's sessions)
+The maintainer works with more than one agent in parallel (chat sessions, other tools), all pushing to `main`. So:
+1. **Start from the latest GitHub version.** Before reading or changing code, and again when a chat is resumed after a pause: `git fetch && git pull --rebase` (a fresh session: clone it). Answer and build on that version, never on an old local copy. Read the new `CHANGELOG.md` sections: another agent may already have done part of the request.
+2. **Version:** take `VERSION` *after* pulling and add 0.0.1. If someone pushed meanwhile, rebase again and renumber: your `VERSION` = theirs + 0.0.1, your `CHANGELOG.md` section on top (the file merges with `merge=union`, see `.gitattributes`; check the result).
+3. **Push right after each delivery** (small commits), so the other agents see it. `git pull --rebase` just before `git push`.
+4. Build the jar you deliver from that pushed commit.
+5. On the maintainer's PC, GitHub (Desktop or git) only needs *Fetch / Pull origin* to get these changes; agents here push from their own clone.
+
 ## Working with the maintainer
 (This applies only to sessions the maintainer runs himself. Everyone else: fork, see `CONTRIBUTING.md`.)
 - He writes in Spanish. Answer in Spanish; code, UI and commits in English.
