@@ -2,6 +2,13 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.14 AIo (2026-11-29)
+- League/Cup: new "Teams" box for every league and cup: where its teams come from and how many there are.
+  - Leagues: the Team tab league(s) and the PES6.exe group behind it, with the number of clubs and their team ids.
+  - League cups (#11-#17): the teams of their league.
+  - Regional cups: the national teams of the region(s) and the extra slots the cup takes, with the count.
+  - Other cups (World Cup, Konami Cup, Master League, Product Placement Cup): what is known about how their teams are chosen; what is not checked in the game says so.
+
 ## 0.0.13 AIo (2026-11-29)
 - Team tab: a league title no longer shows the league logo (it is edited in the League/Cup tab); it keeps the team selector button.
 - League/Cup: the German league (#3) and its cup (#14) are marked "not in the game". PES 6 has no German league: the option file keeps a name for it and the game files keep its logos (The Den put the Fantasy League logo there), but no menu shows it.

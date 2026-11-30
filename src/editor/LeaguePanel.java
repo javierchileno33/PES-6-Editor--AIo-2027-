@@ -65,6 +65,7 @@ public class LeaguePanel extends JPanel {
 	private final JList cups = new JList();
 	private final JLabel title = new JLabel(" ");
 	private final JLabel info = new JLabel(" ");
+	private final JLabel teams = new JLabel(" ");
 	private final JTextField nameField = new JTextField(28);
 	private final JButton saveName = new JButton("Save name");
 	private final JButton resetName = new JButton("Use the patch's own name");
@@ -130,18 +131,23 @@ public class LeaguePanel extends JPanel {
 		add(left, BorderLayout.WEST);
 
 		JPanel right = new JPanel(new BorderLayout(4, 8));
-		JPanel head = new JPanel(new GridLayout(0, 1, 2, 2));
+		JPanel head = new JPanel();
+		head.setLayout(new javax.swing.BoxLayout(head, javax.swing.BoxLayout.Y_AXIS));
 		title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
-		head.add(title);
-		head.add(info);
 		JPanel nameRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
 		nameRow.add(new JLabel("Name:"));
 		nameRow.add(nameField);
-		head.add(nameRow);
 		JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
 		btnRow.add(saveName);
 		btnRow.add(resetName);
-		head.add(btnRow);
+		teams.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createTitledBorder("Teams"),
+				BorderFactory.createEmptyBorder(0, 4, 2, 4)));
+		teams.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+		for (javax.swing.JComponent c : new javax.swing.JComponent[] { title, info, nameRow, btnRow, teams }) {
+			c.setAlignmentX(LEFT_ALIGNMENT);
+			head.add(c);
+			head.add(javax.swing.Box.createVerticalStrut(4));
+		}
 		right.add(head, BorderLayout.NORTH);
 		logoBox.setBorder(BorderFactory.createTitledBorder("Logo"));
 		right.add(logoBox, BorderLayout.CENTER);
@@ -226,6 +232,132 @@ public class LeaguePanel extends JPanel {
 		return n < 27 ? d + " Cup" : d;
 	}
 
+	/** Club groups (Team tab) that use league slot n. */
+	private List<LeagueGroups.Group> leagueGroups(int n) {
+		List<LeagueGroups.Group> l = new ArrayList<LeagueGroups.Group>();
+		if (of.data == null) {
+			return l;
+		}
+		LeagueGroups.Group[] all = LeagueGroups.all(of);
+		for (int k = 0; k < all.length; k++) {
+			if (!all[k].national && all[k].leagueSlot == n) {
+				l.add(all[k]);
+				// League A has a second menu page (League B) right after it
+				if (k + 1 < all.length && "int2".equals(all[k + 1].key) && "int".equals(all[k].key)
+						&& !all[k + 1].empty()) {
+					l.add(all[k + 1]);
+				}
+			}
+		}
+		return l;
+	}
+
+	private static String range(int a, int b) {
+		return a == b ? "team id " + a : "team ids " + a + "-" + b;
+	}
+
+	/** Where the teams of slot n come from and how many there are (html). */
+	String teams(int n) {
+		if (unused(n)) {
+			return "None: the game has no German league.";
+		}
+		if (n < FIRST_CUP) {
+			if (n >= 7) {
+				return "Not checked in the game (used by the Master League).";
+			}
+			List<LeagueGroups.Group> gs = leagueGroups(n);
+			if (gs.isEmpty()) {
+				return "No club group of PES6.exe uses this league.";
+			}
+			StringBuilder b = new StringBuilder();
+			int total = 0;
+			for (LeagueGroups.Group g : gs) {
+				int sz = Math.max(0, g.size());
+				total += sz;
+				b.append(b.length() > 0 ? "<br>" : "").append("&bull; <b>").append(KitsDialog.esc(
+						LeagueGroups.name(of, g))).append("</b> (Team tab): ").append(sz).append(" clubs, ")
+						.append(g.empty() ? "no slots" : range(g.from + 64, g.to + 64));
+				if ("int2".equals(g.key)) {
+					b.append(" (second page; not checked in the game whether it plays this league)");
+				}
+				int p = g.exePair();
+				if (p >= 0 && !"int2".equals(g.key)) {
+					b.append(" (PES6.exe group ").append(ExeLeagues.EXE_NAMES[p]).append(")");
+				}
+			}
+			String head = "<b>" + total + " teams</b>. They are the clubs of:<br>";
+			return head + b + "<br>Each page of the team selector holds up to 20. To change them, move clubs in "
+					+ "the Team tab.";
+		}
+		int l = n - FIRST_CUP;
+		if (l < 7) {
+			String c = custom(l);
+			int total = 0;
+			for (LeagueGroups.Group g : leagueGroups(l)) {
+				total += Math.max(0, g.size());
+			}
+			return "The teams of league #" + l + " (" + KitsDialog.esc(c != null ? c : hint(l)) + "): <b>" + total
+					+ " teams</b>.";
+		}
+		ExeLeagues e = ExeLeagues.read(ExeLeagues.exeOf(of));
+		if (n >= 18 && n <= 22 && !e.natOk()) {
+			return "National teams of a region of PES6.exe (" + KitsDialog.esc(e.problem != null ? e.problem
+					: e.natProblem) + ").";
+		}
+		switch (n) {
+		case 18:
+			return "National teams of all regions: " + (e.natLast(4) - e.natFirst(0) + 1)
+					+ " in the regions (slots 0-56) plus the unlocked extra slots 57-63.";
+		case 19:
+			return regionTeams(e, new int[] { 0, 1 }, ExeLeagues.CUP_EXTRA_EUR);
+		case 20:
+			return regionTeams(e, new int[] { 2 }, -1) + "<br>Extra slots (57-63) never play this cup.";
+		case 21:
+			return regionTeams(e, new int[] { 3 }, ExeLeagues.CUP_EXTRA_AME);
+		case 22:
+			return regionTeams(e, new int[] { 4 }, -1) + "<br>Extra slots (57-63) never play this cup.";
+		case 23:
+			return "In the original game the Konami Cup is the custom cup: its teams are chosen in the game "
+					+ "(not checked with this patch).";
+		case 24:
+			return "Master League: the clubs of Division 2.";
+		case 25:
+			return "Master League: the clubs of Division 1.";
+		case 28:
+			return "You choose them in the game: clubs and national teams from everywhere (checked with The Den).";
+		default:
+			return "Master League (not checked in the game).";
+		}
+	}
+
+	/** National teams of the given regions plus the cup's extra range (pair 21 or 23; -1 none). */
+	private String regionTeams(ExeLeagues e, int[] regions, int extraPair) {
+		StringBuilder b = new StringBuilder();
+		int total = 0;
+		for (int p : regions) {
+			int sz = e.natLast(p) - e.natFirst(p) + 1;
+			total += sz;
+			b.append("&bull; ").append(KitsDialog.esc(ExeLeagues.REGION[p])).append(": ").append(sz)
+					.append(" national teams, ").append(range(e.natFirst(p), e.natLast(p))).append("<br>");
+		}
+		if (extraPair > 0) {
+			int f = NationalRegions.first(e, extraPair), t = NationalRegions.last(e, extraPair);
+			if (f >= 0 && t >= f) {
+				StringBuilder names = new StringBuilder();
+				for (int id = f; id <= t; id++) {
+					names.append(id > f ? ", " : "").append(KitsDialog.esc(TeamNames.national(of, id)));
+				}
+				total += t - f + 1;
+				b.append("&bull; Extra: ").append(t - f + 1).append(" (").append(names).append(", ").append(range(f, t))
+						.append("), if unlocked in the game<br>");
+			} else {
+				b.append("&bull; Extra slots: none<br>");
+			}
+		}
+		return "<b>" + total + " national teams</b> can play it:<br>" + b
+				+ "To change them: Team tab, right click on a national team.";
+	}
+
 	/** Slots the game never shows: the German league (#3) and its cup (#14). */
 	static boolean unused(int n) {
 		return n == 3 || n == FIRST_CUP + 3;
@@ -271,6 +403,7 @@ public class LeaguePanel extends JPanel {
 		saveName.setEnabled(ok);
 		resetName.setEnabled(ok);
 		if (!ok) {
+			teams.setText("<html>Choose a league or a cup to see where its teams come from.</html>");
 			title.setText("Leagues and cups");
 			info.setText("Choose a league or a cup to change its name and logo.");
 			nameField.setText("");
@@ -284,9 +417,7 @@ public class LeaguePanel extends JPanel {
 		StringBuilder i = new StringBuilder("<html><div style='width:380px'>").append(n < FIRST_CUP ? "League" : "Cup").append(" slot #")
 				.append(n).append(" (in the original game: ").append(KitsDialog.esc(defaultName(n))).append(")");
 		i.append("<br>In the game: ").append(where(n));
-		if (tt != null) {
-			i.append("<br>Teams: the Team tab league ").append(KitsDialog.esc(tt));
-		}
+		teams.setText("<html><div style='width:350px'>" + teams(n) + "</div></html>");
 		i.append("<br>").append(c != null ? "The game shows the name written here."
 				: "Not set in the option file: the game shows the patch's own name.");
 		info.setText(i.append("</div></html>").toString());
