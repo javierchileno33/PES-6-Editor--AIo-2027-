@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.12 AIo (2026-11-29)
+- Edit player (from Squad and tactics): new "Name and shirt" row to change the player's name (up to 15 letters), what his shirt says (up to 15 characters; accents removed, the game only has A-Z, dot, space and _) and his shirt number in that team (1-99, not repeated in the squad). Renaming keeps his callname (PES Editor used to clear it).
+- Squad and tactics: the role list of a starter is split into Defence, Midfield and Attack, and every acronym shows its full name on mouse over (also the selected role). The position checkboxes of Edit player show their full names too.
+
 ## 0.0.11 AIo (2026-11-29)
 - National teams: the regions (Europe page 1 and 2, Africa, America, Asia) are read from PES6.exe instead of fixed ranges.
 - Right click on a national team > "Move to another region": the first or last team of a region passes to the neighbouring region by moving the limit in PES6.exe (tables A and B and the code copy, with a backup). The team keeps its slot (name, flag, kits, players); in the game it shows on the other selector page and plays that region's cup. In game, The Den's cups follow these ranges; a moved team has not been tried in the game yet.

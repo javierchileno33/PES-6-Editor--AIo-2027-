@@ -54,6 +54,7 @@ public class PositionPanel extends JPanel implements ActionListener {
 		checkBox = new JCheckBox[Stats.roles.length];
 		for (int i = 0; i < Stats.roles.length; i++) {
 			checkBox[i] = new JCheckBox(Stats.roles[i].name);
+			checkBox[i].setToolTipText(fullName(Stats.roles[i].name));
 
 			if (i != 1) {
 				checkBox[i].setActionCommand(String.valueOf(i));
@@ -89,6 +90,20 @@ public class PositionPanel extends JPanel implements ActionListener {
 		regPanel.add(regBox);
 		add(panel, BorderLayout.CENTER);
 		add(regPanel, BorderLayout.SOUTH);
+	}
+
+	/** Full names of the player position acronyms (tooltips). */
+	static String fullName(String acr) {
+		String[][] n = { { "GK", "Goalkeeper" }, { "CWP", "Sweeper (covering centre back)" }, { "CBT", "Centre back" },
+				{ "SB", "Side back (full back)" }, { "DM", "Defensive midfielder" }, { "WB", "Wing back" },
+				{ "CM", "Central midfielder" }, { "SM", "Side midfielder" }, { "AM", "Attacking midfielder" },
+				{ "WG", "Winger" }, { "SS", "Second striker" }, { "CF", "Centre forward" } };
+		for (String[] x : n) {
+			if (x[0].equals(acr)) {
+				return x[1];
+			}
+		}
+		return null;
 	}
 
 	public void load(int p) {

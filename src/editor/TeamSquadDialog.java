@@ -229,7 +229,24 @@ public class TeamSquadDialog extends JDialog {
 			return;
 		}
 		int sel = formPan.squadList.getSelectedIndex();
-		playerDia.show(p);
+		int na = numberAdr(sel);
+		java.util.List<Integer> others = new java.util.ArrayList<Integer>();
+		int size = squadTeam < 64 ? 23 : 32;
+		for (int k = 0; k < size && na >= 0; k++) {
+			int a = numberAdr(k);
+			if (a >= 0 && a != na) {
+				Object o = formPan.squadList.getModel().getSize() > k ? formPan.squadList.getModel().getElementAt(k) : null;
+				int v = of.toInt(of.data[a]) + 1;
+				if (v != 256 && o instanceof Player && ((Player) o).index != 0) {
+					others.add(Integer.valueOf(v));
+				}
+			}
+		}
+		int[] on = new int[others.size()];
+		for (int k = 0; k < on.length; k++) {
+			on[k] = others.get(k).intValue();
+		}
+		playerDia.show(p, na, on);
 		formPan.refresh(formIndex);
 		if (sel >= 0 && sel < formPan.squadList.getModel().getSize()) {
 			formPan.squadList.setSelectedIndex(sel);
@@ -661,20 +678,25 @@ public class TeamSquadDialog extends JDialog {
 	}
 
 	private int number(int listIndex) {
-		if (listIndex < 0) {
-			return -1;
-		}
-		int a;
-		if (squadTeam >= 73) {
-			a = Squads.num32 + (squadTeam - 73) * 32
-					+ Formations.getSlot(of, squadTeam - 9, listIndex);
-		} else if (squadTeam < 64) {
-			a = Squads.num23 + squadTeam * 23 + Formations.getSlot(of, squadTeam, listIndex);
-		} else {
+		int a = numberAdr(listIndex);
+		if (a < 0) {
 			return -1;
 		}
 		int n = of.toInt(of.data[a]) + 1;
 		return n == 256 ? -1 : n;
+	}
+
+	/** Option file address of the shirt number of list row listIndex in this team, -1 if none. */
+	private int numberAdr(int listIndex) {
+		if (listIndex < 0) {
+			return -1;
+		}
+		if (squadTeam >= 73) {
+			return Squads.num32 + (squadTeam - 73) * 32 + Formations.getSlot(of, squadTeam - 9, listIndex);
+		} else if (squadTeam < 64) {
+			return Squads.num23 + squadTeam * 23 + Formations.getSlot(of, squadTeam, listIndex);
+		}
+		return -1;
 	}
 
 	private static final String[] POS = { "GK", "?", "CWP", "CB", "SB", "DMF", "WB",

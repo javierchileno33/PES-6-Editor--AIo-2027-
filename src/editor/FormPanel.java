@@ -266,12 +266,61 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 
 		roleBox = new JComboBox();
 		roleBox.setPreferredSize(new Dimension(56, 25));
+		roleBox.setMaximumRowCount(24);
+		roleBox.setRenderer(new javax.swing.DefaultListCellRenderer() {
+			private static final long serialVersionUID = 1L;
+
+			public java.awt.Component getListCellRendererComponent(javax.swing.JList l, Object v, int i, boolean sel,
+					boolean foc) {
+				Role r = v instanceof Role ? (Role) v : null;
+				boolean head = r != null && r.index == -1;
+				javax.swing.JLabel c = (javax.swing.JLabel) super.getListCellRendererComponent(l, v,
+						i, sel && !head, foc && !head);
+				if (head) {
+					c.setFont(c.getFont().deriveFont(java.awt.Font.BOLD));
+					c.setForeground(new Color(0x2E, 0x4A, 0x7A));
+					c.setBackground(new Color(0xE4, 0xE9, 0xF2));
+					c.setToolTipText(null);
+				} else {
+					c.setFont(c.getFont().deriveFont(java.awt.Font.PLAIN));
+					if (i >= 0) {
+						c.setText("   " + c.getText()); // under its category title
+					}
+					c.setToolTipText(r == null ? null : r.fullName());
+				}
+				return c;
+			}
+		});
+		roleBox.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+			public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+				// the box is narrow (only the acronym); the list needs room for the titles
+				Object o = roleBox.getUI().getAccessibleChild(roleBox, 0);
+				if (o instanceof javax.swing.JPopupMenu) {
+					javax.swing.JComponent sc = (javax.swing.JComponent) ((javax.swing.JPopupMenu) o).getComponent(0);
+					Dimension d = sc.getPreferredSize();
+					d.width = Math.max(d.width, 110);
+					sc.setPreferredSize(d);
+					sc.setMaximumSize(d);
+				}
+			}
+
+			public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+			}
+
+			public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+			}
+		});
 		roleBox.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (e.getActionCommand() == "y") {
 					int si = squadList.getSelectedIndex();
 					Role role = (Role) roleBox.getSelectedItem();
-					if (si >= 0 && si < 11 && role.index != -1) {
+					if (role != null && role.index == -1) {
+						// a category title (Defence, Midfield, Attack) is not a position
+						updateRoleBox();
+						return;
+					}
+					if (si >= 0 && si < 11 && role != null && role.index != -1) {
 						//int a = 670641 + (628 * team) + 6232 + si;
 						int oldRole = Formations.getPos(of, team, altBox.getSelectedIndex(), si);
 						if (oldRole != role.index) {
@@ -618,6 +667,7 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 			Role last = null;
 			Role first = new Role(selPos);
 			roleBox.addItem(first);
+			int lastCat = -1;
 			for (int r = 1; r < 41; r++) {
 				// if ((isDef(r) && isDef(pos)) || isMid(r) && isMid(pos)) ||
 				// isAtt(r) && isAtt(pos))) {
@@ -718,6 +768,7 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 					if (!(first.name.equals(role.name))) {
 						if (last == null) {
 							last = role;
+							lastCat = addCategory(role, lastCat);
 							roleBox.addItem(role);
 							count++;
 						} else {
@@ -725,6 +776,7 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 								if (!role.name.equals("CBT")
 										|| (role.name.equals("CBT") && !cbt)) {
 									last = new Role(r);
+									lastCat = addCategory(last, lastCat);
 									roleBox.addItem(last);
 									count++;
 								}
@@ -738,6 +790,7 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 			}
 
 			// roleBox.setSelectedItem();
+			roleBox.setToolTipText(first.fullName());
 		} else {
 			if (si == 0) {
 				roleBox.addItem(new Role(0));
@@ -748,10 +801,45 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 		roleBox.setActionCommand("y");
 	}
 
+	/** Adds the category title (Defence, Midfield, Attack) before the first role of a new category. */
+	private int addCategory(Role r, int lastCat) {
+		int c = isDef(r.index) ? 0 : isMid(r.index) ? 1 : isAtt(r.index) ? 2 : -1;
+		if (c >= 0 && c != lastCat) {
+			roleBox.addItem(new Role(new String[] { "Defence", "Midfield", "Attack" }[c]));
+		}
+		return c >= 0 ? c : lastCat;
+	}
+
+	/** Full names of the role acronyms (shown as tooltips). */
+	static String roleName(String acr) {
+		String[][] n = { { "GK", "Goalkeeper" }, { "CBT", "Centre back" }, { "CWP", "Sweeper (covering centre back)" },
+				{ "ASW", "Attacking sweeper" }, { "LB", "Left back" }, { "RB", "Right back" },
+				{ "DM", "Defensive midfielder" }, { "LWB", "Left wing back" }, { "RWB", "Right wing back" },
+				{ "CM", "Central midfielder" }, { "LM", "Left midfielder" }, { "RM", "Right midfielder" },
+				{ "AM", "Attacking midfielder" }, { "LW", "Left winger" }, { "RW", "Right winger" },
+				{ "SS", "Second striker" }, { "CF", "Centre forward" } };
+		for (String[] x : n) {
+			if (x[0].equals(acr)) {
+				return x[1];
+			}
+		}
+		return null;
+	}
+
 	private class Role {
 		String name;
 
 		int index;
+
+		/** A category title in the list (not selectable as a position). */
+		Role(String title) {
+			name = title;
+			index = -1;
+		}
+
+		String fullName() {
+			return index == -1 ? null : roleName(name);
+		}
 
 		public Role(int i) {
 			name = "---";

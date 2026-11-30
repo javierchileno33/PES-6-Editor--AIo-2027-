@@ -25,9 +25,13 @@ import java.awt.Frame;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 
 public class PlayerDialog extends JDialog {// implements ListSelectionListener,
 											// MouseListener {
@@ -66,6 +70,14 @@ public class PlayerDialog extends JDialog {// implements ListSelectionListener,
 
 	PlayerImportDialog plImpDia;
 
+	// name, shirt name and squad number (the number belongs to the team the
+	// dialog was opened from; -1 = opened without a team)
+	final JTextField nameField = new JTextField(15);
+	final JTextField shirtField = new JTextField(15);
+	final JTextField numField = new JTextField(3);
+	private int numAdr = -1;
+	private int[] otherNums = new int[0];
+
 	PlayerDialog thisForm;
 
 	public PlayerDialog(Frame owner, OptionFile opf, PlayerImportDialog pid) {
@@ -77,7 +89,8 @@ public class PlayerDialog extends JDialog {// implements ListSelectionListener,
 		acceptButton = new JButton("Accept");
 		acceptButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
-				if (check()) {
+				if (checkIdentity() && check()) {
+					updateIdentity();
 					updateStats();
 					setVisible(false);
 				}
@@ -108,11 +121,27 @@ public class PlayerDialog extends JDialog {// implements ListSelectionListener,
 		abiPanel = new Ability99Panel(of);
 		spePanel = new SpecialAbilityPanel(of);
 
+		JPanel idPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 2));
+		idPanel.setBorder(BorderFactory.createTitledBorder("Name and shirt"));
+		idPanel.add(new JLabel("Name"));
+		nameField.setToolTipText("Player name (up to 15 letters)");
+		idPanel.add(nameField);
+		idPanel.add(new JLabel("Shirt"));
+		shirtField.setToolTipText("What his shirt says: up to 15 characters, A-Z, dot, space and _ "
+				+ "(accents are removed, the game has no others)");
+		idPanel.add(shirtField);
+		idPanel.add(new JLabel("Number"));
+		numField.setToolTipText("Shirt number in this team (1-99)");
+		idPanel.add(numField);
+
 		bPanel.add(acceptButton);
 		bPanel.add(cancelButton);
 		bPanel.add(psdButton);
 		bPanel.add(importButton);
-		lPanel.add(genPanel, BorderLayout.NORTH);
+		JPanel top = new JPanel(new BorderLayout());
+		top.add(idPanel, BorderLayout.NORTH);
+		top.add(genPanel, BorderLayout.CENTER);
+		lPanel.add(top, BorderLayout.NORTH);
 		lPanel.add(posPanel, BorderLayout.CENTER);
 		lPanel.add(bPanel, BorderLayout.SOUTH);
 		panel.add(lPanel);
@@ -124,6 +153,28 @@ public class PlayerDialog extends JDialog {// implements ListSelectionListener,
 	}
 
 	public void show(Player p) {
+		show(p, -1, null);
+	}
+
+	/**
+	 * numAddress: option file address of his number in the team he is edited
+	 * from (byte = number - 1, 0xFF = none), -1 if none; others: the numbers of
+	 * his team mates (to avoid two players with the same number).
+	 */
+	public void show(Player p, int numAddress, int[] others) {
+		numAdr = numAddress;
+		otherNums = others == null ? new int[0] : others;
+		nameField.setText(p.name.startsWith("<") ? "" : p.name);
+		shirtField.setText(p.getShirtName().trim());
+		if (numAdr >= 0) {
+			int n = of.toInt(of.data[numAdr]) + 1;
+			numField.setText(n == 256 ? "" : String.valueOf(n));
+			numField.setEnabled(true);
+		} else {
+			numField.setText("");
+			numField.setEnabled(false);
+			numField.setToolTipText("Open the player from Squad and tactics of a team to change his number there");
+		}
 		index = p.index;
 		player = p;
 		setTitle("Edit Player - " + String.valueOf(index) + " - " + p.name);
@@ -137,6 +188,71 @@ public class PlayerDialog extends JDialog {// implements ListSelectionListener,
 		abiPanel.load(index);
 		spePanel.load(index);
 		setVisible(true);
+	}
+
+	/** Name, shirt and number; shows what is wrong. */
+	private boolean checkIdentity() {
+		String n = nameField.getText().trim();
+		if (n.length() == 0 || n.length() > 15) {
+			JOptionPane.showMessageDialog(this, "The name must have 1 to 15 letters.", "Edit Player",
+					JOptionPane.WARNING_MESSAGE);
+			return false;
+		}
+		if (shirtText().length() > 15) {
+			JOptionPane.showMessageDialog(this, "The shirt name can have up to 15 characters.", "Edit Player",
+					JOptionPane.WARNING_MESSAGE);
+			return false;
+		}
+		if (numAdr >= 0) {
+			String t = numField.getText().trim();
+			if (t.length() > 0) {
+				int v;
+				try {
+					v = Integer.parseInt(t);
+				} catch (NumberFormatException e) {
+					v = -1;
+				}
+				if (v < 1 || v > 99) {
+					JOptionPane.showMessageDialog(this, "The number must be between 1 and 99.", "Edit Player",
+							JOptionPane.WARNING_MESSAGE);
+					return false;
+				}
+				for (int o : otherNums) {
+					if (o == v) {
+						JOptionPane.showMessageDialog(this, "Another player of this team already has number " + v
+								+ ".", "Edit Player", JOptionPane.WARNING_MESSAGE);
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
+	/** Shirt name as the game can show it: capitals A-Z, dot, space and _ only. */
+	String shirtText() {
+		String t = java.text.Normalizer.normalize(shirtField.getText(), java.text.Normalizer.Form.NFD)
+				.replaceAll("\\p{M}", "").toUpperCase();
+		return t.replaceAll("[^A-Z ._]", " ").replaceAll("\\s+$", "");
+	}
+
+	private void updateIdentity() {
+		Player p = new Player(of, index, 0);
+		String n = nameField.getText().trim();
+		if (!n.equals(p.name)) {
+			// renaming clears the callname in PES Editor; keep the voice he had
+			int call = Stats.getValue(of, index, Stats.callName);
+			p.setName(n);
+			Stats.setValue(of, index, Stats.callName, call);
+		}
+		String sh = shirtText();
+		if (!sh.equals(p.getShirtName().trim())) {
+			p.setShirtName(sh);
+		}
+		if (numAdr >= 0) {
+			String t = numField.getText().trim();
+			of.data[numAdr] = t.length() == 0 ? (byte) 0xFF : (byte) (Integer.parseInt(t) - 1);
+		}
 	}
 
 	private boolean check() {
