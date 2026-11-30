@@ -1101,6 +1101,10 @@ public class TeamPanel extends JPanel implements ActionListener,
 			if (img == null) {
 				throw new Exception("is not an image");
 			}
+			img = ImageTools.askBackground(this, img, "Emblem for " + team[t]);
+			if (img == null) {
+				return;
+			}
 			String r = TeamTransfer.importEmblem(of, t, img, flagChooser, Clubs.getEmblem(of, t));
 			refreshBadge();
 			if (flagPan != null) {

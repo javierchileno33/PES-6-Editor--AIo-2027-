@@ -590,6 +590,10 @@ public class LeaguePanel extends JPanel {
 			if (src == null) {
 				throw new Exception("is not an image");
 			}
+			src = ImageTools.askBackground(this, src, "Change logo");
+			if (src == null) {
+				return;
+			}
 			if (JOptionPane.showConfirmDialog(this, "The logo will be changed in the game files ("
 					+ PatchConfig.get(of).texts().file().getName() + ").\nClose PES 6 before continuing."
 					+ "\nA .bak backup is saved the first time. Continue?", "Change logo",

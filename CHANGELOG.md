@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.19 AIo (2026-11-30)
+- Loading an image without transparency (a PNG or JPG with a white or other plain background) as a club emblem (Team tab > Load emblem) or as a league/cup logo or menu button now asks whether to remove that background, showing the image before and after. The background is the colour of most of the image's border; only the part connected to the border is removed, so the same colour inside the crest stays, and the outline gets a soft edge. Images that already have a transparent part are loaded as they are.
+
 ## 0.0.18 AIo (2026-11-29)
 - League/Cup: three lists instead of two. "Leagues" (#0-#10), "League cups" (#11-#17, the cup of each league, played in League mode) and "Cups" (#18-#28, competitions of their own: Cup menu and Master League).
 
