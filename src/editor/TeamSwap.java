@@ -50,6 +50,26 @@ public final class TeamSwap {
 
 	/** Same, with the stamp of the backups (one set of backups for several swaps). */
 	static String swap(OptionFile of, int a, int b, String stamp) throws IOException {
+		if (GameEmblems.canSwapInAfs2fs(of)) {
+			List<int[]> emb = new ArrayList<int[]>();
+			String r = swap(of, a, b, stamp, emb);
+			if (!emb.isEmpty()) {
+				String er = GameEmblems.swapInAfs2fs(of, emb, stamp);
+				int idx = r.lastIndexOf("Remember to save");
+				r = idx >= 0 ? r.substring(0, idx) + er + r.substring(idx) : r + er;
+			}
+			return r;
+		}
+		return swap(of, a, b, stamp, null);
+	}
+
+	/**
+	 * Exchanges clubs a and b. When afsEmblemSwaps is non-null, game emblems
+	 * are kept as default slot emblems and recorded in afsEmblemSwaps so the
+	 * caller can swap them once in 0_text.afs (#535/#536) via afs2fs without
+	 * using any option file emblem slots.
+	 */
+	static String swap(OptionFile of, int a, int b, String stamp, List<int[]> afsEmblemSwaps) throws IOException {
 		String err = check(a, b);
 		if (err != null) {
 			throw new IOException(err);
@@ -57,13 +77,28 @@ public final class TeamSwap {
 		StringBuilder rep = new StringBuilder();
 		String na = Clubs.getName(of, a), nb = Clubs.getName(of, b);
 
-		// 1. emblems: a default emblem belongs to the slot (game file), so it
-		// is turned into an emblem of the option file before moving
-		rep.append(fixEmblem(of, a));
-		rep.append(fixEmblem(of, b));
+		// 1. emblems
+		boolean defA = Clubs.getEmblem(of, a) < Clubs.firstFlag;
+		boolean defB = Clubs.getEmblem(of, b) < Clubs.firstFlag;
+		if (afsEmblemSwaps == null) {
+			// fallback without afs2fs: copy default game emblems into the option file
+			rep.append(fixEmblem(of, a));
+			rep.append(fixEmblem(of, b));
+		}
 
 		// 2. option file data
 		swapClub(of, a, b);
+		if (afsEmblemSwaps != null) {
+			if (defB) {
+				Clubs.setEmblem(of, a, null); // club b (now in slot a) uses slot a's swapped game emblem
+			}
+			if (defA) {
+				Clubs.setEmblem(of, b, null); // club a (now in slot b) uses slot b's swapped game emblem
+			}
+			if (defA || defB) {
+				afsEmblemSwaps.add(new int[] { a, b });
+			}
+		}
 		swapBytes(of, TeamTransfer.kitAdr(a), TeamTransfer.kitAdr(b), Kits.sizeC);
 		swapBytes(of, Formations.startAdr + (a + 64) * Formations.size, Formations.startAdr + (b + 64)
 				* Formations.size, Formations.size);
@@ -134,8 +169,9 @@ public final class TeamSwap {
 		String name = Clubs.getName(of, from);
 		StringBuilder warn = new StringBuilder();
 		boolean chants = false, kits = false;
+		List<int[]> embSwaps = GameEmblems.canSwapInAfs2fs(of) ? new ArrayList<int[]>() : null;
 		for (int[] s : swaps) {
-			String r = swap(of, s[0], s[1], stamp);
+			String r = swap(of, s[0], s[1], stamp, embSwaps);
 			for (String line : r.split("\n")) {
 				if (line.startsWith("Warning") && warn.indexOf(line) < 0) {
 					warn.append(line).append('\n');
@@ -148,11 +184,14 @@ public final class TeamSwap {
 				}
 			}
 		}
+		String embRep = (embSwaps != null && !embSwaps.isEmpty())
+				? GameEmblems.swapInAfs2fs(of, embSwaps, stamp) : "";
 		LeagueGroups.forget();
 		StringBuilder rep = new StringBuilder();
 		rep.append(name).append(" moved (").append(swaps.size())
 				.append(swaps.size() == 1 ? " slot shift" : " slot shifts")
 				.append("): name, emblem, colours, stadium, kits, tactics and squad moved with each club.\n");
+		rep.append(embRep);
 		if (kits) {
 			rep.append("Kitserver kits (and anthems, logos, stadiums) moved too (backup map.txt.bak-")
 					.append(stamp).append(").\n");

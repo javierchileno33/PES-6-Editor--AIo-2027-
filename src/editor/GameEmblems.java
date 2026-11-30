@@ -6,6 +6,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /*
@@ -337,5 +340,164 @@ public final class GameEmblems {
 	private static int u32(byte[] b, int o) {
 		return (b[o] & 0xff) | ((b[o + 1] & 0xff) << 8) | ((b[o + 2] & 0xff) << 16)
 				| ((b[o + 3] & 0xff) << 24);
+	}
+
+	private static void putU32(byte[] b, int o, int v) {
+		b[o] = (byte) v;
+		b[o + 1] = (byte) (v >> 8);
+		b[o + 2] = (byte) (v >> 16);
+		b[o + 3] = (byte) (v >> 24);
+	}
+
+	private static boolean isWesys(byte[] d) {
+		return d != null && d.length > 16 && d[3] == 'W' && d[4] == 'E' && d[5] == 'S' && d[6] == 'Y'
+				&& d[7] == 'S';
+	}
+
+	private static byte[] wrapWesys(byte[] origHeader, byte[] data) {
+		Deflater def = new Deflater(Deflater.DEFAULT_COMPRESSION);
+		try {
+			def.setInput(data);
+			def.finish();
+			ByteArrayOutputStream out = new ByteArrayOutputStream(data.length + 32);
+			out.write(origHeader, 0, 8);
+			out.write(new byte[8], 0, 8); // placeholders for comp and uncomp sizes
+			byte[] buf = new byte[16384];
+			while (!def.finished()) {
+				int n = def.deflate(buf);
+				if (n <= 0) {
+					break;
+				}
+				out.write(buf, 0, n);
+			}
+			byte[] res = out.toByteArray();
+			putU32(res, 8, res.length - 16);
+			putU32(res, 12, data.length);
+			return res;
+		} finally {
+			def.end();
+		}
+	}
+
+	/** Checks that d is a 1280 emblem pack where all 140 club emblems share group 1's palette. */
+	private static boolean isValidClubPack(byte[] d) {
+		if (d == null || d.length < 96 || u32(d, 0) != 1280) {
+			return false;
+		}
+		int px = u32(d, 32);
+		int w = d[36] & 0xff, h = d[37] & 0xff;
+		if (w <= 0 || h <= 0 || px != w * h) {
+			return false;
+		}
+		int c0 = u32(d, 44), c1 = u32(d, 56), c2 = u32(d, 68);
+		if (c0 < 0 || c1 < 0 || c2 < 0 || c0 > Clubs.firstDefEmblem
+				|| c0 + c1 < Clubs.firstDefEmblem + Clubs.total) {
+			return false;
+		}
+		return 80 + 8 * (c0 + c1 + c2) <= d.length;
+	}
+
+	private static AfsArchive openEmblemAfs(OptionFile of) {
+		PatchConfig pc = PatchConfig.get(of);
+		File game = pc.gameDir();
+		if (game == null) {
+			return null;
+		}
+		List<File> roots = PatchConfig.afs2fsRoots(game);
+		if (roots.isEmpty()) {
+			return null;
+		}
+		File afsFile = pc.emblemFile();
+		if (afsFile == null || !isAfs(afsFile)) {
+			File dat = GdbAssets.child(game, "dat");
+			afsFile = GdbAssets.childFile(dat, "0_text.afs");
+		}
+		if (afsFile == null || !afsFile.isFile()) {
+			return null;
+		}
+		AfsArchive afs = AfsArchive.open(afsFile, roots);
+		return afs.ok() ? afs : null;
+	}
+
+	/**
+	 * True when this patch has afs2fs and a valid club emblem pack in 0_text.afs,
+	 * so club moves/sorts can swap game emblems via afs2fs without using any
+	 * option file emblem slots.
+	 */
+	static boolean canSwapInAfs2fs(OptionFile of) {
+		AfsArchive afs = openEmblemAfs(of);
+		if (afs == null) {
+			return false;
+		}
+		PatchConfig pc = PatchConfig.get(of);
+		int largeEntry = pc.emblemEntry() >= 0 ? pc.emblemEntry() : ENTRY;
+		if (largeEntry < 0 || largeEntry >= afs.count()) {
+			return false;
+		}
+		try {
+			byte[] raw = afs.read(largeEntry);
+			return isValidClubPack(unwrap(raw));
+		} catch (IOException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Swaps club game emblems (both small #535 and large #536 when present)
+	 * directly in afs2fs files (kitserver/dat/0_text.afs/...), leaving
+	 * 0_text.afs untouched and using 0 option file emblem slots.
+	 */
+	static String swapInAfs2fs(OptionFile of, List<int[]> clubSwaps, String stamp) throws IOException {
+		if (clubSwaps == null || clubSwaps.isEmpty()) {
+			return "";
+		}
+		AfsArchive afs = openEmblemAfs(of);
+		if (afs == null) {
+			throw new IOException("afs2fs / 0_text.afs not available for this patch.");
+		}
+		PatchConfig pc = PatchConfig.get(of);
+		int largeEntry = pc.emblemEntry() >= 0 ? pc.emblemEntry() : ENTRY;
+		int smallEntry = largeEntry - 1;
+		List<Integer> entries = new ArrayList<Integer>();
+		if (smallEntry >= 0 && smallEntry < afs.count()) {
+			try {
+				if (isValidClubPack(unwrap(afs.read(smallEntry)))) {
+					entries.add(Integer.valueOf(smallEntry));
+				}
+			} catch (IOException e) {
+				// ignore if small pack is missing
+			}
+		}
+		if (largeEntry < 0 || largeEntry >= afs.count() || !isValidClubPack(unwrap(afs.read(largeEntry)))) {
+			throw new IOException("Could not find a valid club emblem pack at entry #" + largeEntry + ".");
+		}
+		entries.add(Integer.valueOf(largeEntry));
+
+		List<String> done = new ArrayList<String>();
+		for (Integer ent : entries) {
+			int e = ent.intValue();
+			byte[] raw = afs.read(e);
+			boolean wesys = isWesys(raw);
+			byte[] d = wesys ? unwrap(raw) : raw.clone();
+			if (!isValidClubPack(d)) {
+				throw new IOException("Entry #" + e + " is not a valid club emblem pack.");
+			}
+			for (int[] s : clubSwaps) {
+				int ra = 80 + 8 * (Clubs.firstDefEmblem + s[0]);
+				int rb = 80 + 8 * (Clubs.firstDefEmblem + s[1]);
+				// Bytes 0..1 are the sequential group index (0, 1, 2...); swap only bytes 2..7 (len + off)
+				for (int k = 2; k < 8; k++) {
+					byte t = d[ra + k];
+					d[ra + k] = d[rb + k];
+					d[rb + k] = t;
+				}
+			}
+			byte[] out = wesys ? wrapWesys(raw, d) : d;
+			afs.install(e, out, stamp);
+			done.add("#" + e);
+		}
+		pc.reloadEmblems();
+		return "Game emblems moved via afs2fs (" + afs.file.getName() + " " + String.join(", ", done)
+				+ "; 0 option file emblem slots used).\n";
 	}
 }

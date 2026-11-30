@@ -67,10 +67,23 @@ final class AfsArchive {
 
 	/** Name of entry i ("unknow_00480.adx"), as afs2fs expects it. */
 	String name(int i) {
-		if (names != null && i >= 0 && i < names.length && names[i] != null && names[i].length() > 0) {
+		if (names != null && i >= 0 && i < names.length && isSafeFileName(names[i])) {
 			return names[i];
 		}
 		return String.format("unknow_%05d.%s", i, file.getName().toLowerCase().contains("sound") ? "adx" : "bin");
+	}
+
+	private static boolean isSafeFileName(String s) {
+		if (s == null || s.length() == 0) {
+			return false;
+		}
+		for (int k = 0; k < s.length(); k++) {
+			char c = s.charAt(k);
+			if (c < 32 || c >= 127 || "<>:\"/\\|?*".indexOf(c) >= 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void scan() {

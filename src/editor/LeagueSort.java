@@ -83,8 +83,11 @@ final class LeagueSort {
 		return l;
 	}
 
-	/** Clubs moved by the swaps whose emblem is a game emblem (they need a place in the option file). */
+	/** Clubs moved by the swaps whose emblem is a game emblem (0 when afs2fs moves them directly). */
 	static int emblemsNeeded(OptionFile of, List<int[]> swaps) {
+		if (GameEmblems.canSwapInAfs2fs(of)) {
+			return 0;
+		}
 		Set<Integer> clubs = new HashSet<Integer>();
 		for (int[] s : swaps) {
 			clubs.add(Integer.valueOf(s[0]));
@@ -105,6 +108,9 @@ final class LeagueSort {
 	 * show each other's emblems.
 	 */
 	static List<String> unreadableEmblems(OptionFile of, java.util.Collection<int[]> swaps) {
+		if (GameEmblems.canSwapInAfs2fs(of)) {
+			return new ArrayList<String>();
+		}
 		Set<Integer> clubs = new java.util.TreeSet<Integer>();
 		for (int[] s : swaps) {
 			clubs.add(Integer.valueOf(s[0]));
@@ -122,11 +128,16 @@ final class LeagueSort {
 
 	/** Does the swaps with one set of backups. Returns a short report. */
 	static String apply(OptionFile of, List<int[]> swaps) throws IOException {
-		String stamp = ExeLeagues.stamp();
+		return apply(of, swaps, ExeLeagues.stamp());
+	}
+
+	/** Does the swaps with the given backup stamp. Returns a short report. */
+	static String apply(OptionFile of, List<int[]> swaps, String stamp) throws IOException {
 		StringBuilder warn = new StringBuilder();
 		boolean chants = false, kits = false;
+		List<int[]> embSwaps = GameEmblems.canSwapInAfs2fs(of) ? new ArrayList<int[]>() : null;
 		for (int[] s : swaps) {
-			String r = TeamSwap.swap(of, s[0], s[1], stamp);
+			String r = TeamSwap.swap(of, s[0], s[1], stamp, embSwaps);
 			for (String line : r.split("\n")) {
 				if (line.startsWith("Warning") && warn.indexOf(line) < 0) {
 					warn.append(line).append('\n');
@@ -139,10 +150,13 @@ final class LeagueSort {
 				}
 			}
 		}
+		String embRep = (embSwaps != null && !embSwaps.isEmpty())
+				? GameEmblems.swapInAfs2fs(of, embSwaps, stamp) : "";
 		LeagueGroups.forget();
 		StringBuilder rep = new StringBuilder();
 		rep.append(swaps.size()).append(swaps.size() == 1 ? " swap" : " swaps")
 				.append(": name, emblem, colours, stadium, kits, tactics and squad moved with each club.\n");
+		rep.append(embRep);
 		if (kits) {
 			rep.append("Kitserver kits (and anthems, logos, stadiums) moved too (backup map.txt.bak-").append(stamp)
 					.append(").\n");

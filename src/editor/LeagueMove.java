@@ -186,8 +186,11 @@ final class LeagueMove {
 		return Arrays.equals(def, e.club);
 	}
 
-	/** Emblems that must be copied into the option file (default ones belong to the slot). */
+	/** Emblems that must be copied into the option file (0 when afs2fs moves them directly). */
 	static int emblemsNeeded(OptionFile of, Plan p) {
+		if (GameEmblems.canSwapInAfs2fs(of)) {
+			return 0;
+		}
 		java.util.Set<Integer> clubs = new java.util.HashSet<Integer>();
 		for (int[] s : p.swaps) {
 			clubs.add(s[0]);
@@ -204,6 +207,9 @@ final class LeagueMove {
 
 	/** Clubs of the swaps whose game emblem (bound to the slot) cannot be read. */
 	static List<String> unreadableEmblems(OptionFile of, Plan p) {
+		if (GameEmblems.canSwapInAfs2fs(of)) {
+			return new ArrayList<String>();
+		}
 		java.util.Set<Integer> clubs = new java.util.TreeSet<Integer>();
 		for (int[] s : p.swaps) {
 			clubs.add(s[0]);
@@ -233,8 +239,9 @@ final class LeagueMove {
 		rep.append("PES6.exe updated (backup: ").append(exe.getName()).append(".bak-").append(stamp)
 				.append(").\n");
 		boolean chants = false;
+		List<int[]> embSwaps = GameEmblems.canSwapInAfs2fs(of) ? new ArrayList<int[]>() : null;
 		for (int[] s : p.swaps) {
-			String r = TeamSwap.swap(of, s[0], s[1], stamp);
+			String r = TeamSwap.swap(of, s[0], s[1], stamp, embSwaps);
 			for (String line : r.split("\n")) {
 				if (line.startsWith("Warning") && rep.indexOf(line) < 0) {
 					rep.append(line).append('\n');
@@ -243,6 +250,9 @@ final class LeagueMove {
 					chants = true;
 				}
 			}
+		}
+		if (embSwaps != null && !embSwaps.isEmpty()) {
+			rep.append(GameEmblems.swapInAfs2fs(of, embSwaps, stamp));
 		}
 		if (chants) {
 			rep.append("Chants moved with the clubs (in PES6.exe).\n");

@@ -78,6 +78,14 @@ public final class PatchConfig {
 		return gameDir;
 	}
 
+	File emblemFile() {
+		return emblemFile;
+	}
+
+	int emblemEntry() {
+		return emblemEntry;
+	}
+
 	boolean configured() {
 		return configured;
 	}
@@ -94,9 +102,21 @@ public final class PatchConfig {
 			if (src == null) {
 				return null;
 			}
-			emblems = new GameEmblems(src, emblemEntry);
+			int entry = emblemEntry;
+			if (gameDir != null && GameEmblems.isAfs(src)) {
+				File ov = afs2fsEmblemOverride(gameDir, src.getName(), entry >= 0 ? entry : GameEmblems.ENTRY);
+				if (ov != null) {
+					src = ov;
+				}
+			}
+			emblems = new GameEmblems(src, entry);
 		}
 		return emblems.ok() ? emblems : null;
+	}
+
+	/** Forget the game emblems read (after updating them via afs2fs). */
+	synchronized void reloadEmblems() {
+		emblems = null;
 	}
 
 	String emblemStatus() {
@@ -327,20 +347,36 @@ public final class PatchConfig {
 		return exe && (autoEmblemFile(d) != null || GdbAssets.child(d, "kitserver") != null);
 	}
 
+	static File afs2fsEmblemOverride(File game, String afsName, int entry) {
+		if (game == null || afsName == null) {
+			return null;
+		}
+		String pat = "^(unnamed|unknow|unknown)_0*" + entry + "\\.[a-z0-9]+$";
+		for (File root : afs2fsRoots(game)) {
+			File ka = GdbAssets.child(root, afsName);
+			if (ka == null || !ka.isDirectory()) {
+				continue;
+			}
+			String[] l = ka.list();
+			for (int i = 0; l != null && i < l.length; i++) {
+				if (l[i].toLowerCase().matches(pat)) {
+					File f = new File(ka, l[i]);
+					if (f.isFile()) {
+						return f;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
 	static File autoEmblemFile(File game) {
 		if (game == null) {
 			return null;
 		}
-		File ks = GdbAssets.child(game, "kitserver");
-		File kd = GdbAssets.child(ks, "dat");
-		File ka = GdbAssets.child(kd, "0_text.afs");
-		if (ka != null) {
-			String[] l = ka.list();
-			for (int i = 0; l != null && i < l.length; i++) {
-				if (l[i].equalsIgnoreCase("unnamed_" + GameEmblems.ENTRY + ".bin")) {
-					return new File(ka, l[i]);
-				}
-			}
+		File ov = afs2fsEmblemOverride(game, "0_text.afs", GameEmblems.ENTRY);
+		if (ov != null) {
+			return ov;
 		}
 		File dat = GdbAssets.child(game, "dat");
 		if (dat != null) {

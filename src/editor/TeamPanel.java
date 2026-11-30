@@ -1107,16 +1107,19 @@ public class TeamPanel extends JPanel implements ActionListener,
 			return;
 		}
 		int need = 0;
-		for (Integer c : moved) {
-			if (Clubs.getEmblem(of, c.intValue()) < Clubs.firstFlag) {
-				need++;
+		if (!GameEmblems.canSwapInAfs2fs(of)) {
+			for (Integer c : moved) {
+				if (Clubs.getEmblem(of, c.intValue()) < Clubs.firstFlag) {
+					need++;
+				}
 			}
 		}
 		int free = Emblems.getFree128(of);
 		if (need > free) {
 			javax.swing.JOptionPane.showMessageDialog(this, "This needs " + need + " emblem places in the option file "
-					+ "and there are " + free + " left.\nSort the leagues one by one (right click on a league title) "
-					+ "or delete emblems you do not use.", title, javax.swing.JOptionPane.WARNING_MESSAGE);
+					+ "and there are " + free + " left.\nInstall Kitserver (Tools > Install core modules) so game emblems "
+					+ "move via afs2fs without using option file slots, or delete emblems you do not use.", title,
+					javax.swing.JOptionPane.WARNING_MESSAGE);
 			return;
 		}
 		StringBuilder q = new StringBuilder("<html><b>Put every club league in alphabetical order?</b><br><br>");
@@ -1135,12 +1138,13 @@ public class TeamPanel extends JPanel implements ActionListener,
 			return;
 		}
 		StringBuilder rep = new StringBuilder();
+		String stamp = ExeLeagues.stamp();
 		try {
 			for (String k : keys) {
 				LeagueGroups.Group g = groupByKey(k);
 				java.util.List<int[]> sw = LeagueSort.plan(of, g);
 				if (!sw.isEmpty()) {
-					String r = LeagueSort.apply(of, sw);
+					String r = LeagueSort.apply(of, sw, stamp);
 					for (String line : r.split("\n")) {
 						if (line.startsWith("Warning") && rep.indexOf(line) < 0) {
 							rep.append(line).append('\n');

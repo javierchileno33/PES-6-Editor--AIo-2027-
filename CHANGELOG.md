@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.23 AIo (2026-11-30)
+- Unlimited club moves, swaps and A-Z sorting without using Option File emblem slots: when the patch has Kitserver afs2fs, moving/swapping/sorting clubs now swaps their default game emblems directly inside `0_text.afs` entries #535 (small) and #536 (large) as afs2fs files (`kitserver/dat/0_text.afs/...`), leaving `0_text.afs` untouched and backing up any previous override. Uses 0 Option File emblem slots and preserves original emblem quality; the editor preview reloads the afs2fs emblems right away. Patches without Kitserver still fall back to the Option File emblem bank.
+
 ## 0.0.22 AIo (2026-11-30)
 - Drag a club above or below another club in the Team tab to move its position without re-sorting the whole league (a horizontal line marks where it will land). The clubs in between shift by one slot so the game shows the exact same order; name, emblem, colours, stadium, kits, tactics, squad, kitserver kits (and anthems, logos, stadiums) and chants move with each club. Dropping between clubs of another league moves the club into that league at that exact position (updating PES6.exe league sizes). Dropping directly onto a club still swaps the two slots. PES6.exe and map.txt files are backed up first.
 
