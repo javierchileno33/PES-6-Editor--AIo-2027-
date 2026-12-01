@@ -2,6 +2,12 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.29 AIo (2026-11-30)
+- Team tab — National teams editor: selecting any national team (0–63, including Classic/extra slots) now shows an editor panel on the right to change:
+  - **Name** and **3-letter short name (acronym)** with "Save" buttons (written directly to PES6.exe's national team pointer tables and string pool, with `PES6.exe.bak-<date>` backup).
+  - **Flag**: shows the real in-game flag, click to choose any of the patch's 115 flags (updated in PES6.exe), or click **"Load flag (PNG)..."** to replace the flag image in `0_text.afs` #535/#536 via Kitserver `afs2fs` (with optional background removal and backup).
+  - **Kits...** (opens the Kitserver kits dialog for that national team) and **Squad and tactics...**.
+
 ## 0.0.28 AIo (2026-11-30)
 - Team tab: added a "Save" button next to the club name and next to the 3-letter short name (acronym), so changes can be applied with a click instead of having to press Return.
 

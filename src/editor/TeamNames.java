@@ -25,6 +25,11 @@ public final class TeamNames {
 		String def = n < 57 ? (n < Stats.nation.length ? Stats.nation[n] : "?")
 				: (n - 57 < PESUtils.extraSquad.length ? PESUtils.extraSquad[n - 57] : "?");
 		try {
+			NationalTeamExe ex = NationalTeamExe.of(of);
+			if (ex != null && ex.ok() && n >= 0 && n < NationalTeamExe.COUNT && ex.names[n] != null
+					&& ex.names[n].length() > 0) {
+				return ex.names[n];
+			}
 			String f = folderName(PatchConfig.get(of).gdb().mapped("uni", n));
 			if (f != null) {
 				return f;

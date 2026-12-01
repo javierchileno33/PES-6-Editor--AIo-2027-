@@ -479,7 +479,9 @@ public class TeamPanel extends JPanel implements ActionListener,
 		info.add(groupLabel);
 		info.add(patchLabel);
 		leaguePan = new LeagueEditPanel(of, this);
+		nationalPan = new NationalEditPanel(of, this);
 		cards.add(panel3, "team");
+		cards.add(nationalPan, "national");
 		cards.add(leaguePan, "league");
 		JPanel empty = new JPanel(new BorderLayout());
 		JLabel hint = new JLabel("<html><center>Choose a team, or a league title to change its name and logos."
@@ -498,6 +500,8 @@ public class TeamPanel extends JPanel implements ActionListener,
 	private final JPanel cards = new JPanel(cardLayout);
 
 	private LeagueEditPanel leaguePan;
+
+	private NationalEditPanel nationalPan;
 
 	private void showCard(String name) {
 		cardLayout.show(cards, name);
@@ -645,6 +649,11 @@ public class TeamPanel extends JPanel implements ActionListener,
 			if (grp != null) {
 				leaguePan.show(grp);
 				showCard("league");
+				return;
+			}
+			if (i >= Clubs.total) {
+				nationalPan.showTeam(i - Clubs.total);
+				showCard("national");
 				return;
 			}
 			showCard(i >= 0 && i < Clubs.total ? "team" : "empty");

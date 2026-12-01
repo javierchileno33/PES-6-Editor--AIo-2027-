@@ -500,4 +500,170 @@ public final class GameEmblems {
 		return "Game emblems moved via afs2fs (" + afs.file.getName() + " " + String.join(", ", done)
 				+ "; 0 option file emblem slots used).\n";
 	}
+
+	/**
+	 * Replaces flag/emblem image 'emblemId' (e.g. 0..114 for national flags) in
+	 * 0_text.afs #535 (small) and #536 (large) via afs2fs, quantizing the image
+	 * to the pack's existing group palette. Leaves 0_text.afs untouched.
+	 */
+	static String replaceInAfs2fs(OptionFile of, int emblemId, BufferedImage img, String stamp) throws IOException {
+		if (img == null) {
+			throw new IOException("No image provided.");
+		}
+		AfsArchive afs = openEmblemAfs(of);
+		if (afs == null) {
+			throw new IOException("afs2fs / 0_text.afs not available. Set up Tools > Folders of this patch and Kitserver.");
+		}
+		PatchConfig pc = PatchConfig.get(of);
+		int largeEntry = pc.emblemEntry() >= 0 ? pc.emblemEntry() : ENTRY;
+		int smallEntry = largeEntry - 1;
+		List<Integer> entries = new ArrayList<Integer>();
+		if (smallEntry >= 0 && smallEntry < afs.count()) {
+			try {
+				if (isValidClubPack(unwrap(afs.read(smallEntry)))) {
+					entries.add(Integer.valueOf(smallEntry));
+				}
+			} catch (IOException e) {
+				// ignore
+			}
+		}
+		if (largeEntry < 0 || largeEntry >= afs.count() || !isValidClubPack(unwrap(afs.read(largeEntry)))) {
+			throw new IOException("Could not find a valid emblem pack at entry #" + largeEntry + ".");
+		}
+		entries.add(Integer.valueOf(largeEntry));
+
+		List<String> done = new ArrayList<String>();
+		for (Integer ent : entries) {
+			int e = ent.intValue();
+			byte[] raw = afs.read(e);
+			boolean wesys = isWesys(raw);
+			byte[] d = wesys ? unwrap(raw) : raw.clone();
+			byte[] updated = replaceEntryInPack(d, emblemId, img);
+			byte[] out = wesys ? wrapWesys(raw, updated) : updated;
+			afs.install(e, out, stamp);
+			done.add("#" + e);
+		}
+		pc.reloadEmblems();
+		return "Flag updated via afs2fs (" + afs.file.getName() + " " + String.join(", ", done) + ").";
+	}
+
+	private static byte[] replaceEntryInPack(byte[] d, int id, BufferedImage src) throws IOException {
+		if (!isValidClubPack(d)) {
+			throw new IOException("Not a valid 1280 emblem pack.");
+		}
+		int w = d[36] & 0xff, h = d[37] & 0xff;
+		int[] cnt = { u32(d, 44), u32(d, 56), u32(d, 68) };
+		int total = cnt[0] + cnt[1] + cnt[2];
+		if (id < 0 || id >= total) {
+			throw new IOException("Flag index " + id + " out of range (0.." + (total - 1) + ").");
+		}
+		int g = 0, acc = 0;
+		while (g < 2 && id >= acc + cnt[g]) {
+			acc += cnt[g];
+			g++;
+		}
+		int palStart0 = 32 + u32(d, 48);
+		int palStart = 32 + u32(d, 40 + 12 * g + 8);
+		int palEnd = g + 1 < 3 ? 32 + u32(d, 40 + 12 * (g + 1) + 8) : d.length;
+		int colours = (palEnd - palStart) / 4;
+		if (colours != 16 && colours != 256) {
+			colours = 256;
+		}
+		int[] rawPal = new int[colours];
+		for (int i = 0; i < colours; i++) {
+			int o = palStart + 4 * i;
+			int a = Math.min((d[o + 3] & 0xff) * 2, 255);
+			rawPal[i] = (a << 24) | ((d[o] & 0xff) << 16) | ((d[o + 1] & 0xff) << 8) | (d[o + 2] & 0xff);
+		}
+		int[] pal = interlace(rawPal);
+
+		// Scale image to w x h
+		BufferedImage scaled = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D g2 = scaled.createGraphics();
+		try {
+			g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+					java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+			g2.drawImage(src, 0, 0, w, h, null);
+		} finally {
+			g2.dispose();
+		}
+
+		// Quantize pixels to nearest colour in group's palette
+		byte[] idxPix = new byte[w * h];
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				int argb = scaled.getRGB(x, y);
+				idxPix[y * w + x] = (byte) nearestColour(argb, pal);
+			}
+		}
+
+		// Zlib-compress idxPix
+		byte[] comp;
+		Deflater def = new Deflater(Deflater.DEFAULT_COMPRESSION);
+		try {
+			def.setInput(idxPix);
+			def.finish();
+			ByteArrayOutputStream bos = new ByteArrayOutputStream(w * h);
+			byte[] buf = new byte[4096];
+			while (!def.finished()) {
+				int n = def.deflate(buf);
+				if (n <= 0) {
+					break;
+				}
+				bos.write(buf, 0, n);
+			}
+			comp = bos.toByteArray();
+		} finally {
+			def.end();
+		}
+		if (comp.length > 0xFFFF) {
+			throw new IOException("Compressed flag image too large (" + comp.length + " bytes).");
+		}
+
+		// Append compressed data right before palette[0] (16-byte aligned) and shift palettes
+		int insertAt = (palStart0 + 15) & ~15;
+		int newPalStart0 = (insertAt + comp.length + 15) & ~15;
+		int shift = newPalStart0 - palStart0;
+		byte[] out = new byte[d.length + shift];
+		System.arraycopy(d, 0, out, 0, palStart0);
+		System.arraycopy(comp, 0, out, insertAt, comp.length);
+		System.arraycopy(d, palStart0, out, newPalStart0, d.length - palStart0);
+
+		// Update the 3 palette offsets in header (48, 60, 72)
+		for (int k = 0; k < 3; k++) {
+			int po = 40 + 12 * k + 8;
+			putU32(out, po, u32(d, po) + shift);
+		}
+		// Update entry id's len (u16 at r+2) and off (u32 at r+4, relative to 32)
+		int r = 80 + 8 * id;
+		out[r + 2] = (byte) comp.length;
+		out[r + 3] = (byte) (comp.length >> 8);
+		putU32(out, r + 4, insertAt - 32);
+		return out;
+	}
+
+	private static int nearestColour(int argb, int[] pal) {
+		int a = (argb >>> 24) & 0xff;
+		int r = (argb >>> 16) & 0xff;
+		int g = (argb >>> 8) & 0xff;
+		int b = argb & 0xff;
+		int best = 0;
+		long bestD = Long.MAX_VALUE;
+		for (int i = 0; i < pal.length; i++) {
+			int pa = (pal[i] >>> 24) & 0xff;
+			int pr = (pal[i] >>> 16) & 0xff;
+			int pg = (pal[i] >>> 8) & 0xff;
+			int pb = pal[i] & 0xff;
+			long da = a - pa;
+			long dr = r - pr;
+			long dg = g - pg;
+			long db = b - pb;
+			long dist = (a < 32 && pa < 32) ? da * da : (da * da * 4 + dr * dr + dg * dg + db * db);
+			if (dist < bestD) {
+				bestD = dist;
+				best = i;
+			}
+		}
+		return best;
+	}
 }
