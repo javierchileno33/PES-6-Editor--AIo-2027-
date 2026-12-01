@@ -377,11 +377,25 @@ public class TeamPanel extends JPanel implements ActionListener,
 		list.addListSelectionListener(this);
 		list.addMouseListener(this);
 		editor = new JTextField(14);
-		editor.setToolTipText("Enter new name and press return");
+		editor.setToolTipText("Enter new name and press Return or click Save");
 		abvEditor = new JTextField(4);
-		abvEditor.setToolTipText("Enter new short name and press return");
+		abvEditor.setToolTipText("Enter new 3-letter short name and press Return or click Save");
 		editor.addActionListener(this);
 		abvEditor.addActionListener(this);
+		JButton saveNameBut = new JButton("Save");
+		saveNameBut.setToolTipText("Apply the new club name and short name");
+		saveNameBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				applyTeamNames(true);
+			}
+		});
+		JButton saveAbvBut = new JButton("Save");
+		saveAbvBut.setToolTipText("Apply the new 3-letter short name and club name");
+		saveAbvBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				applyTeamNames(false);
+			}
+		});
 		JPanel flagPanel = new JPanel();
 		JPanel stadiumPanel = new JPanel();
 		JPanel panel = new JPanel();
@@ -390,7 +404,9 @@ public class TeamPanel extends JPanel implements ActionListener,
 		panel3.setLayout(new BoxLayout(panel3, BoxLayout.Y_AXIS));
 		stadiumPanel.add(stadiumBox);
 		panel.add(editor);
+		panel.add(saveNameBut);
 		panel2.add(abvEditor);
+		panel2.add(saveAbvBut);
 		panel3.add(panel);
 		panel3.add(panel2);
 		JLabel badgeLab = new JLabel("Emblem");
@@ -544,6 +560,42 @@ public class TeamPanel extends JPanel implements ActionListener,
 		ok = true;
 		updateInfo();
 
+	}
+
+	/** Applies the edited club name and/or 3-letter short name and stays on the club. */
+	private void applyTeamNames(boolean fromName) {
+		int t = selectedTeam();
+		if (t < 0 || t >= Clubs.total) {
+			return;
+		}
+		String name = editor.getText();
+		String abvText = abvEditor.getText().trim().toUpperCase();
+		boolean nameOk = name.length() > 0 && name.length() <= 48;
+		boolean abvOk = abvText.length() == 3;
+		if (fromName && !nameOk) {
+			javax.swing.JOptionPane.showMessageDialog(this, "Club name must be 1 to 48 characters.",
+					"Club name", javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (!fromName && !abvOk) {
+			javax.swing.JOptionPane.showMessageDialog(this, "Short name (acronym) must be exactly 3 characters.",
+					"Short name", javax.swing.JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		boolean changed = false;
+		if (nameOk && !name.equals(Clubs.getName(of, t))) {
+			Clubs.setName(of, t, name);
+			changed = true;
+		}
+		if (abvOk && !abvText.equals(Clubs.getAbv(of, t))) {
+			Clubs.setAbv(of, t, abvText);
+			changed = true;
+		}
+		if (changed) {
+			refresh();
+			tran.refresh();
+			selectTeam(t);
+		}
 	}
 
 	public void actionPerformed(ActionEvent evt) {
