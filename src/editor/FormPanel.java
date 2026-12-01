@@ -66,7 +66,7 @@ public class FormPanel extends JPanel implements ListSelectionListener,
 
 	SquadList squadList;
 
-	JPanel squadBottom = new JPanel(new GridLayout(1, 0, 4, 0));
+	JPanel squadBottom = new JPanel(new GridLayout(2, 1, 0, 3));
 
 	PositionList posList;
 

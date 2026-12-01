@@ -63,7 +63,7 @@ public class TeamSquadDialog extends JDialog {
 	private final JButton exportButton = new JButton("Export player...");
 	private final JButton importButton = new JButton("Import player...");
 	private final JButton cleanButton = new JButton("Clean look...");
-	private final JButton genericButton = new JButton("Assign generic looks...");
+	private final JButton checkFacesButton = new JButton("Check faces...");
 
 	public TeamSquadDialog(Frame owner, OptionFile opf, PlayerDialog pd) {
 		super(owner, "Squad and tactics", true);
@@ -134,23 +134,22 @@ public class TeamSquadDialog extends JDialog {
 		});
 		deleteButton.setEnabled(false);
 		exportButton.setEnabled(false);
-		cleanButton.setToolTipText("Takes away the face, hair and tattoos of the chosen players (use it after importing "
-				+ "a team or a player)");
+		cleanButton.setToolTipText("Takes away the face, hair and tattoos of the chosen players, or assigns generic "
+				+ "regional faces by nationality");
 		cleanButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
 				cleanLook();
 			}
 		});
-		genericButton.setToolTipText("Assigns regional PES 6 internal build faces, hair and skin tones "
-				+ "based on each player's nationality (players without a GDB face preselected)");
-		genericButton.addActionListener(new ActionListener() {
+		checkFacesButton.setToolTipText("Checks every player's GDB face against his name and removes faces below X% match");
+		checkFacesButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent a) {
-				assignGenericLooks();
+				checkFaces();
 			}
 		});
 		formPan.squadBottom.setBorder(BorderFactory.createEmptyBorder(4, 2, 2, 2));
 		formPan.squadBottom.add(cleanButton);
-		formPan.squadBottom.add(genericButton);
+		formPan.squadBottom.add(checkFacesButton);
 
 		JPanel editRow = new JPanel(new java.awt.GridLayout(2, 2, 4, 4));
 		editRow.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
@@ -269,8 +268,8 @@ public class TeamSquadDialog extends JDialog {
 		}
 	}
 
-	/** Assigns regional PES 6 internal build looks to players without a GDB face. */
-	private void assignGenericLooks() {
+	/** Checks GDB faces against player names and removes mismatched ones below X%. */
+	private void checkFaces() {
 		java.util.List<Player> ps = new java.util.ArrayList<Player>();
 		int sel = formPan.squadList.getSelectedIndex();
 		for (int k = 0; k < formPan.squadList.getModel().getSize(); k++) {
@@ -282,7 +281,7 @@ public class TeamSquadDialog extends JDialog {
 		if (ps.isEmpty()) {
 			return;
 		}
-		if (GenericLook.show(this, of, ps, teamTitle)) {
+		if (CheckFaces.show(this, of, ps, teamTitle)) {
 			formPan.refresh(formIndex);
 			if (sel >= 0 && sel < formPan.squadList.getModel().getSize()) {
 				formPan.squadList.setSelectedIndex(sel);

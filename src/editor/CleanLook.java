@@ -177,10 +177,37 @@ final class CleanLook {
 		final JCheckBox cbFace = new JCheckBox("Face", true);
 		final JCheckBox cbHair = new JCheckBox("Hair", true);
 		final JCheckBox cbSkin = new JCheckBox("Tattoos (skin texture)", true);
+		final JCheckBox cbGeneric = new JCheckBox("Assign generic faces (by nationality)", false);
+		cbGeneric.setToolTipText("Gives each chosen player a regional PES 6 internal build face, standard hair and skin tone based on nationality");
+		final JCheckBox cbKeepSkin = new JCheckBox("Keep current skin colour", false);
+		cbKeepSkin.setEnabled(false);
+		cbGeneric.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				cbKeepSkin.setEnabled(cbGeneric.isSelected());
+			}
+		});
 		JButton all = new JButton("Select all (Ctrl+A)");
 		all.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				list.setSelectionInterval(0, list.getModel().getSize() - 1);
+				list.requestFocusInWindow();
+			}
+		});
+		JButton noGdb = new JButton("Select without GDB face");
+		noGdb.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				boolean gdbOk = gdb != null && gdb.ok();
+				List<Integer> idxs = new ArrayList<Integer>();
+				for (int i = 0; i < squad.size(); i++) {
+					if (!gdbOk || gdb.mapped("faces", squad.get(i).index) == null) {
+						idxs.add(Integer.valueOf(i));
+					}
+				}
+				int[] arr = new int[idxs.size()];
+				for (int i = 0; i < arr.length; i++) {
+					arr[i] = idxs.get(i).intValue();
+				}
+				list.setSelectedIndices(arr);
 				list.requestFocusInWindow();
 			}
 		});
@@ -201,27 +228,48 @@ final class CleanLook {
 							+ "Ctrl+click to add one).", "Clean look", JOptionPane.INFORMATION_MESSAGE);
 					return;
 				}
-				if (!cbFace.isSelected() && !cbHair.isSelected() && !cbSkin.isSelected()) {
+				boolean doClean = cbFace.isSelected() || cbHair.isSelected() || cbSkin.isSelected();
+				boolean doGen = cbGeneric.isSelected();
+				if (!doClean && !doGen) {
 					return;
 				}
 				List<Player> ps = new ArrayList<Player>();
 				for (Object o : sel) {
 					ps.add((Player) o);
 				}
-				String parts = (cbFace.isSelected() ? "face, " : "") + (cbHair.isSelected() ? "hair, " : "")
-						+ (cbSkin.isSelected() ? "tattoos, " : "");
-				parts = parts.substring(0, parts.length() - 2);
-				if (JOptionPane.showConfirmDialog(d, "Take away the " + parts + " of " + ps.size()
-						+ (ps.size() == 1 ? " player" : " players") + "?\n\nThey get a plain look of this game. Height, "
-						+ "weight, skin colour and abilities stay as they are.\nThe GDB map.txt files are backed up and "
-						+ "no file is deleted.", "Clean look", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+				StringBuilder msg = new StringBuilder();
+				if (doClean) {
+					String parts = (cbFace.isSelected() ? "face, " : "") + (cbHair.isSelected() ? "hair, " : "")
+							+ (cbSkin.isSelected() ? "tattoos, " : "");
+					parts = parts.substring(0, parts.length() - 2);
+					msg.append("Take away the ").append(parts).append(" of ").append(ps.size())
+							.append(ps.size() == 1 ? " player" : " players").append("?\n");
+				}
+				if (doGen) {
+					msg.append("Assign generic regional PES 6 build faces (by nationality) to ").append(ps.size())
+							.append(ps.size() == 1 ? " player" : " players").append("?\n");
+				}
+				msg.append("\nHeight, weight and abilities stay as they are.");
+				if (doClean) {
+					msg.append("\nThe GDB map.txt files are backed up and no file is deleted.");
+				}
+				if (JOptionPane.showConfirmDialog(d, msg.toString(), "Clean look", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
 					return;
 				}
 				try {
-					String r = clean(of, gdb, ps, cbFace.isSelected(), cbHair.isSelected(), cbSkin.isSelected());
+					StringBuilder rep = new StringBuilder();
+					if (doClean) {
+						rep.append(clean(of, gdb, ps, cbFace.isSelected(), cbHair.isSelected(), cbSkin.isSelected()));
+					}
+					if (doGen) {
+						if (rep.length() > 0) {
+							rep.append("\n\n");
+						}
+						rep.append(GenericLook.assign(of, ps, cbKeepSkin.isSelected()));
+					}
 					changed[0] = true;
 					list.repaint();
-					JOptionPane.showMessageDialog(d, r, "Clean look", JOptionPane.INFORMATION_MESSAGE);
+					JOptionPane.showMessageDialog(d, rep.toString(), "Clean look", JOptionPane.INFORMATION_MESSAGE);
 				} catch (Exception ex) {
 					JOptionPane.showMessageDialog(d, "Could not clean: " + ex.getMessage()
 							+ "\n(Is a map.txt open in another program?)", "Clean look", JOptionPane.ERROR_MESSAGE);
@@ -232,16 +280,23 @@ final class CleanLook {
 		JPanel north = new JPanel(new BorderLayout());
 		north.setBorder(BorderFactory.createEmptyBorder(6, 6, 2, 6));
 		north.add(new JLabel("<html>Use it after importing a team or a player from another patch: his face, hair "
-				+ "and tattoos go back to a plain look of this game.<br>Choose the players: <b>Ctrl+A</b> all, "
-				+ "<b>Ctrl+click</b> one more, <b>Shift+click</b> a range.</html>"), BorderLayout.CENTER);
+				+ "and tattoos go back to a plain look of this game, or assign generic regional faces.<br>"
+				+ "Choose the players: <b>Ctrl+A</b> all, <b>Ctrl+click</b> one more, <b>Shift+click</b> a range.</html>"),
+				BorderLayout.CENTER);
 		JPanel opts = new JPanel(new GridLayout(0, 1, 2, 2));
 		opts.setBorder(BorderFactory.createTitledBorder("Take away"));
 		opts.add(cbFace);
 		opts.add(cbHair);
 		opts.add(cbSkin);
 		opts.add(all);
-		JPanel east = new JPanel(new BorderLayout());
+		opts.add(noGdb);
+		JPanel genOpts = new JPanel(new GridLayout(0, 1, 2, 2));
+		genOpts.setBorder(BorderFactory.createTitledBorder("Generic faces"));
+		genOpts.add(cbGeneric);
+		genOpts.add(cbKeepSkin);
+		JPanel east = new JPanel(new BorderLayout(0, 6));
 		east.add(opts, BorderLayout.NORTH);
+		east.add(genOpts, BorderLayout.CENTER);
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
 		buttons.add(go);
 		buttons.add(close);

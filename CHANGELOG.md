@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.35 AIo (2026-12-01)
+- Squad and tactics:
+  - Moved **"Assign generic faces (by nationality)"** (with optional "Keep current skin colour" and a "Select without GDB face" button) inside the **Clean look...** dialog.
+  - Added a new **"Check faces..."** button directly below **Clean look...**: compares every squad player's name against his assigned GDB face filename (`0–100%`), highlights and preselects every face below an adjustable threshold (default **60%**), and lets you remove those mismatched GDB faces (and optionally hair + assign generic regional faces) in one click with automatic `map.txt` backup.
+
 ## 0.0.34 AIo (2026-12-01)
 - Menu bar: added a "Donate" button next to Tools that opens `https://ko-fi.com/javierchileno33` in the browser.
 
