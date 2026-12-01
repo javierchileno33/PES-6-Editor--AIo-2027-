@@ -46,7 +46,10 @@ El PECH deja cupos sin liga (96–103 y 196–203), que no aparecen en el menú.
   - Los escudos del juego (ligados al cupo) se pasan antes al OF.
 - Probado ida y vuelta: el exe queda idéntico al original.
 - En la interfaz: arrastrar un club sobre el **título** de una liga, o clic derecho > "Move to another league (changing league sizes)...".
-- **Falta probar en el juego**: modo Liga / Liga Master con ligas de otro tamaño, y menús con más de 20 equipos por página.
+- **Modo Liga y tamaño de liga (revisado 2026-12-01, crash del PECH)**: el modo Liga (código en VA `0x9E1F00`–`0x9E2200`, un caso por par 8–12) llena un arreglo de 20 cupos con `0xFFFF` y copia ahí el rango de la tabla A. Después juega una cantidad fija: 20 (Eredivisie 18) o `leaguesSize.<Liga>.numTeams` de `leagues_size.dat`. Si la liga tiene menos clubes que ese número, entra el "equipo" 0xFFFF y **el juego se cae**. Si tiene más, los últimos quedan fuera. Más de 20 desborda el arreglo (el editor no lo permite).
+  - `LeagueSizes`: al mover clubes se actualiza `leagues_size.dat` (par, máx. 20); sin el módulo, aviso en rojo. Tools > "Check League mode sizes..." lo revisa y arregla.
+  - Nombres en `leagues_size.dat`: PremierLeague = par 8, Ligue1 = 9, SerieA = 10, Eredivisie = 11, Liga = 12 (nombres originales de Konami, no los del parche).
+- **Falta probar en el juego**: Liga Master con ligas de otro tamaño, y menús con más de 20 equipos por página.
 
 ## Selecciones (revisado 2026-11-29)
 - Las regiones usan la misma tabla A: par 0 Europa A, 1 Europa B, 2 África, 3 América, 4 Asia (ids 0–56). El código en `0x70A1A6` (i=1..9) repite esos límites; el valor 0 (primer equipo de Europa A) no está en el código.

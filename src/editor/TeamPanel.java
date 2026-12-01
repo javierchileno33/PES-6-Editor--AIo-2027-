@@ -1026,9 +1026,20 @@ public class TeamPanel extends JPanel implements ActionListener,
 					.append("they would look swapped.<br>Set up Tools &gt; Folders of this patch (emblems) first, or accept anyway.</font><br><br>");
 		}
 		q.append("PES6.exe and the map.txt files are backed up. <b>Close the game</b> before accepting.<br>")
-				.append("Then save the option file (File &gt; Save).<br><br>")
-				.append("<font color='#a05000'>Note: League / Master League mode with a league of a different size<br>")
-				.append("is not tested: try it in the game.</font></html>");
+				.append("Then save the option file (File &gt; Save).<br><br>");
+		LeagueSizes.Check lm = LeagueSizes.check(of, plan.values);
+		if (lm.crash) {
+			q.append("<font color='#c00000'>");
+		} else {
+			q.append("<font color='#a05000'>");
+		}
+		for (String l : lm.lines) {
+			q.append(esc(l)).append("<br>");
+		}
+		if (lm.datChanges) {
+			q.append("kitserver\\leagues_size.dat is updated to match (backup kept).<br>");
+		}
+		q.append("</font></html>");
 		if (javax.swing.JOptionPane.showConfirmDialog(this, q.toString(), "Move to another league",
 				javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) != javax.swing.JOptionPane.OK_OPTION) {
 			return;

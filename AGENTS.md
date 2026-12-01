@@ -60,7 +60,7 @@ javac --release 8 -encoding UTF-8 -nowarn -d /tmp/chk src/editor/*.java   # show
 ## Open items (good next tasks)
 1. **One imported face looks wrong in game** (Palestino's goalkeeper, imported from PECH into The Den and into a clean PES 6). Its files and player record are byte-identical to PECH's, the mesh is sane and it renders fine in `HeadRender`. Waiting for a screenshot from the maintainer.
 2. **Edit Mode callname name lists** (`0_text.afs` #485–#492): the format is detected, not verified on real data (the archive is 500 MB). If they do not read, the user can save them with the old "Save lists" code path (see git history) or extract entries 485–492. The Callnames tab works by number either way.
-3. **League mode with other league sizes**: PECH uses `leagues_size.dll` (`leagues_size.dat`: `leaguesSize.<League>.numTeams/numLegs`); The Den does not have it. Make league moves update it, and offer to install it.
+3. **League mode with other league sizes**: done in 0.0.31 (`LeagueSizes`): moves keep `leagues_size.dat` in step and warn without the module. Still to do: offer to install `leagues_size` in patches that lack it (The Den).
 4. **Europe pages** (national teams 0–19 / 20–31) are fixed in `LeagueGroups`; read them from the exe table (values 0..3) like the club pairs.
 5. **"Descargador de equipos"**: download real squads (FotMob) into `.pes6team`. The plan is in `docs/05-descargador-plantillas-plan.md`.
 6. Not tested on Windows by the AI: Tools > Restart as administrator; Chants: editing one song of a chant shared by several teams.

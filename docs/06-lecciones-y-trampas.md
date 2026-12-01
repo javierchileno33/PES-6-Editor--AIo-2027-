@@ -13,6 +13,7 @@
   - Insertar la línea nueva justo después de la comentada; así en uni se mantiene la sección de la liga.
 - Al guardar las preferencias de la app (`PES6_teams.properties`), leer antes el archivo para no pisar otras claves.
 - **Los cupos por liga NO son fijos**: están en una tabla de PES6.exe (doc 07). `leagues_size.dll` solo cambia el tamaño en modo Liga.
+- Si una liga del modo Liga queda con menos clubes que los que juega (20, o `numTeams` de `leagues_size.dat`), el juego se cae al jugar esa liga. Al mover clubes, actualizar `leagues_size.dat` (doc 07).
 - Las selecciones "Classic" de los parches suelen ser selecciones modernas: el nombre real está en la carpeta del kit (`uni\map.txt`).
 - kserv toma como kit cualquier carpeta que empiece con `p` o `g`: para desactivar un kit, renombrarlo a `_off_...`. La carpeta `masks` no es de un equipo.
 - Los kits que usan `shirt.folder`/`shorts.folder`/`socks.folder` dependen de otras carpetas del mismo equipo. Al llevarlos a otro equipo, copiar esas texturas dentro y comentar esas líneas.

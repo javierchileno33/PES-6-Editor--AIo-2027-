@@ -254,6 +254,51 @@ public class Editor extends JFrame {
 	private CallnamesPanel callPan;
 
 	/** Closes this editor and opens it again as administrator (Windows asks first). */
+	/** Tools > Check League mode sizes: leagues_size.dat against the league table of PES6.exe. */
+	void checkLeagueSizes() {
+		String title = "League mode sizes";
+		if (of.fileName == null) {
+			JOptionPane.showMessageDialog(this, "Open an option file first.");
+			return;
+		}
+		ExeLeagues ex = ExeLeagues.read(ExeLeagues.exeOf(of));
+		if (!ex.ok()) {
+			JOptionPane.showMessageDialog(this, ex.problem, title, JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		LeagueSizes.Check c = LeagueSizes.check(of, ex.club);
+		String[] names = LeagueSizes.names(of);
+		StringBuilder b = new StringBuilder();
+		for (int p = 0; p < LeagueSizes.LEAGUES; p++) {
+			b.append(names[p] != null ? names[p] : LeagueSizes.KEY[p]).append(": ").append(LeagueSizes.count(ex.club, p))
+					.append(" clubs, League mode plays ").append(c.want[p]).append('\n');
+		}
+		b.append(c.dll ? "(Kitserver leagues_size module: yes)\n\n" : "(Kitserver leagues_size module: no, the game's own sizes)\n\n");
+		if (c.lines.isEmpty()) {
+			JOptionPane.showMessageDialog(this, b + "All good.", title, JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		b.append(c.text());
+		if (!c.datChanges) {
+			JOptionPane.showMessageDialog(this, b.toString(), title,
+					c.crash ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		b.append("\nUpdate kitserver\\leagues_size.dat now? (a backup is kept; close the game first)");
+		if (JOptionPane.showConfirmDialog(this, b.toString(), title, JOptionPane.OK_CANCEL_OPTION,
+				JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		try {
+			String stamp = ExeLeagues.stamp();
+			LeagueSizes.write(c, stamp);
+			JOptionPane.showMessageDialog(this, "leagues_size.dat updated (backup leagues_size.dat.bak-" + stamp + ").",
+					title, JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex2) {
+			JOptionPane.showMessageDialog(this, "Failed: " + ex2.getMessage(), title, JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
 	void restartAsAdmin() {
 		if (JOptionPane.showConfirmDialog(this, "The editor will close and open again with administrator rights\n"
 				+ "(Windows asks for permission). Save your option file first (File > Save).\n\nContinue?",
@@ -677,6 +722,14 @@ public class Editor extends JFrame {
 			}
 		});
 		tool.add(sortItem);
+		JMenuItem sizesItem = new JMenuItem("Check League mode sizes...");
+		sizesItem.setToolTipText("Checks that League mode plays as many teams as each league has (PES6.exe and kitserver leagues_size.dat)");
+		sizesItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				checkLeagueSizes();
+			}
+		});
+		tool.add(sizesItem);
 		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
 		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");
 		coreItem.addActionListener(new ActionListener() {

@@ -238,6 +238,8 @@ final class LeagueMove {
 		ex.write(p.values, stamp);
 		rep.append("PES6.exe updated (backup: ").append(exe.getName()).append(".bak-").append(stamp)
 				.append(").\n");
+		// League mode plays a fixed number of teams per league: keep leagues_size.dat in step
+		rep.append(LeagueSizes.sync(of, p.values, stamp));
 		boolean chants = false;
 		List<int[]> embSwaps = GameEmblems.canSwapInAfs2fs(of) ? new ArrayList<int[]>() : null;
 		for (int[] s : p.swaps) {

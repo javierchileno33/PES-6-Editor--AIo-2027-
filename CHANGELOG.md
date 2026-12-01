@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.31 AIo (2026-12-01)
+- Fixed a League mode crash after moving clubs between leagues (seen in PECH). League mode builds each league from the PES6.exe range into 20 slots and plays a fixed number of teams (20, Eredivisie 18, or `leaguesSize.<League>.numTeams` of Kitserver's `leagues_size.dat`). A league with fewer clubs than that number got "team" 0xFFFF and the game crashed.
+- Moving a club to another league now updates `kitserver\leagues_size.dat` (backup `.bak-<date>`) when the `leagues_size` module is installed: numTeams = clubs in the league (even, max 20). Without the module, the confirm dialog warns in red when League mode would crash.
+- New Tools > "Check League mode sizes...": compares the five League-mode leagues with `leagues_size.dat` and fixes it (for patches changed with an older version).
+
 ## 0.0.30 AIo (2026-12-01)
 - Team tab: fixed the blue league header not updating when a league was renamed (it previously preferred the `#` section comment in `GDB\uni\map.txt` over the custom league name saved in the Option File). Custom league names now always take priority, and renaming or resetting a league in the League/Cup tab immediately refreshes the Team tab header too.
 
