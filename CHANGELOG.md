@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.34 AIo (2026-12-01)
+- Menu bar: added a "Donate" button next to Tools that opens `https://ko-fi.com/javierchileno33` in the browser.
+
 ## 0.0.33 AIo (2026-12-01)
 - Remember last folders across sessions (`PES6_teams.properties`):
   - Changing team PNGs (club emblems, national flags, and league/cup logos) now saves and reopens the last folder used even after closing and reopening the editor.

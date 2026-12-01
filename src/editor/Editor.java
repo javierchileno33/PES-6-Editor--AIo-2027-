@@ -757,6 +757,30 @@ public class Editor extends JFrame {
 		}
 		mb.add(menu);
 		mb.add(tool);
+		JButton donateBut = new JButton("Donate");
+		donateBut.setFocusable(false);
+		donateBut.setBorderPainted(false);
+		donateBut.setContentAreaFilled(false);
+		donateBut.setForeground(new Color(0x00, 0x66, 0xCC));
+		donateBut.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+		donateBut.setToolTipText("Support PES Editor AIo on Ko-fi (https://ko-fi.com/javierchileno33)");
+		donateBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				final String url = "https://ko-fi.com/javierchileno33";
+				try {
+					if (java.awt.Desktop.isDesktopSupported()
+							&& java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
+						java.awt.Desktop.getDesktop().browse(new java.net.URI(url));
+						return;
+					}
+				} catch (Exception ex) {
+					// fall through to dialog
+				}
+				JOptionPane.showMessageDialog(Editor.this, "Support PES Editor AIo on Ko-fi:\n" + url,
+						"Donate", JOptionPane.INFORMATION_MESSAGE);
+			}
+		});
+		mb.add(donateBut);
 		setJMenuBar(mb);
 		csvItem.setEnabled(false);
 		csvLoadItem.setEnabled(false);
