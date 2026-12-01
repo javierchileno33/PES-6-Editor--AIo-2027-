@@ -1,11 +1,15 @@
 # Builds the jar and publishes a GitHub release for the version in the
-# file VERSION. Start it from the Actions tab ("Release" > "Run workflow"),
-# or push a tag equal to VERSION (0.0.3 or v0.0.3).
+# file VERSION.
+# - Every push to main: releases by itself when VERSION has no release yet
+#   (bump VERSION, push, and the release appears; other pushes do nothing).
+# - Actions tab ("Release" > "Run workflow"): builds and publishes again.
+# - A pushed tag equal to VERSION (0.0.3 or v0.0.3).
 name: Release
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags:
       - '[0-9]*'
       - 'v[0-9]*'
@@ -35,10 +39,25 @@ jobs:
           echo "VER=$VER" >> "$GITHUB_ENV"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
+      - name: Already released?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SKIP=0
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_TYPE" = "branch" ]; then
+            if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+               || gh release view "v$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              SKIP=1; echo "Version $VER already has a release: nothing to do."
+            fi
+          fi
+          echo "SKIP=$SKIP" >> "$GITHUB_ENV"
+
       - name: Build
+        if: env.SKIP == '0'
         run: sh build.sh
 
       - name: Release notes from CHANGELOG.md
+        if: env.SKIP == '0'
         run: |
           awk -v v="$VER" '
             $0 ~ "^## " v "( |$)" {on=1; next}
@@ -49,6 +68,7 @@ jobs:
           cat notes.md
 
       - uses: softprops/action-gh-release@v2
+        if: env.SKIP == '0'
         with:
           tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}

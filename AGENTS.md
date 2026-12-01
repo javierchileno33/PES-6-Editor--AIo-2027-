@@ -78,7 +78,7 @@ The maintainer works with more than one agent in parallel (chat sessions, other 
 - He writes in Spanish. Answer in Spanish; code, UI and commits in English.
 - He does not want the agent to drive his desktop (no computer use); give him step-by-step instructions. Reading and writing files in folders he shares is fine.
 - Test before delivering ("sin errores"); deliver the jar and bump `VERSION` each time.
-- Releases: the agent may not be allowed to create tags or releases. Push to `main` and ask him to press **Actions > Release > Run workflow**.
+- Releases are automatic: pushing to `main` a commit whose `VERSION` has no release yet makes the Release workflow build the jar and publish it (other pushes do nothing). To publish again, the agent can start the workflow itself: `gh api -X POST repos/javierchileno33/PES-6-Editor--AIo-2027-/actions/workflows/release.yml/dispatches -f ref=main` (or **Actions > Release > Run workflow**).
 
 ## Legal
 - No game files (PES6.exe, AFS, option files, patch content) go in this repository.
