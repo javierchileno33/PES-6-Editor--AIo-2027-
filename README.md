@@ -102,6 +102,10 @@ The version is in the file `VERSION`; the result is `dist/PES.Editor.<version>.A
 | `docs/08-chants-y-callnames.md` | Sound references, AFS and afs2fs, ADX, the chant table in PES6.exe, player callnames and the Edit Mode callname list. |
 | `docs/09-modulos-kitserver.md` | Kitserver modules used by The Den and PECH compared with clean PES 6, and what each patch changed in PES6.exe. |
 
+## What i dream for
+ A complete patch creator, that can create everything, in a future im aiming for menus, match comentators, stadiums, etc.
+
+
 ## Credits
 - **PES Editor 6** © 2006-7 Compulsion; 2011-12 juce (CSV); 2019 PeterC10; 2017-19 lazanet (PSD). GPL v3 license.
 - **PES Editor AIo** (2026): javierchileno33 with **Claude** (Anthropic), who wrote the new code and the documentation.
