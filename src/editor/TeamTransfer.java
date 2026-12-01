@@ -108,7 +108,7 @@ public final class TeamTransfer {
 
 	static void exportTeam(Component parent, OptionFile of, int listIndex) {
 		String name = teamName(of, listIndex);
-		JFileChooser ch = new JFileChooser(lastDir());
+		JFileChooser ch = new JFileChooser(loadDirPref("lastDir.teamExport", DIR_KEY));
 		ch.setDialogTitle("Export " + name);
 		ch.setFileFilter(new FileNameExtensionFilter("PES 6 team (*." + EXT + ")", EXT));
 		ch.setSelectedFile(new File(ch.getCurrentDirectory(), ascii(name) + "." + EXT));
@@ -124,7 +124,8 @@ public final class TeamTransfer {
 						"Export team", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
 			return;
 		}
-		saveDir(f.getParentFile());
+		saveDirPref("lastDir.teamExport", f.getParentFile());
+		saveDirPref(DIR_KEY, f.getParentFile());
 		try {
 			String report = export(of, listIndex, f);
 			JOptionPane.showMessageDialog(parent, report, "Team exported",
@@ -363,13 +364,14 @@ public final class TeamTransfer {
 
 	/** Asks for a package and imports it into list position li. */
 	static boolean importTeam(Component parent, OptionFile of, int li, EmblemChooserDialog chooser) {
-		JFileChooser ch = new JFileChooser(lastDir());
+		JFileChooser ch = new JFileChooser(loadDirPref("lastDir.teamImport", DIR_KEY));
 		ch.setDialogTitle("Import team into the slot of " + teamName(of, li));
 		ch.setFileFilter(new FileNameExtensionFilter("PES 6 team (*." + EXT + ")", EXT));
 		if (ch.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) {
 			return false;
 		}
-		saveDir(ch.getSelectedFile().getParentFile());
+		saveDirPref("lastDir.teamImport", ch.getSelectedFile().getParentFile());
+		saveDirPref(DIR_KEY, ch.getSelectedFile().getParentFile());
 		Package pk;
 		try {
 			pk = Package.read(ch.getSelectedFile());
@@ -1089,18 +1091,27 @@ public final class TeamTransfer {
 
 	private static final String DIR_KEY = "lastDir";
 
-	private static File lastDir() {
+	/** Reads a saved folder preference from PES6_teams.properties (with optional fallback key). */
+	static File loadDirPref(String key, String fallbackKey) {
 		Properties p = new Properties();
 		try (java.io.FileInputStream in = new java.io.FileInputStream("PES6_teams.properties")) {
 			p.load(in);
 		} catch (IOException e) {
 			return null;
 		}
-		String d = p.getProperty(DIR_KEY);
-		return d == null ? null : new File(d);
+		String d = p.getProperty(key);
+		if ((d == null || d.length() == 0) && fallbackKey != null) {
+			d = p.getProperty(fallbackKey);
+		}
+		if (d == null || d.length() == 0) {
+			return null;
+		}
+		File f = new File(d);
+		return f.isDirectory() ? f : null;
 	}
 
-	private static void saveDir(File d) {
+	/** Saves a folder preference to PES6_teams.properties without overwriting other keys. */
+	static void saveDirPref(String key, File d) {
 		if (d == null) {
 			return;
 		}
@@ -1110,7 +1121,7 @@ public final class TeamTransfer {
 		} catch (IOException e) {
 			// none yet
 		}
-		p.setProperty(DIR_KEY, d.getAbsolutePath());
+		p.setProperty(key, d.getAbsolutePath());
 		try (FileOutputStream out = new FileOutputStream("PES6_teams.properties")) {
 			p.store(out, null);
 		} catch (IOException e) {

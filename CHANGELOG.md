@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.33 AIo (2026-12-01)
+- Remember last folders across sessions (`PES6_teams.properties`):
+  - Changing team PNGs (club emblems, national flags, and league/cup logos) now saves and reopens the last folder used even after closing and reopening the editor.
+  - Importing a team (`.pes6team`) now remembers its own last import folder (`lastDir.teamImport`) separately from team exports (`lastDir.teamExport`), so exporting a team does not overwrite your import folder.
+
 ## 0.0.32 AIo (2026-12-01)
 - Fixed PECH crashing at start-up (before the main menu) after changing a league/cup logo in the League/Cup tab. The editor rewrote entries of `dat\s_text.afs` in place; now it never touches the `.afs`: the changed texture container goes to an afs2fs file (`kitserver\dat\s_text.afs\unknow_NNNNN.*`, backup of any previous one). Without Kitserver afs2fs the logo change is refused with a message.
 - Texture containers are rebuilt faithfully: the last texture is no longer cut when the AFS entry is a few bytes shorter than the container, and the entry keeps at least its original size (zero padding), as the patches have it.

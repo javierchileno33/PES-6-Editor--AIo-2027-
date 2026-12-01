@@ -299,13 +299,13 @@ final class NationalEditPanel extends JPanel {
 		if (natIndex < 0 || currentFlag < 0) {
 			return;
 		}
-		JFileChooser ch = new JFileChooser(lastPngDir);
+		JFileChooser ch = new JFileChooser(TeamTransfer.loadDirPref("lastDir.teamPng", "lastDir.leaguePng"));
 		ch.setDialogTitle("Flag image for " + nameField.getText().trim() + " (replaces flag #" + currentFlag + ")");
 		ch.setFileFilter(new FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)", "png", "jpg", "jpeg", "gif", "bmp"));
 		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
 			return;
 		}
-		lastPngDir = ch.getSelectedFile().getParentFile();
+		TeamTransfer.saveDirPref("lastDir.teamPng", ch.getSelectedFile().getParentFile());
 		try {
 			BufferedImage img = ImageIO.read(ch.getSelectedFile());
 			if (img == null) {

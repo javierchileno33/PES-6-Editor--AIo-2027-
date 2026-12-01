@@ -1504,22 +1504,21 @@ public class TeamPanel extends JPanel implements ActionListener,
 		}
 	}
 
-	private static java.io.File lastPngDir;
-
 	/** Club emblem from a PNG/JPG file (converted to 64x64, 128 colours). */
 	void loadEmblemPng() {
 		int t = selectedTeam();
 		if (t < 0 || t >= Clubs.total) {
 			return;
 		}
-		javax.swing.JFileChooser ch = new javax.swing.JFileChooser(lastPngDir);
+		javax.swing.JFileChooser ch = new javax.swing.JFileChooser(
+				TeamTransfer.loadDirPref("lastDir.teamPng", "lastDir.leaguePng"));
 		ch.setDialogTitle("Emblem for " + team[t]);
 		ch.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)",
 				"png", "jpg", "jpeg", "gif", "bmp"));
 		if (ch.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
 			return;
 		}
-		lastPngDir = ch.getSelectedFile().getParentFile();
+		TeamTransfer.saveDirPref("lastDir.teamPng", ch.getSelectedFile().getParentFile());
 		try {
 			java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(ch.getSelectedFile());
 			if (img == null) {

@@ -582,13 +582,13 @@ public class LeaguePanel extends JPanel {
 	}
 
 	private void changeLogo(List<String> names) {
-		JFileChooser ch = new JFileChooser(lastDir);
+		JFileChooser ch = new JFileChooser(TeamTransfer.loadDirPref("lastDir.leaguePng", "lastDir.teamPng"));
 		ch.setDialogTitle("Logo for " + title.getText() + " (PNG with transparency)");
 		ch.setFileFilter(new FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)", "png", "jpg", "jpeg", "gif", "bmp"));
 		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
 			return;
 		}
-		lastDir = ch.getSelectedFile().getParentFile();
+		TeamTransfer.saveDirPref("lastDir.leaguePng", ch.getSelectedFile().getParentFile());
 		try {
 			BufferedImage src = ImageIO.read(ch.getSelectedFile());
 			if (src == null) {

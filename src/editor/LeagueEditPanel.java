@@ -187,14 +187,14 @@ public class LeagueEditPanel extends JPanel {
 	}
 
 	private void change(List<String> names) {
-		JFileChooser ch = new JFileChooser(lastDir);
+		JFileChooser ch = new JFileChooser(TeamTransfer.loadDirPref("lastDir.leaguePng", "lastDir.teamPng"));
 		ch.setDialogTitle("Image for " + LeagueGroups.name(of, group) + " (PNG with transparency)");
 		ch.setFileFilter(new FileNameExtensionFilter("Images (PNG, JPG, GIF, BMP)", "png", "jpg", "jpeg",
 				"gif", "bmp"));
 		if (ch.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
 			return;
 		}
-		lastDir = ch.getSelectedFile().getParentFile();
+		TeamTransfer.saveDirPref("lastDir.leaguePng", ch.getSelectedFile().getParentFile());
 		try {
 			BufferedImage src = ImageIO.read(ch.getSelectedFile());
 			if (src == null) {
