@@ -757,11 +757,11 @@ public class Editor extends JFrame {
 		}
 		mb.add(menu);
 		mb.add(tool);
-		JButton donateBut = new JButton("Donate");
+		javax.swing.JButton donateBut = new javax.swing.JButton("Donate");
 		donateBut.setFocusable(false);
 		donateBut.setBorderPainted(false);
 		donateBut.setContentAreaFilled(false);
-		donateBut.setForeground(new Color(0x00, 0x66, 0xCC));
+		donateBut.setForeground(new java.awt.Color(0x00, 0x66, 0xCC));
 		donateBut.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
 		donateBut.setToolTipText("Support PES Editor AIo on Ko-fi (https://ko-fi.com/javierchileno33)");
 		donateBut.addActionListener(new ActionListener() {
