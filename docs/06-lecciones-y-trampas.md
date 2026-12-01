@@ -26,6 +26,7 @@
 - Un panel nuevo más ancho que los otros agranda toda la ventana (que no se puede redimensionar): fijar su tamaño preferido en unos 780 x 560.
 - Muchas entradas de los AFS de sonido son ADX "vacíos" de 72 bytes. Un callname o chant que apunta ahí no suena.
 - Para cambiar sonidos o textos del juego, no reescribir AFS de cientos de MB: poner el archivo con afs2fs (`kitserver/dat/<archivo>.afs/unknow_NNNNN.ext`).
+- **Nunca escribir dentro de un `.afs`, ni siquiera una entrada "en su lugar"**: el editor lo hacía con los logos de `s_text.afs` y el PECH se caía al arrancar, antes del menú (2026-12-01). Siempre afs2fs. El tamaño de una entrada en el AFS puede ser unos bytes menor que el que declara su contenedor de texturas, y muchas entradas traen relleno de ceros al final: al reconstruir, conservar ambos.
 - Los bytes que cambia `setup.exe` de kitserver salen de comparar el exe antes y después: así el editor puede hacer lo mismo sin adivinar.
 - Desde la sesión del agente no se pudieron crear tags ni releases en GitHub (403). El workflow "Release" lo lanza el mantenedor con "Run workflow".
 - No descompilar herramientas cerradas de otros (PES Editor Deluxe): los formatos se sacan de los datos y se documentan.

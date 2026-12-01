@@ -254,9 +254,15 @@ public final class GameTexts {
 				}
 				rep.append(p.loose.getPath()).append('\n');
 			} else {
-				backup(afs, stamp);
-				writeEntry(p.entry, out);
-				rep.append(afs.getName()).append(" entry ").append(p.entry).append('\n');
+				// never rewrite the .afs itself (doing it crashed PECH at start-up):
+				// the changed entry goes to an afs2fs file, the archive stays as it is
+				AfsArchive a = AfsArchive.open(afs, looseRoots);
+				if (!a.ok() || a.overrideDir(true) == null) {
+					throw new IOException("this patch has no Kitserver afs2fs (kitserver\\afs2fs.cfg), and the editor "
+							+ "does not rewrite " + afs.getName() + " itself. Install Kitserver first.");
+				}
+				File f = a.install(p.entry, out, stamp);
+				rep.append(f.getPath()).append('\n');
 			}
 		}
 		return rep.toString();
@@ -285,54 +291,23 @@ public final class GameTexts {
 		}
 	}
 
-	/** Writes an AFS entry in place, or at the end of the file if it grew. */
-	private void writeEntry(int entry, byte[] data) throws IOException {
-		RandomAccessFile raf = new RandomAccessFile(afs, "rw");
-		try {
-			byte[] h = new byte[8];
-			raf.readFully(h);
-			int n = u32(h, 4);
-			byte[] toc = new byte[8 * n];
-			raf.seek(8);
-			raf.readFully(toc);
-			long off = u32(toc, 8 * entry) & 0xffffffffL;
-			long limit = raf.length();
-			for (int i = 0; i < n; i++) {
-				long o = u32(toc, 8 * i) & 0xffffffffL;
-				if (o > off && o < limit) {
-					limit = o;
-				}
-			}
-			if (off + data.length > limit) {
-				off = (raf.length() + 2047) / 2048 * 2048;
-			}
-			raf.seek(off);
-			raf.write(data);
-			long end = off + data.length;
-			if (end >= raf.length() && end % 2048 != 0) {
-				raf.setLength((end + 2047) / 2048 * 2048);
-			}
-			byte[] t = new byte[8];
-			put32(t, 0, (int) off);
-			put32(t, 4, data.length);
-			raf.seek(8L + 8L * entry);
-			raf.write(t);
-		} finally {
-			raf.close();
-		}
-	}
-
 	// ------------------------------------------------------------ container
 
 	/** PES 6 texture container (type 0x200) with zlib-compressed textures. */
 	static final class Container {
 		final byte[] d;
 		final int n, table;
+		/** Length of the entry as read: build() never returns less (patches pad entries with zeros). */
+		final int origLen;
 		final int[] offs;
 		final byte[][] blocks;
 
 		Container(byte[] data) throws IOException {
-			d = data;
+			origLen = data.length;
+			// the AFS size can be a few bytes shorter than the container says: keep the
+			// last texture whole (zero padding) instead of cutting it
+			int declared = data.length >= 8 ? 32 + u32(data, 4) : 0;
+			d = declared > data.length && declared <= data.length + 4096 ? Arrays.copyOf(data, declared) : data;
 			if (u32(d, 0) != 0x200) {
 				throw new IOException("not a texture container");
 			}
@@ -415,7 +390,7 @@ public final class GameTexts {
 			for (int i = 0; i < n; i++) {
 				total += blocks[i].length;
 			}
-			byte[] out = new byte[total];
+			byte[] out = new byte[Math.max(total, origLen)];
 			System.arraycopy(d, 0, out, 0, start);
 			int pos = start;
 			for (int i = 0; i < n; i++) {

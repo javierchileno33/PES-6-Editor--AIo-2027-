@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.32 AIo (2026-12-01)
+- Fixed PECH crashing at start-up (before the main menu) after changing a league/cup logo in the League/Cup tab. The editor rewrote entries of `dat\s_text.afs` in place; now it never touches the `.afs`: the changed texture container goes to an afs2fs file (`kitserver\dat\s_text.afs\unknow_NNNNN.*`, backup of any previous one). Without Kitserver afs2fs the logo change is refused with a message.
+- Texture containers are rebuilt faithfully: the last texture is no longer cut when the AFS entry is a few bytes shorter than the container, and the entry keeps at least its original size (zero padding), as the patches have it.
+
 ## 0.0.31 AIo (2026-12-01)
 - Fixed a League mode crash after moving clubs between leagues (seen in PECH). League mode builds each league from the PES6.exe range into 20 slots and plays a fixed number of teams (20, Eredivisie 18, or `leaguesSize.<League>.numTeams` of Kitserver's `leagues_size.dat`). A league with fewer clubs than that number got "team" 0xFFFF and the game crashed.
 - Moving a club to another league now updates `kitserver\leagues_size.dat` (backup `.bak-<date>`) when the `leagues_size` module is installed: numTeams = clubs in the league (even, max 20). Without the module, the confirm dialog warns in red when League mode would crash.

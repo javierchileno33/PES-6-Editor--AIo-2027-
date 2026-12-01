@@ -41,6 +41,7 @@ xvfb-run -a -s "-screen 0 1600x1000x24" java -cp dist/PES.Editor.<ver>.AIo.jar:/
 | `G27` | Tools menu and Install core modules |
 | `G42` | Sort a league A-Z (needs a writable copy of the game folder: PES6.exe, uni and anthems map.txt; and `gui/editor/Probe42.java`); every club keeps its kits, chant and squad; refuses when the game emblems cannot be read (args: option file, game folder, group key) |
 | `G43` | Tools > Check League mode sizes: reads `kitserver\leagues_size.dat` (when `leagues_size.dll` is in `kload.cfg`), compares with PES6.exe and fixes it, with backup (args: option file, game folder, screenshot prefix) |
+| `editor/ProbeGT` | Logo change (GameTexts.replace): the `.afs` must stay byte-identical and the changed containers must appear as afs2fs files; without afs2fs it must refuse (args: s_text.afs of a writable game copy, its kitserver\dat folder) |
 | `G40` | Clean look on a whole squad with Ctrl+A (needs a writable GDB copy and `gui/editor/Probe40.java`); height/weight/skin unchanged, map lines commented out (args: option file, game folder, team list index) |
 | `G41` | Kits window > Export kit(s): all kits as .zip, one kit as a folder (args: option file, club index, output folder) |
 | `G39` | Team tab > Load emblem with a white-background PNG: asks, removes the background, emblem corner transparent and white inside kept (args: option file, png, club index) |
