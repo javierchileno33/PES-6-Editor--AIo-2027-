@@ -62,6 +62,7 @@ public class LeaguePanel extends JPanel {
 			"ml_cup_d1", "ml_cup", "ml_champ", "reebok_cup" };
 
 	private final OptionFile of;
+	TeamPanel teamPan;
 	private final JList leagues = new JList();
 	/** Cups of the leagues (#11-#17), played in League mode. */
 	private final JList leagueCups = new JList();
@@ -528,6 +529,9 @@ public class LeaguePanel extends JPanel {
 	private void repaintLists() {
 		for (JList l : lists) {
 			l.repaint();
+		}
+		if (teamPan != null) {
+			teamPan.refreshKeepSelection();
 		}
 	}
 

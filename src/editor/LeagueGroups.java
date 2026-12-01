@@ -303,6 +303,12 @@ public final class LeagueGroups {
 		if (g.hidden()) {
 			return g.defName;
 		}
+		if (!g.national && g.leagueSlot >= 0) {
+			String custom = gameName(of, g);
+			if (custom != null && custom.length() > 0) {
+				return custom;
+			}
+		}
 		GdbAssets gdb = PatchConfig.get(of).gdb();
 		Set<String> names = new LinkedHashSet<String>();
 		java.util.Map<String, Integer> count = new java.util.HashMap<String, Integer>();

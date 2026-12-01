@@ -216,6 +216,7 @@ public class Editor extends JFrame {
 		wenShop = new WENShopPanel(of);
 		stadPan = new StadiumPanel(of, teamPan);
 		leaguePan = new LeaguePanel(of);
+		leaguePan.teamPan = teamPan;
 		importPanel = new ImportPanel(of, of2, wenShop, stadPan, leaguePan,
 				teamPan, flagPanel, imagePanel, tranPanel);
 

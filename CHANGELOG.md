@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.30 AIo (2026-12-01)
+- Team tab: fixed the blue league header not updating when a league was renamed (it previously preferred the `#` section comment in `GDB\uni\map.txt` over the custom league name saved in the Option File). Custom league names now always take priority, and renaming or resetting a league in the League/Cup tab immediately refreshes the Team tab header too.
+
 ## 0.0.29 AIo (2026-11-30)
 - Team tab — National teams editor: selecting any national team (0–63, including Classic/extra slots) now shows an editor panel on the right to change:
   - **Name** and **3-letter short name (acronym)** with "Save" buttons (written directly to PES6.exe's national team pointer tables and string pool, with `PES6.exe.bak-<date>` backup).
