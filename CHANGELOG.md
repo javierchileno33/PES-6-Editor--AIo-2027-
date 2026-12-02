@@ -2,6 +2,14 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.37 AIo (2026-12-02)
+- New **Fixes** menu (next to Tools) for known game bugs:
+  - **Check everything...**: one report of all the checks below, then fixes what is needed (with backups).
+  - **Master League: team selector pages (PES6.exe)...**: PES6.exe has a second table of team selector pages (file offset 0xA847C8, the Master League team selection) that kept the original PES 6 league ranges. After league sizes change, a page is cut and goes on with the next league's teams or hidden "Edited" slots (seen in PECH: Primera B page showed Edited 1-8). Writes table A's ranges there. League moves (`ExeLeagues.write`, `writeNational`) now keep it in step by themselves.
+  - **Master League: players in unused IDs 4784-4999...** (moved from Tools): now replaces the weakest free agents first, lists the free agents it replaces, also updates the ML/shop lists (squads 213-220), and reminds to start a new Master League.
+  - **League mode: sizes (leagues_size.dat)...** (moved from Tools > Check League mode sizes).
+- Docs: 06 and 07 (the second selector table, the 4784-4999 range).
+
 ## 0.0.36 AIo (2026-12-02)
 - Master League "stats = 1" fix for unused player slots (IDs 4784–4999):
   - **Preventive fix:** importing teams (`.pes6team`) and players (`.pes6player`) now allocates safe unattached player IDs (`< 4414`) first and avoids reusing or allocating reserved unused slots (`4784–4999`) where PES 6 Master League resets stats to 1.

@@ -225,6 +225,7 @@ final class ExeLeagues {
 				}
 				nat[i] = values[i];
 			}
+			syncSelectorPages(r);
 		} finally {
 			r.close();
 		}
@@ -291,8 +292,20 @@ final class ExeLeagues {
 				put(r, CODE_CLUB + 11 * i, values[i]);
 				club[i] = values[i];
 			}
+			syncSelectorPages(r);
 		} finally {
 			r.close();
+		}
+	}
+
+	/**
+	 * Keeps the second selector page table (SelectorPages, read by the Master League team
+	 * selection) in step with table A. Skipped when that table is not where expected.
+	 */
+	private void syncSelectorPages(RandomAccessFile r) throws IOException {
+		SelectorPages s = SelectorPages.read(exe);
+		if (s.ok()) {
+			s.write(r, SelectorPages.expected(this));
 		}
 	}
 

@@ -52,7 +52,8 @@ javac --release 8 -encoding UTF-8 -nowarn -d /tmp/chk src/editor/*.java   # show
 | Kitserver GDB (faces, hair, boots, kits, map.txt) | `GdbAssets`, `FaceImport`, `BootsChooser`, `KitRender`, `KitsDialog`, `HeadRender`, `BootRender` | 02 |
 | Game textures in AFS (emblems, league logos) | `GameEmblems`, `GameTexts`, `LeagueEditPanel` | 03 |
 | Team/player packages | `TeamTransfer` (`.pes6team`), `PlayerTransfer` (`.pes6player`) | 04 |
-| Leagues and slots in PES6.exe | `ExeLeagues`, `LeagueGroups`, `LeagueMove`, `TeamSwap`, `TeamPanel` | 07 |
+| Leagues and slots in PES6.exe | `ExeLeagues`, `SelectorPages`, `LeagueGroups`, `LeagueMove`, `TeamSwap`, `TeamPanel` | 07 |
+| Fixes menu (known game bugs) | `Fixes`, `MasterLeagueFix`, `SelectorPages`, `LeagueSizes` | 06, 07 |
 | Sounds: AFS, ADX, chants, callnames | `AfsArchive`, `Adx`, `GameSounds`, `ChantTable`, `Chants`, `ChantsPanel`, `CallnameList`, `CallnameSounds`, `CallnamesPanel` | 08 |
 | Kitserver install and exe hook | `KitserverInstall`, `AdminRestart` | 09 |
 | Per-patch folders | `PatchConfig` (`PES6_patches.properties` in the working folder) | 04 |
@@ -63,7 +64,8 @@ javac --release 8 -encoding UTF-8 -nowarn -d /tmp/chk src/editor/*.java   # show
 3. **League mode with other league sizes**: done in 0.0.31 (`LeagueSizes`): moves keep `leagues_size.dat` in step and warn without the module. Still to do: offer to install `leagues_size` in patches that lack it (The Den).
 4. **Europe pages** (national teams 0–19 / 20–31) are fixed in `LeagueGroups`; read them from the exe table (values 0..3) like the club pairs.
 5. **"Descargador de equipos"**: download real squads (FotMob) into `.pes6team`. The plan is in `docs/05-descargador-plantillas-plan.md`.
-6. Not tested on Windows by the AI: Tools > Restart as administrator; Chants: editing one song of a chant shared by several teams.
+6. **Master League checks in game**: confirm that `SelectorPages` (0xA847C8) is the Master League team selection, and that moving players out of ids 4784-4999 keeps their stats (both need a new Master League).
+7. Not tested on Windows by the AI: Tools > Restart as administrator; Chants: editing one song of a chant shared by several teams.
 
 ## Several agents at once (maintainer's sessions)
 The maintainer works with more than one agent in parallel (chat sessions, other tools), all pushing to `main`. So:

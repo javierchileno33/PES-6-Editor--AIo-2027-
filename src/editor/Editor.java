@@ -254,7 +254,7 @@ public class Editor extends JFrame {
 	private CallnamesPanel callPan;
 
 	/** Closes this editor and opens it again as administrator (Windows asks first). */
-	/** Tools > Check League mode sizes: leagues_size.dat against the league table of PES6.exe. */
+	/** Fixes > League mode: sizes: leagues_size.dat against the league table of PES6.exe. */
 	void checkLeagueSizes() {
 		String title = "League mode sizes";
 		if (of.fileName == null) {
@@ -297,6 +297,12 @@ public class Editor extends JFrame {
 		} catch (Exception ex2) {
 			JOptionPane.showMessageDialog(this, "Failed: " + ex2.getMessage(), title, JOptionPane.ERROR_MESSAGE);
 		}
+	}
+
+	private void refreshAfterFix() {
+		tranPanel.refresh();
+		teamPan.refresh();
+		callPan.refresh();
 	}
 
 	void restartAsAdmin() {
@@ -722,15 +728,33 @@ public class Editor extends JFrame {
 			}
 		});
 		tool.add(sortItem);
-		JMenuItem sizesItem = new JMenuItem("Check League mode sizes...");
-		sizesItem.setToolTipText("Checks that League mode plays as many teams as each league has (PES6.exe and kitserver leagues_size.dat)");
-		sizesItem.addActionListener(new ActionListener() {
+		JMenu fixes = new JMenu("Fixes");
+		fixes.setToolTipText("Known game bugs the editor can check and repair");
+		JMenuItem allFixItem = new JMenuItem("Check everything...");
+		allFixItem.setToolTipText("Checks all the fixes below in one report and repairs what is needed");
+		allFixItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				checkLeagueSizes();
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				if (Fixes.checkAll(Editor.this, of)) {
+					refreshAfterFix();
+				}
 			}
 		});
-		tool.add(sizesItem);
-		JMenuItem mlFixItem = new JMenuItem("Fix Master League unused players (4784-4999)...");
+		JMenuItem selFixItem = new JMenuItem("Master League: team selector pages (PES6.exe)...");
+		selFixItem.setToolTipText("Pages of the Master League team selection that are cut or show Edited/hidden teams");
+		selFixItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				Fixes.selectorDialog(Editor.this, of);
+			}
+		});
+		JMenuItem mlFixItem = new JMenuItem("Master League: players in unused IDs 4784-4999...");
 		mlFixItem.setToolTipText("Moves squad players out of PES 6's unused IDs (4784-4999) into safe slots so they keep their stats in Master League");
 		mlFixItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -739,13 +763,22 @@ public class Editor extends JFrame {
 					return;
 				}
 				if (MasterLeagueFix.runDialog(Editor.this, of)) {
-					tranPanel.refresh();
-					teamPan.refresh();
-					callPan.refresh();
+					refreshAfterFix();
 				}
 			}
 		});
-		tool.add(mlFixItem);
+		JMenuItem sizesItem = new JMenuItem("League mode: sizes (leagues_size.dat)...");
+		sizesItem.setToolTipText("Checks that League mode plays as many teams as each league has (PES6.exe and kitserver leagues_size.dat)");
+		sizesItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				checkLeagueSizes();
+			}
+		});
+		fixes.add(allFixItem);
+		fixes.addSeparator();
+		fixes.add(selFixItem);
+		fixes.add(mlFixItem);
+		fixes.add(sizesItem);
 		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
 		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");
 		coreItem.addActionListener(new ActionListener() {
@@ -773,6 +806,7 @@ public class Editor extends JFrame {
 		}
 		mb.add(menu);
 		mb.add(tool);
+		mb.add(fixes);
 		javax.swing.JButton donateBut = new javax.swing.JButton("Donate");
 		donateBut.setFocusable(false);
 		donateBut.setBorderPainted(false);

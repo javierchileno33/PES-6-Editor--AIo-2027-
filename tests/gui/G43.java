@@ -9,7 +9,7 @@ public class G43 extends G6 {
     if(pd!=null){ java.util.List<JTextField> tfs=new java.util.ArrayList<>(); G30.collect(pd,tfs); tfs.removeIf(t->SwingUtilities.getAncestorOfClass(JComboBox.class,t)!=null); final JTextField g0=tfs.get(0); SwingUtilities.invokeAndWait(()->g0.setText(a[1])); final AbstractButton au=btn(pd,"Auto search"); SwingUtilities.invokeAndWait(()->au.doClick()); Thread.sleep(1500); final AbstractButton sv=btn(pd,"Save"); SwingUtilities.invokeAndWait(()->sv.doClick()); }
     Thread.sleep(5000);
     editor.Editor ed=null; for(Frame fr: Frame.getFrames()) if(fr instanceof editor.Editor && fr.isShowing()) ed=(editor.Editor)fr;
-    final JMenuItem it=item(ed,"Check League mode sizes"); System.out.println("item="+(it!=null));
+    final JMenuItem it=item(ed,"League mode: sizes"); System.out.println("item="+(it!=null));
     SwingUtilities.invokeLater(()->it.doClick());
     Dialog d=waitDialog("League mode sizes"); Thread.sleep(500); shot(d,a[2]+".png");
     JOptionPane p=op(d); System.out.println("MSG:\n"+p.getMessage());

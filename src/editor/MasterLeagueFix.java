@@ -65,6 +65,13 @@ final class MasterLeagueFix {
 				freeAgents.add(Integer.valueOf(id));
 			}
 		}
+		// weakest free agents first, so the good ones (still signable in Master League) stay
+		final OptionFile f = of;
+		java.util.Collections.sort(freeAgents, new java.util.Comparator<Integer>() {
+			public int compare(Integer a, Integer b) {
+				return average(f, a.intValue()) - average(f, b.intValue());
+			}
+		});
 		List<Integer> out = new ArrayList<Integer>(needed);
 		for (Integer id : emptyFirst) {
 			if (out.size() >= needed) {
@@ -79,6 +86,27 @@ final class MasterLeagueFix {
 			out.add(id);
 		}
 		return out;
+	}
+
+	/** Average of the 26 abilities of player id (0..99). */
+	static int average(OptionFile of, int id) {
+		int sum = 0;
+		for (int i = 0; i < Stats.ability99.length; i++) {
+			sum += Stats.getValue(of, id, Stats.ability99[i]);
+		}
+		return sum / Stats.ability99.length;
+	}
+
+	/** Names of the free agents (not in any squad) that fix() would overwrite. */
+	static List<String> overwritten(OptionFile of, List<Integer> free) {
+		List<String> l = new ArrayList<String>();
+		for (Integer id : free) {
+			String n = new Player(of, id.intValue(), 0).name;
+			if (n != null && n.trim().length() > 0 && !n.startsWith("<")) {
+				l.add(n);
+			}
+		}
+		return l;
 	}
 
 	/** Relocates all squad players in 4784..4999 to safe IDs (< 4414). Returns a report. */
@@ -98,6 +126,8 @@ final class MasterLeagueFix {
 			remap.put(bad.get(i), free.get(i));
 		}
 
+		OptionFile beforeNames = new OptionFile();
+		beforeNames.data = of.data.clone();
 		// 1. Copy 124-byte player records to safe IDs and clear old unused slots
 		for (Map.Entry<Integer, Integer> e : remap.entrySet()) {
 			int oldId = e.getKey().intValue();
@@ -109,9 +139,10 @@ final class MasterLeagueFix {
 			Arrays.fill(of.data, src, src + 124, (byte) 0);
 		}
 
-		// 2. Update every squad slot (national/extra 0..72 and clubs 73..212)
+		// 2. Update every squad slot (national/extra 0..72, clubs 73..212, ML/shop lists 213..220,
+		// the same squads TeamTransfer.referenced reads)
 		int squadSlotsUpdated = 0;
-		for (int s = 0; s < 213; s++) {
+		for (int s = 0; s < 221; s++) {
 			int a = TeamTransfer.slotAdr(s);
 			int sz = s < 73 ? 23 : 32;
 			for (int k = 0; k < sz; k++) {
@@ -141,6 +172,7 @@ final class MasterLeagueFix {
 		}
 
 		StringBuilder rep = new StringBuilder();
+		List<String> gone = overwritten(beforeNames, free);
 		rep.append("Moved ").append(remap.size())
 				.append(remap.size() == 1 ? " player" : " players")
 				.append(" out of unused slots (4784-4999) into safe Master League slots (< 4414).\n");
@@ -152,6 +184,11 @@ final class MasterLeagueFix {
 		} else if (gdb == null || !gdb.ok()) {
 			rep.append("Note: no GDB configured, so face/hair/boots/skins map.txt files were not updated.\n");
 		}
+		if (!gone.isEmpty()) {
+			rep.append("Free agents replaced (the weakest were used): ").append(gone.size()).append(sample(gone))
+					.append(".\n");
+		}
+		rep.append("Start a NEW Master League afterwards: an existing one keeps the data it copied when it began.\n");
 		rep.append("\nRemember to save the option file (File > Save).");
 		return rep.toString();
 	}
@@ -213,7 +250,15 @@ final class MasterLeagueFix {
 		return true;
 	}
 
-	/** Interactive dialog from Tools > Fix Master League unused players (4784-4999)... */
+	private static String sample(List<String> names) {
+		StringBuilder b = new StringBuilder(" (");
+		for (int i = 0; i < Math.min(6, names.size()); i++) {
+			b.append(i > 0 ? ", " : "").append(names.get(i));
+		}
+		return b.append(names.size() > 6 ? " ...)" : ")").toString();
+	}
+
+	/** Interactive dialog from Fixes > Master League: players in unused IDs 4784-4999... */
 	static boolean runDialog(Component parent, OptionFile of) {
 		final String title = "Fix Master League unused players";
 		List<Integer> bad = findUnusedInSquads(of);
@@ -241,12 +286,16 @@ final class MasterLeagueFix {
 		if (bad.size() > 8) {
 			sample.append(" ...");
 		}
+		List<String> gone = overwritten(of, free);
 		String msg = "Found " + bad.size() + (bad.size() == 1 ? " squad player" : " squad players")
 				+ " in PES 6's unused slots (IDs 4784-4999):\n" + sample + "\n\n"
 				+ "In Master League, players in IDs 4784-4999 lose their stats (set to 1) or cause crashes.\n\n"
 				+ "Move all " + bad.size() + " players to safe unattached slots (< 4414)?\n"
 				+ "Squads and Kitserver GDB maps (faces, hair, boots, skins) will be updated automatically\n"
-				+ "(map.txt files are backed up first). Then save with File > Save.";
+				+ "(map.txt files are backed up first). Then save with File > Save.\n\n"
+				+ (gone.isEmpty() ? "" : "There are no empty player slots left, so " + gone.size()
+						+ " free agents (not in any squad, the weakest first) will be replaced:" + sample(gone) + "\n\n")
+				+ "Then start a NEW Master League: an existing one keeps the data it copied when it began.";
 		if (JOptionPane.showConfirmDialog(parent, msg, title, JOptionPane.OK_CANCEL_OPTION,
 				JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
 			return false;
