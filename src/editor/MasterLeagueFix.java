@@ -46,46 +46,107 @@ final class MasterLeagueFix {
 	}
 
 	/**
-	 * Finds safe unattached player IDs (< Player.firstML = 4414) that no squad
-	 * references, preferring blank/empty slots first so existing free agents
-	 * are preserved when possible.
+	 * Finds safe unattached player IDs (< Player.firstML = 4414) that no squad references:
+	 * first empty slots, then duplicates (a free agent who is the same player as one already
+	 * in a squad: same name, nationality and about the same age, so nothing is lost), then the
+	 * weakest free agents. The good free agents (signable in Master League) are used last.
 	 */
 	static List<Integer> findSafeFreeIds(OptionFile of, int needed) {
+		return orderedFreeIds(of, TeamTransfer.referenced(of, -1), needed);
+	}
+
+	/** Same order as findSafeFreeIds, skipping the ids in notThese. */
+	static List<Integer> orderedFreeIds(OptionFile of, Set<Integer> notThese, int needed) {
 		Set<Integer> used = TeamTransfer.referenced(of, -1);
-		List<Integer> emptyFirst = new ArrayList<Integer>();
+		Set<Integer> dup = duplicates(of, used);
+		List<Integer> empty = new ArrayList<Integer>();
+		List<Integer> dups = new ArrayList<Integer>();
 		List<Integer> freeAgents = new ArrayList<Integer>();
 		for (int id = Player.firstML - 1; id >= 1; id--) {
-			if (used.contains(Integer.valueOf(id))) {
+			Integer k = Integer.valueOf(id);
+			if (used.contains(k) || notThese.contains(k)) {
 				continue;
 			}
-			String name = new Player(of, id, 0).name;
-			if (name == null || name.trim().length() == 0 || name.startsWith("<")) {
-				emptyFirst.add(Integer.valueOf(id));
+			if (isEmpty(of, id)) {
+				empty.add(k);
+			} else if (dup.contains(k)) {
+				dups.add(k);
 			} else {
-				freeAgents.add(Integer.valueOf(id));
+				freeAgents.add(k);
 			}
 		}
-		// weakest free agents first, so the good ones (still signable in Master League) stay
 		final OptionFile f = of;
-		java.util.Collections.sort(freeAgents, new java.util.Comparator<Integer>() {
+		java.util.Comparator<Integer> weakest = new java.util.Comparator<Integer>() {
 			public int compare(Integer a, Integer b) {
 				return average(f, a.intValue()) - average(f, b.intValue());
 			}
-		});
-		List<Integer> out = new ArrayList<Integer>(needed);
-		for (Integer id : emptyFirst) {
-			if (out.size() >= needed) {
-				break;
+		};
+		java.util.Collections.sort(dups, weakest);
+		java.util.Collections.sort(freeAgents, weakest);
+		List<Integer> out = new ArrayList<Integer>();
+		for (List<Integer> l : java.util.Arrays.asList(empty, dups, freeAgents)) {
+			for (Integer id : l) {
+				if (out.size() >= needed) {
+					return out;
+				}
+				out.add(id);
 			}
-			out.add(id);
-		}
-		for (Integer id : freeAgents) {
-			if (out.size() >= needed) {
-				break;
-			}
-			out.add(id);
 		}
 		return out;
+	}
+
+	static boolean isEmpty(OptionFile of, int id) {
+		String name = new Player(of, id, 0).name;
+		return name == null || name.trim().length() == 0 || name.startsWith("<");
+	}
+
+	/** Letters only, no accents, lower case: "Matías Fernández" -> "matiasfernandez". */
+	static String norm(String s) {
+		if (s == null) {
+			return "";
+		}
+		String d = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+		return d.toLowerCase().replaceAll("[^a-z]", "");
+	}
+
+	/**
+	 * Free agents (ids < 4414 in no squad) that are copies of a player already in a squad:
+	 * same name, same nationality and age within 3 years. Patches leave them behind after
+	 * transfers; replacing them loses nothing.
+	 */
+	static Set<Integer> duplicates(OptionFile of, Set<Integer> used) {
+		Map<String, List<Integer>> byName = new HashMap<String, List<Integer>>();
+		for (Integer id : used) {
+			String k = norm(new Player(of, id.intValue(), 0).name);
+			if (k.length() < 3) {
+				continue;
+			}
+			List<Integer> l = byName.get(k);
+			if (l == null) {
+				l = new ArrayList<Integer>();
+				byName.put(k, l);
+			}
+			l.add(id);
+		}
+		Set<Integer> dup = new HashSet<Integer>();
+		for (int id = 1; id < Player.firstML; id++) {
+			if (used.contains(Integer.valueOf(id))) {
+				continue;
+			}
+			List<Integer> l = byName.get(norm(new Player(of, id, 0).name));
+			if (l == null) {
+				continue;
+			}
+			int nat = Stats.getValue(of, id, Stats.nationality), age = Stats.getValue(of, id, Stats.age);
+			for (Integer o : l) {
+				if (Stats.getValue(of, o.intValue(), Stats.nationality) == nat
+						&& Math.abs(Stats.getValue(of, o.intValue(), Stats.age) - age) <= 3) {
+					dup.add(Integer.valueOf(id));
+					break;
+				}
+			}
+		}
+		return dup;
 	}
 
 	/** Average of the 26 abilities of player id (0..99). */
@@ -97,12 +158,13 @@ final class MasterLeagueFix {
 		return sum / Stats.ability99.length;
 	}
 
-	/** Names of the free agents (not in any squad) that fix() would overwrite. */
+	/** Names of the real free agents (not empty, not duplicates) that fix() would overwrite. */
 	static List<String> overwritten(OptionFile of, List<Integer> free) {
 		List<String> l = new ArrayList<String>();
+		Set<Integer> dup = duplicates(of, TeamTransfer.referenced(of, -1));
 		for (Integer id : free) {
 			String n = new Player(of, id.intValue(), 0).name;
-			if (n != null && n.trim().length() > 0 && !n.startsWith("<")) {
+			if (!dup.contains(id) && n != null && n.trim().length() > 0 && !n.startsWith("<")) {
 				l.add(n);
 			}
 		}
@@ -184,8 +246,12 @@ final class MasterLeagueFix {
 		} else if (gdb == null || !gdb.ok()) {
 			rep.append("Note: no GDB configured, so face/hair/boots/skins map.txt files were not updated.\n");
 		}
+		if (free.size() > gone.size()) {
+			rep.append("Empty slots or duplicate free agents used (nothing lost): ").append(free.size() - gone.size())
+					.append(".\n");
+		}
 		if (!gone.isEmpty()) {
-			rep.append("Free agents replaced (the weakest were used): ").append(gone.size()).append(sample(gone))
+			rep.append("Real free agents replaced (the weakest were used): ").append(gone.size()).append(sample(gone))
 					.append(".\n");
 		}
 		rep.append("Start a NEW Master League afterwards: an existing one keeps the data it copied when it began.\n");
@@ -293,8 +359,11 @@ final class MasterLeagueFix {
 				+ "Move all " + bad.size() + " players to safe unattached slots (< 4414)?\n"
 				+ "Squads and Kitserver GDB maps (faces, hair, boots, skins) will be updated automatically\n"
 				+ "(map.txt files are backed up first). Then save with File > Save.\n\n"
-				+ (gone.isEmpty() ? "" : "There are no empty player slots left, so " + gone.size()
-						+ " free agents (not in any squad, the weakest first) will be replaced:" + sample(gone) + "\n\n")
+				+ (free.size() - gone.size() > 0 ? (free.size() - gone.size())
+						+ " go to empty slots or to duplicate free agents (copies of players already in a squad): nothing is lost.\n" : "")
+				+ (gone.isEmpty() ? "" : gone.size()
+						+ " real free agents (not in any squad, the weakest first) will be replaced:" + sample(gone) + "\n")
+				+ "\n"
 				+ "Then start a NEW Master League: an existing one keeps the data it copied when it began.";
 		if (JOptionPane.showConfirmDialog(parent, msg, title, JOptionPane.OK_CANCEL_OPTION,
 				JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {

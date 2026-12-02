@@ -767,6 +767,19 @@ public class Editor extends JFrame {
 				}
 			}
 		});
+		JMenuItem restoreItem = new JMenuItem("Master League: restore lost free agents from an older option file...");
+		restoreItem.setToolTipText("Brings back free agents that imports or the fix above replaced, into empty or duplicate slots only");
+		restoreItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				if (FreeAgentRestore.runDialog(Editor.this, of)) {
+					refreshAfterFix();
+				}
+			}
+		});
 		JMenuItem sizesItem = new JMenuItem("League mode: sizes (leagues_size.dat)...");
 		sizesItem.setToolTipText("Checks that League mode plays as many teams as each league has (PES6.exe and kitserver leagues_size.dat)");
 		sizesItem.addActionListener(new ActionListener() {
@@ -778,6 +791,7 @@ public class Editor extends JFrame {
 		fixes.addSeparator();
 		fixes.add(selFixItem);
 		fixes.add(mlFixItem);
+		fixes.add(restoreItem);
 		fixes.add(sizesItem);
 		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
 		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");

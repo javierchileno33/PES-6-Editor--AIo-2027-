@@ -14,6 +14,7 @@ Java 8, Swing, paquete único `editor` (`src/editor/`). La base es PES Editor 6.
 | `LeagueGroups`, `LeagueEditPanel` | Grupos del menú de selección (rangos leídos de PES6.exe) y edición de nombre y logos. |
 | `ExeLeagues`, `LeagueMove` | Tabla de cupos por liga de PES6.exe y pasar un club a otra liga (doc 07). |
 | `SelectorPages` | Segunda tabla de páginas del selector (Liga Master) en PES6.exe; se sincroniza con la tabla A (doc 07). |
+| `FreeAgentRestore` | Fixes > restaurar jugadores libres perdidos desde un option file anterior, solo en casillas vacías o repetidas. |
 | `Fixes`, `MasterLeagueFix`, `LeagueSizes` | Menú **Fixes**: revisar todo, páginas del selector de la Liga Master, jugadores en ids 4784–4999, tamaños del modo Liga. |
 | `TeamNames` | Nombres reales de las selecciones "Classic". |
 | `TeamSwap` | Intercambiar el cupo de dos clubes (OF + `map.txt` por equipo). |

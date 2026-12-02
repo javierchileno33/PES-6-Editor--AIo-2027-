@@ -115,8 +115,9 @@ final class Fixes {
 		} else {
 			List<String> gone = MasterLeagueFix.overwritten(of, free);
 			b.append(bad.size()).append(" players to move");
-			if (!gone.isEmpty()) {
-				b.append(" (replacing ").append(gone.size()).append(" weak free agents)");
+			{
+				b.append(" (").append(free.size() - gone.size()).append(" to empty/duplicate slots, ").append(gone.size())
+						.append(" replacing weak free agents)");
 			}
 			b.append('\n');
 			todo.add("players");

@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.38 AIo (2026-12-02)
+- Free player ids (team/player import and Fixes > Master League players): among the ids below 4414, empty slots first, then **duplicate free agents** (a copy of a player already in a squad: same name, nationality and age within 3 years, so nothing is lost), then the weakest free agents. Reports say how many real free agents are replaced. Ids 4784-4999 are a last resort and the import report warns about them.
+- New **Fixes > Master League: restore lost free agents from an older option file...**: brings back free agents that imports or the 4784-4999 fix replaced, best first, into empty or duplicate slots only (nobody else is replaced), with their faces, hair, boots and skins taken from the commented map.txt lines (`# id,... # replaced ...`).
+- Why the game loses those stats (doc 06): about 45 loops and tables of PES6.exe stop at player id 4784 (for example a 3-byte table of 4784 entries at VA 0x1056FC8 built by 0x6B0320); patching one compare is not enough, so the fix stays in the option file.
+
 ## 0.0.37 AIo (2026-12-02)
 - New **Fixes** menu (next to Tools) for known game bugs:
   - **Check everything...**: one report of all the checks below, then fixes what is needed (with backups).

@@ -488,16 +488,19 @@ public final class TeamTransfer {
 	/** The player ids chosen for the imported players. */
 	static final class Alloc {
 		List<Integer> ids = new ArrayList<Integer>();
-		int reused, unused, freeAgents, missing;
+		int reused, unused, freeAgents, mlUnsafe, missing;
 
 		String describe() {
 			StringBuilder b = new StringBuilder();
 			b.append(reused).append(" replace current players of the slot");
 			if (unused > 0) {
-				b.append(", ").append(unused).append(" use free IDs");
+				b.append(", ").append(unused).append(" use free IDs (empty slots or duplicate copies)");
 			}
 			if (freeAgents > 0) {
-				b.append(", ").append(freeAgents).append(" replace players without a team");
+				b.append(", ").append(freeAgents).append(" replace players without a team (the weakest)");
+			}
+			if (mlUnsafe > 0) {
+				b.append(", ").append(mlUnsafe).append(" in IDs 4784-4999 (no other free ID left: they lose their stats in Master League)");
 			}
 			return b.toString();
 		}
@@ -539,18 +542,26 @@ public final class TeamTransfer {
 		for (int k = 0; k < size; k++) {
 			own.add(u16(of.data, a + k * 2));
 		}
-		// Allocate safe unattached slots (< 4414) first so players keep their stats in Master League
-		for (int id = Player.firstML - 1; id > 0 && al.ids.size() < needed; id--) {
-			if (!used.contains(id) && !own.contains(id) && taken.add(id)) {
+		// Safe unattached slots (< 4414) so players keep their stats in Master League: empty
+		// slots and duplicate free agents first (nothing lost), then the weakest free agents
+		Set<Integer> skip = new HashSet<Integer>(own);
+		skip.addAll(taken);
+		Set<Integer> dup = MasterLeagueFix.duplicates(of, referenced(of, -1));
+		for (int id : MasterLeagueFix.orderedFreeIds(of, skip, needed - al.ids.size())) {
+			if (!used.contains(id) && taken.add(id)) {
 				al.ids.add(id);
-				al.freeAgents++;
+				if (MasterLeagueFix.isEmpty(of, id) || dup.contains(id)) {
+					al.unused++;
+				} else {
+					al.freeAgents++;
+				}
 			}
 		}
 		// Last resort only if zero safe slots remain
 		for (int id = Player.firstUnused; id < Player.total && al.ids.size() < needed; id++) {
 			if (!used.contains(id) && !own.contains(id) && taken.add(id)) {
 				al.ids.add(id);
-				al.unused++;
+				al.mlUnsafe++;
 			}
 		}
 		al.missing = needed - al.ids.size();
