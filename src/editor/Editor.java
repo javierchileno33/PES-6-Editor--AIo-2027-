@@ -728,7 +728,7 @@ public class Editor extends JFrame {
 			}
 		});
 		tool.add(sortItem);
-		JMenu fixes = new JMenu("Fixes");
+		JMenu fixes = new JMenu("Fixes (beta)");
 		fixes.setToolTipText("Known game bugs the editor can check and repair");
 		JMenuItem allFixItem = new JMenuItem("Check everything...");
 		allFixItem.setToolTipText("Checks all the fixes below in one report and repairs what is needed");

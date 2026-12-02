@@ -2,6 +2,9 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.39 AIo (2026-12-02)
+- Renamed the **Fixes** menu to **Fixes (beta)** to mark the Master League & League mode repair tools as beta while testing.
+
 ## 0.0.38 AIo (2026-12-02)
 - Free player ids (team/player import and Fixes > Master League players): among the ids below 4414, empty slots first, then **duplicate free agents** (a copy of a player already in a squad: same name, nationality and age within 3 years, so nothing is lost), then the weakest free agents. Reports say how many real free agents are replaced. Ids 4784-4999 are a last resort and the import report warns about them.
 - New **Fixes > Master League: restore lost free agents from an older option file...**: brings back free agents that imports or the 4784-4999 fix replaced, best first, into empty or duplicate slots only (nobody else is replaced), with their faces, hair, boots and skins taken from the commented map.txt lines (`# id,... # replaced ...`).
