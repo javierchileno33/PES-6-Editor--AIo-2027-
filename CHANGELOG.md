@@ -2,6 +2,11 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.36 AIo (2026-12-02)
+- Master League "stats = 1" fix for unused player slots (IDs 4784–4999):
+  - **Preventive fix:** importing teams (`.pes6team`) and players (`.pes6player`) now allocates safe unattached player IDs (`< 4414`) first and avoids reusing or allocating reserved unused slots (`4784–4999`) where PES 6 Master League resets stats to 1.
+  - **Repair tool (`Tools > Fix Master League unused players (4784-4999)...`):** finds every squad player currently sitting in IDs `4784–4999`, relocates them to safe unattached slots (`< 4414`), updates all club and national squads, and remaps their IDs in Kitserver GDB `map.txt` files (`faces`, `hair`, `boots`, `skins`) with automatic backups.
+
 ## 0.0.35 AIo (2026-12-01)
 - Squad and tactics:
   - Moved **"Assign generic faces (by nationality)"** (with optional "Keep current skin colour" and a "Select without GDB face" button) inside the **Clean look...** dialog.

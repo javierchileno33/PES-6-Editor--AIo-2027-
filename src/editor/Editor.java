@@ -730,6 +730,22 @@ public class Editor extends JFrame {
 			}
 		});
 		tool.add(sizesItem);
+		JMenuItem mlFixItem = new JMenuItem("Fix Master League unused players (4784-4999)...");
+		mlFixItem.setToolTipText("Moves squad players out of PES 6's unused IDs (4784-4999) into safe slots so they keep their stats in Master League");
+		mlFixItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				if (MasterLeagueFix.runDialog(Editor.this, of)) {
+					tranPanel.refresh();
+					teamPan.refresh();
+					callPan.refresh();
+				}
+			}
+		});
+		tool.add(mlFixItem);
 		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
 		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");
 		coreItem.addActionListener(new ActionListener() {

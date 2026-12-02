@@ -529,7 +529,8 @@ public final class TeamTransfer {
 		int a = slotAdr(s);
 		for (int k = 0; k < size && al.ids.size() < needed; k++) {
 			int id = u16(of.data, a + k * 2);
-			if (validId(id) && !used.contains(id) && taken.add(id)) {
+			// Avoid reusing reserved unused slots (4784..4999) which break stats in Master League
+			if (validId(id) && id < Player.firstUnused && !used.contains(id) && taken.add(id)) {
 				al.ids.add(id);
 				al.reused++;
 			}
@@ -538,16 +539,18 @@ public final class TeamTransfer {
 		for (int k = 0; k < size; k++) {
 			own.add(u16(of.data, a + k * 2));
 		}
-		for (int id = Player.firstUnused; id < Player.total && al.ids.size() < needed; id++) {
-			if (!used.contains(id) && !own.contains(id) && taken.add(id)) {
-				al.ids.add(id);
-				al.unused++;
-			}
-		}
+		// Allocate safe unattached slots (< 4414) first so players keep their stats in Master League
 		for (int id = Player.firstML - 1; id > 0 && al.ids.size() < needed; id--) {
 			if (!used.contains(id) && !own.contains(id) && taken.add(id)) {
 				al.ids.add(id);
 				al.freeAgents++;
+			}
+		}
+		// Last resort only if zero safe slots remain
+		for (int id = Player.firstUnused; id < Player.total && al.ids.size() < needed; id++) {
+			if (!used.contains(id) && !own.contains(id) && taken.add(id)) {
+				al.ids.add(id);
+				al.unused++;
 			}
 		}
 		al.missing = needed - al.ids.size();

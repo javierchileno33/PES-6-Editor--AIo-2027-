@@ -299,8 +299,12 @@ final class PlayerTransfer {
 		}
 	}
 
-	/** First id from the unused range that no squad uses. */
+	/** First safe unattached player id (< 4414) that no squad uses (avoids 4784..4999 ML bug). */
 	static int freeId(OptionFile of) {
+		java.util.List<Integer> safe = MasterLeagueFix.findSafeFreeIds(of, 1);
+		if (!safe.isEmpty()) {
+			return safe.get(0).intValue();
+		}
 		Set<Integer> used = TeamTransfer.referenced(of, -1);
 		for (int id = Player.firstUnused; id < Player.total; id++) {
 			if (!used.contains(id)) {
