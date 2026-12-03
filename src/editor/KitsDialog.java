@@ -90,6 +90,7 @@ final class KitsDialog extends JDialog {
 	private final JButton replaceBut = new JButton("Replace this kit...");
 	private final JButton toggleBut = new JButton("Disable");
 	private final JButton deleteBut = new JButton("Delete kit");
+	private final JButton blankBut = new JButton("Create blank kit");
 	private boolean changed;
 
 	private static final ExecutorService POOL = Executors.newFixedThreadPool(2, new ThreadFactory() {
@@ -200,6 +201,12 @@ final class KitsDialog extends JDialog {
 				deleteSelectedKit();
 			}
 		});
+		blankBut.setToolTipText("Creates a new all-white blank kit (all.png + config.txt) for player or goalkeeper");
+		blankBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				createBlankKit();
+			}
+		});
 		JButton exp = new JButton("Export kit(s)...");
 		exp.setToolTipText("Copies this kit or all the kits of the team to a folder or a .zip, ready to import in another patch");
 		exp.addActionListener(new ActionListener() {
@@ -229,6 +236,7 @@ final class KitsDialog extends JDialog {
 		});
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
 		buttons.add(imp);
+		buttons.add(blankBut);
 		buttons.add(exp);
 		buttons.add(replaceBut);
 		buttons.add(toggleBut);
@@ -985,6 +993,77 @@ final class KitsDialog extends JDialog {
 			reload(null);
 		} catch (Exception e) {
 			error(new IOException("could not delete " + k.dir.getPath() + " (is it open in another program?)"));
+		}
+	}
+
+	private void createBlankKit() {
+		if (teamDir == null) {
+			JOptionPane.showMessageDialog(this, "No team kit folder is selected.", "Create blank kit",
+					JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		Object[] options = { "Player (p*)", "Goalkeeper (g*)", "Cancel" };
+		int choice = JOptionPane.showOptionDialog(
+				this,
+				"Is this blank kit for a Player or a Goalkeeper?",
+				"Create blank kit",
+				JOptionPane.DEFAULT_OPTION,
+				JOptionPane.QUESTION_MESSAGE,
+				null,
+				options,
+				options[0]);
+		if (choice != 0 && choice != 1) {
+			return;
+		}
+		boolean isGk = (choice == 1);
+		String prefix = isGk ? "g" : "p";
+		String code = null;
+		for (char c = 'a'; c <= 'z'; c++) {
+			String cand = prefix + c;
+			if (GdbAssets.child(teamDir, cand) == null) {
+				code = cand;
+				break;
+			}
+		}
+		if (code == null) {
+			JOptionPane.showMessageDialog(this, "No free kit slot (" + prefix + "a.." + prefix + "z) left.",
+					"Create blank kit", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		File dest = new File(teamDir, code);
+		try {
+			if (!dest.exists() && !dest.mkdirs()) {
+				throw new IOException("could not create " + dest.getPath());
+			}
+			BufferedImage white = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_RGB);
+			java.awt.Graphics2D g2 = white.createGraphics();
+			g2.setColor(Color.WHITE);
+			g2.fillRect(0, 0, 1024, 1024);
+			g2.dispose();
+			ImageIO.write(white, "png", new File(dest, "all.png"));
+
+			String desc = (isGk ? "Blank Goalkeeper (" : "Blank Player (") + code + ")";
+			String cfg = "# Blank kit created by PES Editor AIo\r\n"
+					+ "description = \"" + desc + "\"\r\n"
+					+ "model = 33\r\n"
+					+ "collar = yes\r\n"
+					+ "name.location = top\r\n"
+					+ "name.shape = type1\r\n"
+					+ "shirt.number.location = center\r\n"
+					+ "shorts.number.location = left\r\n"
+					+ "radar.color = FFFFFF\r\n"
+					+ "shorts.color = FFFFFF\r\n";
+			FileOutputStream out = new FileOutputStream(new File(dest, "config.txt"));
+			try {
+				out.write(cfg.getBytes("windows-1252"));
+			} finally {
+				out.close();
+			}
+			KitsDialog.forget(dest);
+			changed = true;
+			reload(code);
+		} catch (IOException e) {
+			error(e);
 		}
 	}
 
