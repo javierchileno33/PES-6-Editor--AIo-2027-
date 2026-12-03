@@ -14,6 +14,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.awt.image.IndexColorModel;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
@@ -37,6 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
@@ -87,6 +89,7 @@ final class KitsDialog extends JDialog {
 	private final JEditorPane info = new JEditorPane();
 	private final JButton replaceBut = new JButton("Replace this kit...");
 	private final JButton toggleBut = new JButton("Disable");
+	private final JButton deleteBut = new JButton("Delete kit");
 	private boolean changed;
 
 	private static final ExecutorService POOL = Executors.newFixedThreadPool(2, new ThreadFactory() {
@@ -191,6 +194,12 @@ final class KitsDialog extends JDialog {
 				toggle();
 			}
 		});
+		deleteBut.setToolTipText("Permanently deletes the selected kit folder from disk");
+		deleteBut.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				deleteSelectedKit();
+			}
+		});
 		JButton exp = new JButton("Export kit(s)...");
 		exp.setToolTipText("Copies this kit or all the kits of the team to a folder or a .zip, ready to import in another patch");
 		exp.addActionListener(new ActionListener() {
@@ -223,6 +232,7 @@ final class KitsDialog extends JDialog {
 		buttons.add(exp);
 		buttons.add(replaceBut);
 		buttons.add(toggleBut);
+		buttons.add(deleteBut);
 		buttons.add(open);
 		buttons.add(close);
 
@@ -333,6 +343,7 @@ final class KitsDialog extends JDialog {
 		final Kit k = list.getSelectedValue();
 		replaceBut.setEnabled(k != null);
 		toggleBut.setEnabled(k != null);
+		deleteBut.setEnabled(k != null);
 		if (k == null) {
 			mini.set(null, null);
 			full.set(null, null);
@@ -749,8 +760,101 @@ final class KitsDialog extends JDialog {
 				}
 			}
 		}
+		ensureKitPalettes(dest, cfg);
 		KitsDialog.forget(dest);
 		return backup;
+	}
+
+	/** Convert 32-bit RGBA font/number PNGs to 8-bit indexed PNG with tRNS so PES 6 kserv renders transparency cleanly. */
+	private static void ensureKitPalettes(File dest, Map<String, String> cfg) {
+		HashSet<String> names = new HashSet<String>(Arrays.asList("font.png", "num_back.png", "num_shorts.png"));
+		for (Map.Entry<String, String> e : cfg.entrySet()) {
+			String k = e.getKey();
+			if ("numbers".equals(k) || "font".equals(k) || k.startsWith("shorts.num-pal")) {
+				String v = e.getValue().trim().replace("\"", "");
+				if (v.toLowerCase().endsWith(".png")) {
+					names.add(v);
+				}
+			}
+		}
+		for (String name : names) {
+			File f = GdbAssets.childFile(dest, name);
+			if (f != null && f.isFile()) {
+				try {
+					ensureIndexedPng(f);
+				} catch (IOException ignored) {
+				}
+			}
+		}
+	}
+
+	private static void ensureIndexedPng(File f) throws IOException {
+		BufferedImage src = ImageIO.read(f);
+		if (src == null || src.getColorModel() instanceof IndexColorModel) {
+			return;
+		}
+		int w = src.getWidth();
+		int h = src.getHeight();
+		// Build a 256-entry palette: index 0 = transparent (0,0,0,0), 1..255 = quantized RGBA
+		Map<Integer, Integer> colorToIdx = new HashMap<Integer, Integer>();
+		byte[] r = new byte[256];
+		byte[] g = new byte[256];
+		byte[] b = new byte[256];
+		byte[] a = new byte[256];
+		int nextIdx = 1;
+		byte[] pixels = new byte[w * h];
+
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				int argb = src.getRGB(x, y);
+				int al = (argb >>> 24) & 0xFF;
+				if (al < 24) {
+					pixels[y * w + x] = 0;
+					continue;
+				}
+				// Quantize slightly if >255 unique colors so palette never overflows
+				int cr = (argb >>> 16) & 0xF8;
+				int cg = (argb >>> 8) & 0xF8;
+				int cb = argb & 0xF8;
+				int ca = (al >= 240) ? 255 : (al & 0xE0);
+				int key = (ca << 24) | (cr << 16) | (cg << 8) | cb;
+				Integer idx = colorToIdx.get(key);
+				if (idx == null) {
+					if (nextIdx < 256) {
+						idx = nextIdx++;
+						colorToIdx.put(key, idx);
+						r[idx] = (byte) ((argb >>> 16) & 0xFF);
+						g[idx] = (byte) ((argb >>> 8) & 0xFF);
+						b[idx] = (byte) (argb & 0xFF);
+						a[idx] = (byte) al;
+					} else {
+						// Fallback: nearest existing palette color
+						int best = 1;
+						int bestDist = Integer.MAX_VALUE;
+						int rr = (argb >>> 16) & 0xFF;
+						int gg = (argb >>> 8) & 0xFF;
+						int bb = argb & 0xFF;
+						for (int k = 1; k < 256; k++) {
+							int dr = (r[k] & 0xFF) - rr;
+							int dg = (g[k] & 0xFF) - gg;
+							int db = (b[k] & 0xFF) - bb;
+							int d = dr * dr + dg * dg + db * db;
+							if (d < bestDist) {
+								bestDist = d;
+								best = k;
+							}
+						}
+						idx = best;
+					}
+				}
+				pixels[y * w + x] = (byte) (idx & 0xFF);
+			}
+		}
+
+		IndexColorModel icm = new IndexColorModel(8, Math.max(2, nextIdx), r, g, b, a);
+		BufferedImage indexed = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_INDEXED, icm);
+		indexed.getRaster().setDataElements(0, 0, w, h, pixels);
+		ImageIO.write(indexed, "png", f);
 	}
 
 	private static File findMasks(File kitDir) {
@@ -858,6 +962,30 @@ final class KitsDialog extends JDialog {
 		}
 		KitsDialog.forget(dir);
 		return n;
+	}
+
+	private void deleteSelectedKit() {
+		Kit k = list.getSelectedValue();
+		if (k == null || teamDir == null) {
+			return;
+		}
+		int r = JOptionPane.showConfirmDialog(
+				this,
+				"Delete kit '" + k.dir.getName() + "' permanently from disk?\n" + k.dir.getPath(),
+				"Delete kit",
+				JOptionPane.YES_NO_OPTION,
+				JOptionPane.WARNING_MESSAGE);
+		if (r != JOptionPane.YES_OPTION) {
+			return;
+		}
+		try {
+			deleteTree(k.dir);
+			KitsDialog.forget(k.dir);
+			changed = true;
+			reload(null);
+		} catch (Exception e) {
+			error(new IOException("could not delete " + k.dir.getPath() + " (is it open in another program?)"));
+		}
 	}
 
 	// ------------------------------------------------------------ export
