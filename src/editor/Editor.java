@@ -787,9 +787,21 @@ public class Editor extends JFrame {
 				checkLeagueSizes();
 			}
 		});
+		JMenuItem ml5000Item = new JMenuItem("Master League: allow unused IDs 4784-4999 (PES6.exe patch)...");
+		ml5000Item.setToolTipText("Patches PES6.exe (ml5000) so IDs 4784-4999 keep real stats, salary/price, AI transfers and save/load in Master League");
+		ml5000Item.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				Fixes.ml5000Dialog(Editor.this, of);
+			}
+		});
 		fixes.add(allFixItem);
 		fixes.addSeparator();
 		fixes.add(selFixItem);
+		fixes.add(ml5000Item);
 		fixes.add(mlFixItem);
 		fixes.add(restoreItem);
 		fixes.add(sizesItem);

@@ -2,6 +2,10 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.40 AIo (2026-12-02)
+- **Fixes (beta) > Master League: team selector pages (PES6.exe)...** (and **Check everything...**): now also patches `page_slot_to_team` (`0x6DCAC0`) and `team_to_page_slot` (`0x6DCB30`) in `PES6.exe` (`ml_selector_fix`) to read club league ranges dynamically from Table A (`VA 0x00D5BF30`, pairs 8..15) instead of hardcoded original PES 6 ranges, fixing the Master League League-Structure team selector on patched EXEs with resized leagues.
+- New **Fixes (beta) > Master League: allow unused IDs 4784-4999 (PES6.exe patch)...** (`ml5000`): patches `PES6.exe` so player IDs `4784–4999` work natively in Master League (42 loop limits raised to 5000, code cave at `0x4835E0` with 3-byte table getters `0x6AFB30`/`0x6AFB55`/`0x6AFBA0` including the neutral-10 salary/price fix when `0_text` entry is 0, Option File base stats hook at `0x67F5EB` fixing `stats = 1`, blank-slot guard, 4 Save/Load loops, and 14 transfer-search buffer guards). Automatically creates a timestamped `.bak` backup before modifying `PES6.exe`.
+
 ## 0.0.39 AIo (2026-12-02)
 - Renamed the **Fixes** menu to **Fixes (beta)** to mark the Master League & League mode repair tools as beta while testing.
 
