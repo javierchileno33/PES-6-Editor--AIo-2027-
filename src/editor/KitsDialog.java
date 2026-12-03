@@ -794,6 +794,28 @@ final class KitsDialog extends JDialog {
 				}
 			}
 		}
+		// Kitserver 6 requires 32-bit RGBA (or 8-bit indexed) for kit textures; 24-bit RGB renders black in-game
+		for (String texName : new String[] { "all.png", "shirt.png", "shorts.png", "socks.png" }) {
+			File f = GdbAssets.childFile(dest, texName);
+			if (f != null && f.isFile()) {
+				try {
+					ensureRgbaPng(f);
+				} catch (IOException ignored) {
+				}
+			}
+		}
+	}
+
+	private static void ensureRgbaPng(File f) throws IOException {
+		BufferedImage src = ImageIO.read(f);
+		if (src == null || src.getColorModel().hasAlpha()) {
+			return;
+		}
+		BufferedImage rgba = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D g2 = rgba.createGraphics();
+		g2.drawImage(src, 0, 0, null);
+		g2.dispose();
+		ImageIO.write(rgba, "png", f);
 	}
 
 	private static void ensureIndexedPng(File f) throws IOException {
@@ -1035,9 +1057,9 @@ final class KitsDialog extends JDialog {
 			if (!dest.exists() && !dest.mkdirs()) {
 				throw new IOException("could not create " + dest.getPath());
 			}
-			BufferedImage white = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_RGB);
+			BufferedImage white = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB);
 			java.awt.Graphics2D g2 = white.createGraphics();
-			g2.setColor(Color.WHITE);
+			g2.setColor(new Color(255, 255, 255, 255));
 			g2.fillRect(0, 0, 1024, 1024);
 			g2.dispose();
 			ImageIO.write(white, "png", new File(dest, "all.png"));
