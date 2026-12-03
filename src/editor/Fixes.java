@@ -111,6 +111,7 @@ final class Fixes {
 				+ "Includes:\n"
 				+ "  - Option File base stats for IDs 4784-4999 (fixes stats = 1 bug)\n"
 				+ "  - Neutral-10 salary/price fallback in 0x6AFB30 (fixes 2-point salary/price bug)\n"
+				+ "  - Growth-curve-0 fallback to standard curve 1 in 0x68B355 (fixes 3-point salary bug)\n"
 				+ "  - Age/decline, AI transfers, Transfer Search UI + buffer bounds guards\n"
 				+ "  - Master League & League save/load persistence and blank-record guard\n\n"
 				+ "PES6.exe is backed up first (PES6.exe.bak-<date>). Close the game before accepting.";

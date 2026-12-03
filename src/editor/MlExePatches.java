@@ -357,6 +357,8 @@ final class MlExePatches {
 				concat(rel5(0xE9, 0x6A44F7, cb.labels.get("blank_guard").intValue()), hex("90")), false));
 		list.add(new Patch(0x67F5EB, rel5(0xE8, 0x67F5EB, 0x862440),
 				rel5(0xE8, 0x67F5EB, cb.labels.get("base_stats_4784").intValue()), false));
+		// Fix 3-point salary fallback at 0x68B355 when player growth-curve byte (+0x22) is 0
+		list.add(new Patch(0x68B355, hex("0f84d0010000"), hex("7502b0019090"), false));
 		for (int va : SAVE_LOAD_CALLS) {
 			list.add(new Patch(va, rel5(0xE8, va, 0x6A44E0),
 					rel5(0xE8, va, cb.labels.get("raw_state").intValue()), false));
