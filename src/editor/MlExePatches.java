@@ -66,12 +66,18 @@ final class MlExePatches {
 		final byte[] oldBytes;
 		final byte[] newBytes;
 		final boolean checkPrefixOnly; // for full-function replacements (ml_selector_fix)
+		final boolean optional;        // skip if neither old nor new (e.g. PECH-specific stub)
 
 		Patch(int va, byte[] oldBytes, byte[] newBytes, boolean checkPrefixOnly) {
+			this(va, oldBytes, newBytes, checkPrefixOnly, false);
+		}
+
+		Patch(int va, byte[] oldBytes, byte[] newBytes, boolean checkPrefixOnly, boolean optional) {
 			this.va = va;
 			this.oldBytes = oldBytes;
 			this.newBytes = newBytes;
 			this.checkPrefixOnly = checkPrefixOnly;
+			this.optional = optional;
 		}
 	}
 
@@ -235,7 +241,7 @@ final class MlExePatches {
 		byte[] b12b0_32 = hex("b0120000"), b1388_32 = hex("88130000");
 
 		for (int va : SITES_16) {
-			list.add(new Patch(va, b12b0, b1388, false));
+			list.add(new Patch(va, b12b0, b1388, false, va == 0x47EC63));
 		}
 		for (int va : SITES_16_JBE) {
 			list.add(new Patch(va, b12b0, b1387, false));
@@ -410,24 +416,28 @@ final class MlExePatches {
 			RandomAccessFile r = new RandomAccessFile(exe, "r");
 			try {
 				long len = r.length();
-				int patched = 0, unpatched = 0;
+				int patched = 0, applicable = 0;
 				for (Patch p : patches) {
 					int off = f2(p.va);
 					if (off < 0 || off + p.newBytes.length > len) {
+						if (p.optional) {
+							continue;
+						}
 						return STATUS_UNKNOWN;
 					}
 					byte[] cur = new byte[p.newBytes.length];
 					r.seek(off);
 					r.readFully(cur);
 					if (Arrays.equals(cur, p.newBytes)) {
+						applicable++;
 						patched++;
 					} else if (matchesOld(cur, p)) {
-						unpatched++;
-					} else {
+						applicable++;
+					} else if (!p.optional) {
 						return STATUS_UNKNOWN;
 					}
 				}
-				if (patched == patches.size()) {
+				if (applicable > 0 && patched == applicable) {
 					return STATUS_PATCHED;
 				}
 				return STATUS_UNPATCHED;
@@ -473,8 +483,21 @@ final class MlExePatches {
 			throw new IOException("PES6.exe cannot be written (is the game running?): " + e.getMessage());
 		}
 		try {
+			long len = r.length();
 			for (Patch p : patches) {
-				r.seek(f2(p.va));
+				int off = f2(p.va);
+				if (p.optional) {
+					if (off < 0 || off + p.newBytes.length > len) {
+						continue;
+					}
+					byte[] cur = new byte[p.newBytes.length];
+					r.seek(off);
+					r.readFully(cur);
+					if (!matchesOld(cur, p) && !Arrays.equals(cur, p.newBytes)) {
+						continue;
+					}
+				}
+				r.seek(off);
 				r.write(p.newBytes);
 			}
 		} finally {

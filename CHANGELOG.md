@@ -2,6 +2,15 @@
 
 Every new jar adds 0.0.1 to the version (0.0.1, 0.0.2, 0.0.3 ...).
 
+## 0.0.42 AIo (2026-12-02)
+- Reorganized **Fixes (beta)** into game-mode categories and subcategories:
+  - **Master League > Visual / UI**: *Team selector pages & League Structure (`PES6.exe`)...*
+  - **Master League > Functional**: new *Unused player IDs 4784-4999 (compare & choose fix)...* dialog that shows live status, explains when to use each method (recommending moving players to safe Option File slots over modifying `PES6.exe`), and lets you launch either *Move players to safe slots (Option File - Recommended)...* or *Allow IDs 4784-4999 natively (`PES6.exe` patch)...* directly.
+  - **Master League > Extras**: *Restore lost free agents from an older Option File...*
+  - **League Mode > Functional**: renamed to a clearer *Fix league team counts (`leagues_size.dat`)...*
+- `ExeLeagues.write` and `writeNational` now also automatically apply the dynamic League-Structure selector patch (`0x6DCAC0`/`0x6DCB30`) alongside `SelectorPages` whenever league sizes are edited.
+- `ml5000`: made the PECH-specific `0x47EC63` stub optional so non-PECH executables that differ at that single address can still be patched cleanly.
+
 ## 0.0.41 AIo (2026-12-02)
 - **Fixes (beta) > Master League: allow unused IDs 4784-4999 (PES6.exe patch)...** (`ml5000`): added the `0x68B355` 3-point salary fix — when a player's growth-curve byte (`+0x22` in cache / `+0x56` in the Option File, common on created/imported players in `4784–4999` and some `< 4784`) is `0`, `PES6.exe` now falls back to standard growth curve `1` instead of returning a 3-point salary. Cleanly upgrades EXEs already patched with `0.0.40`.
 

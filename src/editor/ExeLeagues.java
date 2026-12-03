@@ -229,6 +229,9 @@ final class ExeLeagues {
 		} finally {
 			r.close();
 		}
+		if (MlExePatches.statusMlSelector(exe) == MlExePatches.STATUS_UNPATCHED) {
+			MlExePatches.applyMlSelector(exe, stamp);
+		}
 	}
 
 	/** Writes the cup extra range of pair 21 (Europe) or 23 (America) in table A; -1/-1 = none. */
@@ -295,6 +298,9 @@ final class ExeLeagues {
 			syncSelectorPages(r);
 		} finally {
 			r.close();
+		}
+		if (MlExePatches.statusMlSelector(exe) == MlExePatches.STATUS_UNPATCHED) {
+			MlExePatches.applyMlSelector(exe, stamp);
 		}
 	}
 

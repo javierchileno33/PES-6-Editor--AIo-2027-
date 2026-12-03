@@ -134,6 +134,56 @@ final class Fixes {
 	}
 
 	/**
+	 * Unified chooser for Master League unused player IDs (4784-4999): explains when to
+	 * relocate players into safe Option File slots (recommended over patching PES6.exe)
+	 * versus when to apply the ml5000 PES6.exe patch, and lets the user launch either.
+	 */
+	static boolean unusedIdsChooserDialog(Component parent, OptionFile of) {
+		final String title = "Master League: unused player IDs 4784-4999";
+		List<Integer> bad = MasterLeagueFix.findUnusedInSquads(of);
+		ExeLeagues ex = ExeLeagues.read(ExeLeagues.exeOf(of));
+		String exeStatus;
+		if (!ex.ok()) {
+			exeStatus = "not detected (" + ex.problem + ")";
+		} else {
+			int st = MlExePatches.statusMl5000(ex.exe);
+			if (st == MlExePatches.STATUS_PATCHED) {
+				exeStatus = "already patched with ml5000";
+			} else if (st == MlExePatches.STATUS_UNPATCHED) {
+				exeStatus = "not patched (compatible with ml5000)";
+			} else {
+				exeStatus = "non-standard bytes (ml5000 unavailable)";
+			}
+		}
+
+		String msg = "Current status:\n"
+				+ "  - Squad players in unused IDs 4784-4999: " + bad.size() + "\n"
+				+ "  - PES6.exe ml5000 patch: " + exeStatus + "\n\n"
+				+ "There are two ways to fix IDs 4784-4999 in Master League. Choose the best fit:\n\n"
+				+ "1) Move players to safe Option File slots (< 4414)  [RECOMMENDED]\n"
+				+ "   - Best when you have safe slots available and prefer NOT to modify PES6.exe.\n"
+				+ "   - Keeps PES6.exe 100% untouched (compatible with any EXE or patch update).\n"
+				+ "   - Automatically remaps GDB faces, hair, boots and skins in map.txt.\n\n"
+				+ "2) Patch PES6.exe (ml5000) to allow IDs 4784-4999 natively\n"
+				+ "   - Best when your Option File has no free slots left below 4414, or you want\n"
+				+ "     to keep players in 4784-4999 without changing their IDs.\n"
+				+ "   - Fixes stats = 1, 2-point & 3-point salary/price bugs, age/evolution,\n"
+				+ "     AI transfers, Transfer Search UI, and save/load persistence (with .bak backup).";
+
+		Object[] options = { "Move to Safe Slots (Recommended)", "Patch PES6.exe (ml5000)", "Cancel" };
+		int choice = JOptionPane.showOptionDialog(parent, msg, title, JOptionPane.YES_NO_CANCEL_OPTION,
+				JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+		if (choice == 0) {
+			return MasterLeagueFix.runDialog(parent, of);
+		}
+		if (choice == 1) {
+			ml5000Dialog(parent, of);
+			return false;
+		}
+		return false;
+	}
+
+	/**
 	 * Fixes > Check everything: one report, then fix what can be fixed. Returns true if the
 	 * option file changed (the caller refreshes the panels).
 	 */

@@ -729,9 +729,9 @@ public class Editor extends JFrame {
 		});
 		tool.add(sortItem);
 		JMenu fixes = new JMenu("Fixes (beta)");
-		fixes.setToolTipText("Known game bugs the editor can check and repair");
+		fixes.setToolTipText("Known game bugs the editor can check and repair, grouped by game mode");
 		JMenuItem allFixItem = new JMenuItem("Check everything...");
-		allFixItem.setToolTipText("Checks all the fixes below in one report and repairs what is needed");
+		allFixItem.setToolTipText("Checks all fixes in one report and repairs what is needed");
 		allFixItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (of.fileName == null) {
@@ -743,8 +743,15 @@ public class Editor extends JFrame {
 				}
 			}
 		});
-		JMenuItem selFixItem = new JMenuItem("Master League: team selector pages (PES6.exe)...");
-		selFixItem.setToolTipText("Pages of the Master League team selection that are cut or show Edited/hidden teams");
+
+		// --- Master League category ---
+		JMenu mlMenu = new JMenu("Master League");
+		JMenu mlVisualMenu = new JMenu("Visual / UI");
+		JMenu mlFuncMenu = new JMenu("Functional");
+		JMenu mlExtrasMenu = new JMenu("Extras");
+
+		JMenuItem selFixItem = new JMenuItem("Team selector pages & League Structure (PES6.exe)...");
+		selFixItem.setToolTipText("Fixes Master League team selection pages that are cut or show Edited/hidden teams (Table A + 0x6DCAC0/0x6DCB30)");
 		selFixItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (of.fileName == null) {
@@ -754,8 +761,23 @@ public class Editor extends JFrame {
 				Fixes.selectorDialog(Editor.this, of);
 			}
 		});
-		JMenuItem mlFixItem = new JMenuItem("Master League: players in unused IDs 4784-4999...");
-		mlFixItem.setToolTipText("Moves squad players out of PES 6's unused IDs (4784-4999) into safe slots so they keep their stats in Master League");
+		mlVisualMenu.add(selFixItem);
+
+		JMenuItem mlIdsChooseItem = new JMenuItem("Unused player IDs 4784-4999 (compare & choose fix)...");
+		mlIdsChooseItem.setToolTipText("Compares moving players to safe Option File slots (recommended) vs. patching PES6.exe (ml5000)");
+		mlIdsChooseItem.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				if (Fixes.unusedIdsChooserDialog(Editor.this, of)) {
+					refreshAfterFix();
+				}
+			}
+		});
+		JMenuItem mlFixItem = new JMenuItem("Move players to safe slots (Option File - Recommended)...");
+		mlFixItem.setToolTipText("Recommended over patching PES6.exe: moves squad players out of unused IDs (4784-4999) into safe slots (< 4414) and remaps GDB");
 		mlFixItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (of.fileName == null) {
@@ -767,8 +789,24 @@ public class Editor extends JFrame {
 				}
 			}
 		});
-		JMenuItem restoreItem = new JMenuItem("Master League: restore lost free agents from an older option file...");
-		restoreItem.setToolTipText("Brings back free agents that imports or the fix above replaced, into empty or duplicate slots only");
+		JMenuItem ml5000Item = new JMenuItem("Allow IDs 4784-4999 natively (PES6.exe patch)...");
+		ml5000Item.setToolTipText("Patches PES6.exe (ml5000) so IDs 4784-4999 keep real stats, salary/price, AI transfers and save/load in Master League");
+		ml5000Item.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				if (of.fileName == null) {
+					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
+					return;
+				}
+				Fixes.ml5000Dialog(Editor.this, of);
+			}
+		});
+		mlFuncMenu.add(mlIdsChooseItem);
+		mlFuncMenu.addSeparator();
+		mlFuncMenu.add(mlFixItem);
+		mlFuncMenu.add(ml5000Item);
+
+		JMenuItem restoreItem = new JMenuItem("Restore lost free agents from an older Option File...");
+		restoreItem.setToolTipText("Brings back free agents that older imports or slot relocations replaced, into empty or duplicate slots only");
 		restoreItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (of.fileName == null) {
@@ -780,31 +818,29 @@ public class Editor extends JFrame {
 				}
 			}
 		});
-		JMenuItem sizesItem = new JMenuItem("League mode: sizes (leagues_size.dat)...");
-		sizesItem.setToolTipText("Checks that League mode plays as many teams as each league has (PES6.exe and kitserver leagues_size.dat)");
+		mlExtrasMenu.add(restoreItem);
+
+		mlMenu.add(mlVisualMenu);
+		mlMenu.add(mlFuncMenu);
+		mlMenu.add(mlExtrasMenu);
+
+		// --- League Mode category ---
+		JMenu leagueMenu = new JMenu("League Mode");
+		JMenu leagueFuncMenu = new JMenu("Functional");
+		JMenuItem sizesItem = new JMenuItem("Fix league team counts (leagues_size.dat)...");
+		sizesItem.setToolTipText("Makes League mode play the exact number of clubs in each league (prevents crashes or missing teams)");
 		sizesItem.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				checkLeagueSizes();
 			}
 		});
-		JMenuItem ml5000Item = new JMenuItem("Master League: allow unused IDs 4784-4999 (PES6.exe patch)...");
-		ml5000Item.setToolTipText("Patches PES6.exe (ml5000) so IDs 4784-4999 keep real stats, salary/price, AI transfers and save/load in Master League");
-		ml5000Item.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				if (of.fileName == null) {
-					JOptionPane.showMessageDialog(Editor.this, "Open an option file first.");
-					return;
-				}
-				Fixes.ml5000Dialog(Editor.this, of);
-			}
-		});
+		leagueFuncMenu.add(sizesItem);
+		leagueMenu.add(leagueFuncMenu);
+
 		fixes.add(allFixItem);
 		fixes.addSeparator();
-		fixes.add(selFixItem);
-		fixes.add(ml5000Item);
-		fixes.add(mlFixItem);
-		fixes.add(restoreItem);
-		fixes.add(sizesItem);
+		fixes.add(mlMenu);
+		fixes.add(leagueMenu);
 		JMenuItem coreItem = new JMenuItem("Install core modules (Kitserver 6)...");
 		coreItem.setToolTipText("Puts the base kitserver modules in a game folder, for example a clean PES 6");
 		coreItem.addActionListener(new ActionListener() {
